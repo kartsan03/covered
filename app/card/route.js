@@ -1,7 +1,7 @@
 // Share card image generator (/card): 1200x630 PNG via next/og ImageResponse.
 // Uses rails-ui "Article image" medium strictly: sizes 24/30/44/120, weights 400/500, 0 radius.
 import { createElement as h } from 'react';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og.js';
 import { parseCardQuery } from '../../lib/ui/card-query.mjs';
@@ -10,50 +10,13 @@ import { formatDate, formatMoney } from '../../lib/ui/format.mjs';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/**
- * Strip the OpenType `fvar` table record from a variable TTF copy in memory.
- * Satori's bundled opentype.js throws in parseFvarAxis on SpaceGrotesk-wght.ttf
- * because font.names is undefined when parsing fvar; removing the directory entry
- * lets Satori read the font's outlines cleanly without touching the file on disk.
- */
-function stripFvarTable(buf) {
-  if (!buf || buf.length < 12) return buf;
-  const numTables = buf.readUInt16BE(4);
-  const kept = [];
-  for (let i = 0; i < numTables; i++) {
-    const offset = 12 + i * 16;
-    if (offset + 16 > buf.length) return buf;
-    const tag = buf.toString('ascii', offset, offset + 4);
-    if (tag !== 'fvar') kept.push(buf.subarray(offset, offset + 16));
-  }
-  if (kept.length === numTables) return buf;
-  const out = Buffer.from(buf);
-  const n = kept.length;
-  out.writeUInt16BE(n, 4);
-  const pow2 = Math.pow(2, Math.floor(Math.log2(n)));
-  const searchRange = 16 * pow2;
-  out.writeUInt16BE(searchRange, 6);
-  out.writeUInt16BE(Math.floor(Math.log2(n)), 8);
-  out.writeUInt16BE(n * 16 - searchRange, 10);
-  kept.forEach((rec, idx) => rec.copy(out, 12 + idx * 16));
-  out.fill(0, 12 + n * 16, 12 + numTables * 16);
-  return out;
-}
-
 let cachedFonts;
 function loadFonts() {
   if (cachedFonts) return cachedFonts;
+  // Static 400/500 files: the image renderer cannot read the variable font's weight axis.
   const dir = join(process.cwd(), 'public', 'fonts');
-  const staticReg = join(dir, 'SpaceGrotesk-Regular.ttf');
-  const staticMed = join(dir, 'SpaceGrotesk-Medium.ttf');
-  const varFont = join(dir, 'SpaceGrotesk-wght.ttf');
-
-  const ui400 = existsSync(staticReg)
-    ? readFileSync(staticReg)
-    : stripFvarTable(readFileSync(varFont));
-  const ui500 = existsSync(staticMed)
-    ? readFileSync(staticMed)
-    : ui400;
+  const ui400 = readFileSync(join(dir, 'SpaceGrotesk-Regular.ttf'));
+  const ui500 = readFileSync(join(dir, 'SpaceGrotesk-Medium.ttf'));
   const mono400 = readFileSync(join(dir, 'SpaceMono-Regular.ttf'));
 
   cachedFonts = [

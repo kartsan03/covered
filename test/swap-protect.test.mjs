@@ -468,8 +468,14 @@ test('/api/actions/protect POST converts ARS via getRate, EUR 1:1 to EURC, suppo
 });
 
 test('Next route modules export live handlers wired to global fetch', async t => {
+  const original = process.env.COINGECKO_API_KEY;
+  t.after(() => { if (original === undefined) delete process.env.COINGECKO_API_KEY; else process.env.COINGECKO_API_KEY = original; });
+  process.env.COINGECKO_API_KEY = 'test-key-for-route-wiring';
   t.mock.method(globalThis, 'fetch', async (url) => {
     const u = String(url);
+    // The Blink converts the bill currency with the real rate engine: reference rate only (no local tickers).
+    if (u.includes('pro-api.coingecko.com') && u.includes('/simple/price')) return Response.json({ 'usd-coin': { usd: 1, ars: 1600 }, tether: { usd: 1 } });
+    if (u.includes('pro-api.coingecko.com') && u.includes('/tickers')) return Response.json({ tickers: [] });
     if (u.includes('/quote?')) {
       const outAmt = new URL(u).searchParams.get('amount');
       return Response.json(usdcQuote(outAmt));
