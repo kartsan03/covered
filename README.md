@@ -1,0 +1,114 @@
+# Covered
+
+Covered tells you whether the crypto in your Solana wallet would still pay a bill in your own money (rent, tuition)
+if the worst stretch of the past year came back before the due date. If it would not, it moves the gap into USDC or
+EURC with one swap you sign in your own wallet, then checks again.
+
+**Live app:** _link added at publish_ · **Video (3 min):** _link added at publish_
+
+## What it found on 2 Dec 2026
+
+The landing page opens on a ready answer, no wallet needed. Its first sample holds 3.5 SOL, 250 JUP and 60 USDC and
+has a bill of ARS 450,000 due in 21 days:
+
+- **ARS 29,426 short.** The worst 21 days of the past year (16 Jan to 6 Feb 2026) would leave ARS 420,574 of the
+  ARS 647,903 the wallet shows today. In pesos, SOL fell 44.9% in that stretch, JUP 31.9%, and even USDC lost 5.7%
+  because the peso got stronger for a few weeks.
+- **The local rate matters.** Bitso and Binance paid ARS 1,740 per dollar, 7.62% more than CoinGecko's reference
+  rate. Covered uses the local exchanges' rate where fresh ones exist and says which one it used.
+- **The fix:** swap about 0.69 SOL for 49.52 USDC. After that, the same worst 21 days would leave ARS 459,003,
+  above the bill.
+
+The other two samples (TRY and PHP) and every number above come from `data/samples.json`; `CLAIMS.md` says how to
+check each one.
+
+## Run it
+
+```bash
+npm ci && npm run build && npm start      # http://localhost:3000, the three samples work without a key
+npm test                                   # 229 tests, no network
+```
+
+To check any wallet, add a CoinGecko API key: copy `.env.example` to `.env.local` and set `COINGECKO_API_KEY`
+(server only; it never reaches the browser). `node --env-file=.env.local scripts/build-derived.mjs` refreshes the
+samples and the savings table.
+
+## How it works
+
+```mermaid
+flowchart LR
+  W[Wallet address] --> B[Holdings and pool reserves]
+  B --> S[Could sell for now]
+  H[One year of daily prices] --> R[Joint replay to the due date]
+  F[Dollar in your currency, day by day] --> R
+  S --> R
+  T[Local exchange rate] --> A[Answer: short by X or covered]
+  R --> A
+  A --> P[Jupiter swap SOL to USDC/EURC, signed in your wallet]
+  P --> C[Check again: now covered]
+```
+
+1. **Wallet shows:** every holding at today's price, in your currency.
+2. **Could sell for now:** each holding capped by what its pools can absorb. Selling value V into a pool with total
+   reserve R returns V × (R/2) / (R/2 + V). The same rule applies to every token.
+3. **Worst stretch:** the whole wallet is replayed over every window of the past 365 days that is as long as the time
+   to the due date (7 to 30 days), with each token's daily price times the dollar's daily price in your currency. The
+   worst window's change is applied to what you could sell for now. Tokens with under 30 days of prices count as
+   zero. A day with no trades is never filled in; that token enters that window at its own worst change.
+4. **Protect:** the smallest USDC (or EURC) amount whose swap makes the re-run replay reach the bill plus 2%, keeping
+   0.02 SOL for fees. Jupiter quotes the exact output, builds the transaction, and your wallet signs and sends it.
+5. **Come back weekly:** the check-in link keeps your inputs in the URL, a `.ics` file adds a weekly reminder, and
+   "since your last check" is stored only in your browser.
+
+## How the CoinGecko API is used
+
+| Endpoint | What it drives |
+|---|---|
+| `/onchain/wallets/{address}/balances` | Holdings, prices and pool reserves of the checked wallet |
+| `/onchain/simple/networks/solana/token_price/{mints}` | Live prices and reserves of the sample holdings |
+| `/coins/{id}/market_chart` (365 days, daily) | Price history of listed tokens |
+| `/onchain/networks/solana/tokens/{mint}/ohlcv/day` | Price history of tokens CoinGecko does not list (GeckoTerminal) |
+| `/coins/usd-coin/market_chart?vs_currency={fiat}` | The dollar's daily path in your currency (1 and 3 years) |
+| `/coins/tether/tickers`, `/coins/usd-coin/tickers` | Local exchange rates (Bitso, Binance, BtcTurk, Coins.ph, Indodax, ...) |
+| `/simple/price` | The reference rate the local rate is compared with |
+| `/coins/pax-gold/market_chart` (3 years) | The gold row of the savings table |
+
+Price histories are fetched once per coin per day, prices and exchange rates every 5 minutes, balances every 60
+seconds, so a repeat check the same day costs only a few calls. One server instance never sends more than 120 calls a
+minute.
+
+## How Solana is used
+
+- **Wallet:** connects any wallet-standard wallet (Phantom, Solflare) read-only, or takes a pasted address.
+  On a phone without a wallet, "Open in Phantom" and "Open in Solflare" reopen the page in the wallet's browser.
+- **Swap:** the server asks Jupiter for an exact-output SOL to USDC/EURC quote, checks the mints, mode, amount,
+  slippage (0.5%) and that there is no platform fee, and returns the unsigned transaction. The wallet signs and sends
+  it (`solana:signAndSendTransaction`). The app follows the signature on Solana (`getSignatureStatuses`), re-reads the
+  balances and shows "Now covered" with the Solscan link.
+- **Blink:** `/api/actions/protect` is a Solana Action (with `actions.json`) that builds the same swap from a currency
+  and an amount.
+
+## What the listing asks for, and where it is
+
+| Listing item | Where |
+|---|---|
+| Usefulness: a real problem for a specific user | People paid in crypto who pay rent or tuition in pesos, lira or naira; the answer is the first thing on screen |
+| CoinGecko data at work | Every number on the answer comes from the endpoints above |
+| Runs end to end from the README | One command above; the samples need no key |
+| Solana integration | Wallet connect, Jupiter swap signed in the user's wallet, signature follow-up, Blink |
+| Design and demo | One question per screen, the number first; 3-minute video |
+| New to crypto, without help | Plain words, explained where they appear; tested with newcomer walkthroughs |
+| README with setup, `.env.example`, CoinGecko and Solana sections, screenshots | This file, `.env.example`, `docs/` |
+| Attribution | Footer of every page, the share card and the Blink |
+| Built from 1 Dec | Everything here was built from 2 Dec 2026 |
+
+## Limits
+
+- History, not a forecast. Not financial advice. The past year's worst stretch can be beaten.
+- Cashing out USDC to pay the bill costs a fee at your exchange; Covered does not count it.
+- USDC, EURC and PAXG issuers can freeze tokens.
+- Pool reserves change by the minute, so "could sell for now" is an estimate; the swap quote is the real price.
+- Only SOL is swapped. For other tokens the app says how much is left to cover and leaves selling to you.
+- The three samples are made-up holdings priced live, not someone's wallet.
+
+Data provided by CoinGecko. On-chain data provided by GeckoTerminal.
