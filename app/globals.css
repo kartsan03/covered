@@ -86,6 +86,10 @@ select {
   font-weight: 400;
 }
 
+.secondary {
+  color: var(--ink-2);
+}
+
 .sec {
   font-size: var(--fs-sec);
   font-weight: 500;
@@ -125,6 +129,7 @@ select {
   max-width: 960px;
   margin: 0 auto;
   padding: 20px 24px 48px;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 479px) {
@@ -203,6 +208,18 @@ select {
   gap: 12px 20px;
 }
 
+.verdict-row > * {
+  max-width: 100%;
+}
+
+.sample-label {
+  margin-bottom: 12px;
+}
+
+.hero-metric .money-nowrap {
+  white-space: normal;
+}
+
 .pri-badge {
   display: inline-block;
   padding: 6px 14px;
@@ -213,6 +230,7 @@ select {
 }
 
 .spare-line {
+  flex-basis: 100%;
   color: var(--ink);
   font-weight: 400;
 }
@@ -256,6 +274,21 @@ select {
 
 .strip-bill-label-right {
   transform: translateX(-100%);
+}
+
+@media (max-width: 479px) {
+  .strip-top {
+    height: auto;
+    min-height: 20px;
+  }
+
+  .strip-bill-label {
+    position: static;
+    display: block;
+    transform: none;
+    white-space: normal;
+    text-align: right;
+  }
 }
 
 .strip-track {
@@ -407,7 +440,8 @@ select {
 }
 
 .btn-primary:disabled {
-  opacity: 0.5;
+  background: var(--ink-2);
+  border-color: var(--ink-2);
   cursor: default;
 }
 
@@ -450,6 +484,23 @@ select {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 16px;
+  width: 100%;
+}
+
+.link-tool {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.link-tool p,
+.copy-link-fallback {
+  margin-top: 8px;
+}
+
+.copy-link-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .quote-box {
@@ -492,6 +543,16 @@ select {
 table {
   width: 100%;
   border-collapse: collapse;
+}
+
+.savings-table {
+  table-layout: fixed;
+}
+
+.savings-table th,
+.savings-table td {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 th {
@@ -622,6 +683,8 @@ td.bad {
 
 .ft-attr {
   display: inline-flex;
+  max-width: 100%;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   text-decoration: none;
@@ -661,6 +724,8 @@ td.bad {
 
 .field-input {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding: 10px 12px;
   border: 1px solid var(--line);
   background: var(--bg);

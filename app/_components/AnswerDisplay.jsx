@@ -5,22 +5,23 @@ import { buildCardPath } from '../../lib/ui/card-query.mjs';
 import { buildCheckPath } from '../../lib/ui/check-input.mjs';
 import { shortHash } from '../../lib/ui/base58.mjs';
 import {
-  formatAsOf,
   formatDate,
   formatDateRange,
   formatMoney,
-  formatProtectButtonLabel,
   formatProtectExplanation,
   formatRateLine,
   formatRatioChangePct,
   formatSampleLabel,
   formatSignedPct,
+  formatStablecoinExplanation,
   formatTokenAmount,
 } from '../../lib/ui/format.mjs';
 import CopyLinkButton from './CopyLinkButton.jsx';
 import Footer from './Footer.jsx';
 import LastCheckBanner from './LastCheckBanner.jsx';
+import LocalAsOf from './LocalAsOf.jsx';
 import ProtectFlow from './ProtectFlow.jsx';
+import ReminderLink from './ReminderLink.jsx';
 
 function clampPct(value, max) {
   if (!Number.isFinite(value) || !Number.isFinite(max) || max <= 0) return 0;
@@ -153,13 +154,23 @@ export default function AnswerDisplay({
     n => n && n.trim() !== 'History, not a forecast. Not financial advice.',
   );
   const protect = answer.protect;
+  const checkInTools = (
+    <>
+      <CopyLinkButton path={isSample ? sampleCheckPath : checkPath} />
+      <ReminderLink path={reminderPath} dueDate={answer.inputs.dueDate} />
+    </>
+  );
+  const holdingExplanations = [...new Set((answer.holdings || []).map(row => row.symbol))]
+    .map(symbol => formatStablecoinExplanation(symbol, currency)).filter(Boolean);
+  const savingsExplanations = [...new Set((answer.savings?.rows || []).map(row => row.asset))]
+    .map(symbol => formatStablecoinExplanation(symbol, currency)).filter(Boolean);
 
   return (
     <main className="shell">
       <header className="hd meta">
         <Link href="/" className="hd-brand">Covered</Link>
         <div className="hd-right">
-          <span>As of {formatAsOf(answer.asOf)}</span>
+          <LocalAsOf asOf={answer.asOf} />
           <span>{currency}</span>
           {!isSample && wallet ? (
             <Link href={`${checkPath}&edit=1`}>Edit inputs</Link>
@@ -170,7 +181,7 @@ export default function AnswerDisplay({
       {isSample ? (
         <>
           <div className="bar">
-            <p className="meta">{formatSampleLabel(answer)}</p>
+            <p className="base secondary">{formatSampleLabel(answer)}</p>
             {samples.length > 1 ? (
               <nav className="sample-switch meta" aria-label="Sample wallets">
                 <span>Samples:</span>
@@ -196,6 +207,7 @@ export default function AnswerDisplay({
       )}
 
       <section className="hero-metric" aria-label="Coverage verdict">
+        {isSample ? <p className="base sample-label">Example wallet, not yours</p> : null}
         {beforeShort != null ? (
           <div className="before-line meta">
             <span>Before: {formatMoney(beforeShort, currency)} short</span>
@@ -219,15 +231,15 @@ export default function AnswerDisplay({
             </h1>
           ) : (
             <>
-              <h1 className="pri">{justProtected ? 'Now covered' : 'Covered'}</h1>
-              {answer.spare > 0 ? (
-                <p className="sec spare-line">
-                  <span className="money-nowrap">{formatMoney(answer.spare, currency)}</span> to spare
-                </p>
-              ) : null}
+              <h1 className="sec">{justProtected ? 'Now covered' : 'Bill covered'}</h1>
+              <p className="pri spare-line">
+                <span className="money-nowrap">{formatMoney(answer.spare, currency)}</span> <span className="sec">to spare</span>
+              </p>
             </>
           )}
         </div>
+
+        <p className="scope-line base">Before the fees to turn crypto into {currency}.</p>
 
         <p className="scope-line base">
           if the worst {answer.inputs.window} days of the past year came back before {formatDate(answer.inputs.dueDate)} {'\u00b7'} bill {formatMoney(answer.inputs.bill, currency)}
@@ -240,6 +252,13 @@ export default function AnswerDisplay({
         ) : null}
       </section>
 
+      {!isShort ? (
+        <section className="action-block" aria-label="Next check">
+          <p className="base">Nothing to do now. Check again next week.</p>
+          <nav className="inline-actions" aria-label="Check-in tools">{checkInTools}</nav>
+        </section>
+      ) : null}
+
       <ScaleStrip answer={answer} />
 
       <section className="funnel" aria-label="Value steps">
@@ -250,6 +269,7 @@ export default function AnswerDisplay({
         <div className="funnel-step">
           <span className="meta">Could sell for now</span>
           <span className="sec">{formatMoney(answer.funnel.couldSellNow, currency)}</span>
+          <span className="meta">what selling everything now would bring; lower when a token&apos;s market is thin</span>
         </div>
         <div className="funnel-step">
           <span className="meta">Worst {answer.inputs.window} days of the past year</span>
@@ -266,7 +286,7 @@ export default function AnswerDisplay({
             {protect.possible ? (
               <>
                 <Link href={sampleCheckPath} className="btn-primary">
-                  {formatProtectButtonLabel(protect, currency)}
+                  Check my own wallet
                 </Link>
                 <p className="meta">{formatProtectExplanation(answer)}</p>
               </>
@@ -286,6 +306,7 @@ export default function AnswerDisplay({
 
       <section className="section" aria-label="Wallet holdings">
         <p className="meta section-title">Holdings</p>
+        {holdingExplanations.map(line => <p key={line} className="base secondary section-title">{line}</p>)}
         <div className="table-wrap holdings-desktop">
           <table>
             <thead>
@@ -357,17 +378,18 @@ export default function AnswerDisplay({
 
       {answer.savings?.rows?.length > 0 ? (
         <section className="section" aria-label="Historical savings comparison">
-          <p className="meta section-title">
-            Money beyond the bill, in {answer.savings.currency}. History, not a forecast.
+          <p className="base secondary section-title">
+            Money beyond the bill, for comparison only, not a suggestion. PAXG is a token backed by gold. History, not a forecast.
           </p>
+          {savingsExplanations.map(line => <p key={line} className="base secondary section-title">{line}</p>)}
           <div className="table-wrap">
-            <table>
+            <table className="savings-table">
               <thead>
                 <tr>
                   <th>Asset</th>
                   <th className="num">1 year</th>
                   <th className="num">3 years</th>
-                  <th className="num">Worst 30 days</th>
+                  <th className="num">Worst 30 days of the past year</th>
                 </tr>
               </thead>
               <tbody>
@@ -395,8 +417,7 @@ export default function AnswerDisplay({
 
       <nav className="links-row" aria-label="Answer tools">
         <Link href="/method">Method</Link>
-        <CopyLinkButton path={isSample ? sampleCheckPath : checkPath} />
-        <a href={reminderPath} download="covered-reminder.ics">Add weekly reminder (.ics)</a>
+        {isShort ? checkInTools : null}
         <a href={cardPath} target="_blank" rel="noopener noreferrer">Share card</a>
       </nav>
 

@@ -1,25 +1,35 @@
 'use client';
 
 import { useState } from 'react';
+import { copyCheckLink } from '../../lib/client/copy-link.mjs';
 
 export default function CopyLinkButton({ path, label = 'Copy check-in link' }) {
-  const [copied, setCopied] = useState(false);
+  const [result, setResult] = useState(null);
 
   async function onCopy() {
-    const url = typeof window !== 'undefined' ? `${window.location.origin}${path}` : path;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Clipboard blocked: select-free fallback using prompt is noisy; keep silent fallback.
-      setCopied(false);
-    }
+    setResult(await copyCheckLink(path, {
+      origin: window.location.origin,
+      clipboard: navigator.clipboard,
+    }));
   }
 
   return (
-    <button type="button" className="btn-link" onClick={onCopy}>
-      {copied ? 'Link copied' : label}
-    </button>
+    <div className="link-tool">
+      <button type="button" className="btn-link" onClick={onCopy} aria-live="polite">
+        {result?.status === 'copied' ? 'Link copied' : label}
+      </button>
+      {result?.status === 'manual' ? (
+        <label className="copy-link-fallback base">
+          <span role="status">Copy this link</span>
+          <input
+            className="field-input code"
+            type="text"
+            readOnly
+            value={result.url}
+            onFocus={event => event.target.select()}
+          />
+        </label>
+      ) : null}
+    </div>
   );
 }

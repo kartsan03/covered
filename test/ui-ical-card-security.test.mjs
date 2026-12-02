@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import example from '../data/fixtures/answer-example.json' with { type: 'json' };
-import { buildReminderIcs, escapeIcalText, foldIcalLine } from '../lib/ui/ical.mjs';
+import { buildReminderIcs, escapeIcalText, foldIcalLine, formatReminderMessage } from '../lib/ui/ical.mjs';
 import { buildCardPath, parseCardQuery } from '../lib/ui/card-query.mjs';
 import * as reminderRoute from '../app/api/reminder.ics/route.js';
 import * as cardRoute from '../app/card/route.js';
@@ -72,8 +72,25 @@ test('iCalendar output uses CRLF, <=75-octet folding, weekly UNTIL, and escaped 
   assert.equal(routeOk.status, 200);
   assert.equal(routeOk.headers.get('content-type'), 'text/calendar; charset=utf-8');
   assert.match(routeOk.headers.get('content-disposition'), /covered-reminder\.ics/);
+  assert.match(routeOk.headers.get('x-reminder-start-date'), /^\d{4}-\d{2}-\d{2}$/);
   const routeBad = reminderRoute.GET(new Request(`${ORIGIN}/api/reminder.ics?c=BAD&b=0&d=nope`));
   assert.equal(routeBad.status, 400);
+});
+
+test('reminder confirmation names the downloaded calendar weekday including a due date within a week', () => {
+  for (const [dueDate, weekday, date] of [
+    ['2026-12-30', 'Wednesday', '30 Dec'],
+    ['2026-12-05', 'Saturday', '5 Dec'],
+    ['2026-12-02', 'Wednesday', '2 Dec'],
+    ['2027-01-10', 'Wednesday', '10 Jan'],
+  ]) {
+    const result = buildReminderIcs({ currency: 'PHP', bill: '15000', dueDate, origin: ORIGIN, now: () => Date.parse('2026-12-02T23:59:59Z') });
+    assert.equal(result.ok, true);
+    assert.equal(formatReminderMessage(result.startDate, result.dueDate), `Saved covered-reminder.ics. Open it to add a reminder every ${weekday} until ${date}.`);
+    assert.match(result.body, new RegExp(`DTSTART;VALUE=DATE:${result.startDate.replaceAll('-', '')}`));
+  }
+  assert.equal(formatReminderMessage(null, '2026-12-30'), '');
+  assert.equal(formatReminderMessage('2026-12-09', '2026-02-30'), '');
 });
 
 test('card query validation bounds inputs, ignores wallets, and /card renders valid PNGs', async () => {

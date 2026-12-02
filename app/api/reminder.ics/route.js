@@ -27,6 +27,7 @@ export function GET(request) {
     headers: {
       'Content-Type': 'text/calendar; charset=utf-8',
       'Content-Disposition': 'attachment; filename="covered-reminder.ics"',
+      'X-Reminder-Start-Date': result.startDate,
       'Cache-Control': 'no-store',
     },
   });

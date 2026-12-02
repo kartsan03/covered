@@ -18,7 +18,7 @@ export default async function CheckPage({ searchParams }) {
   const bounds = dueDateBounds();
 
   const raw = {
-    currency: firstParam(sp.c) || 'ARS',
+    currency: firstParam(sp.c),
     bill: firstParam(sp.b),
     dueDate: firstParam(sp.d),
     wallet: firstParam(sp.w),
@@ -31,7 +31,7 @@ export default async function CheckPage({ searchParams }) {
 
   if (submitted) {
     const validated = validateCheckParams(
-      { c: raw.currency, b: raw.bill, d: raw.dueDate, w: raw.wallet },
+      { c: raw.currency || 'ARS', b: raw.bill, d: raw.dueDate, w: raw.wallet },
       { requireWallet: true },
     );
 
@@ -76,8 +76,8 @@ export default async function CheckPage({ searchParams }) {
 
       <section className="hero-metric">
         <h1 className="sec">Would your wallet still pay this bill if the worst stretch of the past year came back?</h1>
-        <p className="scope-line meta">
-          Read-only check. Your wallet only signs if you decide to swap later.
+        <p className="scope-line base">
+          We only read balances. Nothing moves unless you approve a swap later.
         </p>
       </section>
 

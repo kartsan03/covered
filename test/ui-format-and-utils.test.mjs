@@ -6,6 +6,7 @@ import { base64ToBytes, encodeBase58, isSignature, shortHash } from '../lib/ui/b
 import {
   atomicToDecimal,
   formatAsOf,
+  formatLocalAsOf,
   formatDate,
   formatDateRange,
   formatMoney,
@@ -17,11 +18,13 @@ import {
   formatRatioChangePct,
   formatSampleLabel,
   formatSignedPct,
+  formatStablecoinExplanation,
   formatSol,
   formatTargetExplain,
   formatTokenAmount,
 } from '../lib/ui/format.mjs';
-import { buildCheckPath, dueDateBounds, errorCodeToField, validateCheckParams } from '../lib/ui/check-input.mjs';
+import { buildCheckPath, currencyForLocale, dueDateBounds, errorCodeToField, validateCheckParams } from '../lib/ui/check-input.mjs';
+import { copyCheckLink } from '../lib/client/copy-link.mjs';
 import { buildWalletBrowseLinks, isCompatibleWallet, isUserRejection, listCompatibleWallets } from '../lib/client/wallet.mjs';
 import {
   fetchProtectQuote,
@@ -230,12 +233,63 @@ test('protect copy builders explain the move size and post-move worst stretch fo
   assert.equal(formatProtectButtonLabel(partialAnswer.protect, 'ARS'), 'Move ARS 2,398,881 into USDC');
   assert.equal(
     formatProtectAfterLine(partialAnswer),
-    'After the move, the worst 21 days would leave ARS 2,261,732, still short of the bill.',
+    '',
   );
   assert.equal(
     formatProtectExplanation(partialAnswer),
-    'Swaps about 19.2036 SOL for 1,379.42 USDC, a coin that tracks the US dollar. After the move, the worst 21 days would leave ARS 2,261,732, still short of the bill.',
+    'Swaps about 19.2036 SOL for 1,379.42 USDC, a coin that tracks the US dollar.',
   );
+  assert.doesNotMatch(formatQuoteSummary({ solIn: 19.2036, solMax: 19.21, outAmount: '1379.42', priceImpactPct: 0 }, 'USDC', partialAnswer), /still short|2,261,732/);
+  // Without a limit reason the remaining shortfall must still be shown.
+  partialAnswer.protect.limitReason = null;
+  assert.equal(formatProtectAfterLine(partialAnswer), 'After the move, the worst 21 days would leave ARS 2,261,732, still short of the bill.');
+});
+
+test('locale currency uses supported regions and falls back without guessing a language', () => {
+  const expected = {
+    'es-AR': 'ARS', 'en-PH': 'PHP', 'tr-TR': 'TRY', 'id-ID': 'IDR',
+    'pt-BR': 'BRL', 'es-MX': 'MXN', 'th-TH': 'THB', 'en-NG': 'NGN', 'hi-IN': 'INR',
+    'en-PH-u-ca-gregory': 'PHP', 'tr-Latn-TR': 'TRY',
+  };
+  for (const [locale, currency] of Object.entries(expected)) {
+    assert.equal(currencyForLocale(locale), currency, locale);
+  }
+  for (const region of ['AT', 'BE', 'BG', 'HR', 'CY', 'EE', 'FI', 'FR', 'DE', 'GR', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PT', 'SK', 'SI', 'ES']) {
+    assert.equal(currencyForLocale(`en-${region}`), 'EUR', region);
+  }
+  for (const locale of ['en-US', 'en-GB', 'fr-CA', 'de-CH', 'es', 'fr', '', undefined, 'not_a_locale']) {
+    assert.equal(currencyForLocale(locale), 'ARS', String(locale));
+  }
+});
+
+test('local as-of formatting follows date rollovers and daylight saving time', () => {
+  assert.equal(formatLocalAsOf('2026-12-02T16:44:00Z', 'Asia/Manila'), '00:44 local time · 3 Dec');
+  assert.equal(formatLocalAsOf('2026-01-01T01:00:00Z', 'America/New_York'), '20:00 local time · 31 Dec');
+  assert.equal(formatLocalAsOf('2026-07-01T01:00:00Z', 'America/New_York'), '21:00 local time · 30 Jun');
+  assert.equal(formatLocalAsOf('2026-12-02T00:00:00Z', 'UTC'), '00:00 local time · 2 Dec');
+  assert.equal(formatLocalAsOf('2026-12-02', 'America/New_York'), '2 Dec');
+  assert.equal(formatLocalAsOf('invalid', 'Asia/Manila'), '');
+});
+
+test('digital currency explanations name the bill currency and explain EURC', () => {
+  assert.equal(formatStablecoinExplanation('USDC', 'PHP'), 'USDC is a digital US dollar: its changes here are the dollar against the Philippine peso.');
+  assert.equal(formatStablecoinExplanation('USDC', 'EUR'), 'USDC is a digital US dollar: its changes here are the dollar against the euro.');
+  assert.equal(formatStablecoinExplanation('EURC', 'TRY'), 'EURC is a digital euro: its changes here are the euro against the Turkish lira.');
+  assert.equal(formatStablecoinExplanation('EURC', 'EUR'), 'EURC is a digital euro: its changes here are measured in euros.');
+  assert.equal(formatStablecoinExplanation('SOL', 'PHP'), '');
+});
+
+test('copy link returns success or a manual URL for denied and missing clipboards', async () => {
+  const path = `/check?c=PHP&b=15000&d=2026-12-30&w=${ACCOUNT}`;
+  const origin = 'https://covered.example';
+  let written;
+  const copied = await copyCheckLink(path, { origin, clipboard: { writeText: async value => { written = value; } } });
+  assert.deepEqual(copied, { status: 'copied', url: `${origin}${path}` });
+  assert.equal(written, copied.url);
+  for (const clipboard of [undefined, {}, { writeText: async () => { throw new Error('Denied'); } }]) {
+    assert.deepEqual(await copyCheckLink(path, { origin, clipboard }), { status: 'manual', url: `${origin}${path}` });
+  }
+  assert.equal((await copyCheckLink(path, { origin, clipboard: { writeText: async () => {} } })).status, 'copied');
 });
 
 test('base58 encodes 64-byte signatures including leading zeros and decodes base64 bytes', () => {

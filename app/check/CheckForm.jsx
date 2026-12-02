@@ -10,7 +10,8 @@ import {
   isUserRejection,
   subscribeWallets,
 } from '../../lib/client/wallet.mjs';
-import { buildCheckPath } from '../../lib/ui/check-input.mjs';
+import { buildCheckPath, currencyForLocale } from '../../lib/ui/check-input.mjs';
+import { shortHash } from '../../lib/ui/base58.mjs';
 
 export default function CheckForm({
   initial,
@@ -24,6 +25,7 @@ export default function CheckForm({
   const [bill, setBill] = useState(initial.bill || '');
   const [dueDate, setDueDate] = useState(initial.dueDate || '');
   const [wallet, setWallet] = useState(initial.wallet || '');
+  const [connectedWallet, setConnectedWallet] = useState(null);
 
   const [wallets, setWallets] = useState([]);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -31,6 +33,10 @@ export default function CheckForm({
   const [walletMsg, setWalletMsg] = useState('');
   const [mobile, setMobile] = useState(false);
   const [origin, setOrigin] = useState('');
+
+  useEffect(() => {
+    if (!initial.currency) setCurrency(currencyForLocale(navigator.language));
+  }, [initial.currency]);
 
   useEffect(() => {
     setMobile(isMobileBrowser());
@@ -46,6 +52,7 @@ export default function CheckForm({
     try {
       const connected = await connectWallet(chosen);
       setWallet(connected.address);
+      setConnectedWallet({ name: connected.wallet.name, address: connected.address });
       setPickerOpen(false);
     } catch (err) {
       if (isUserRejection(err)) {
@@ -118,7 +125,6 @@ export default function CheckForm({
           type="text"
           inputMode="decimal"
           autoComplete="off"
-          placeholder="450000"
           className="field-input"
           value={bill}
           onChange={e => setBill(e.target.value)}
@@ -146,7 +152,7 @@ export default function CheckForm({
       </div>
 
       <div className="field">
-        <label className="field-label" htmlFor="field-wallet">Solana wallet</label>
+        <label className="field-label" htmlFor="field-wallet">Your wallet (Phantom, Solflare or another Solana wallet)</label>
 
         {browseLinks ? (
           <div className="wallet-controls">
@@ -161,11 +167,16 @@ export default function CheckForm({
               onClick={onConnectClick}
               disabled={connecting}
             >
-              {connecting ? 'Connecting…' : 'Connect wallet'}
+              {connecting ? 'Connecting…' : connectedWallet ? 'Use another wallet' : 'Connect wallet'}
             </button>
-            <span className="meta">Read-only until you choose to protect.</span>
           </div>
         )}
+
+        {connectedWallet ? (
+          <p className="base" role="status">
+            Connected: {connectedWallet.name} {'\u00b7'} <span className="code">{shortHash(connectedWallet.address, 4, 3)}</span>
+          </p>
+        ) : null}
 
         {pickerOpen && wallets.length > 0 ? (
           <div className="wallet-controls">
@@ -194,7 +205,10 @@ export default function CheckForm({
           placeholder="Paste a Solana address"
           className="field-input code"
           value={wallet}
-          onChange={e => setWallet(e.target.value)}
+          onChange={e => {
+            setWallet(e.target.value);
+            if (e.target.value.trim() !== connectedWallet?.address) setConnectedWallet(null);
+          }}
         />
         {errors.wallet ? (
           <p className="bad field-error" role="alert">{errors.wallet}</p>
