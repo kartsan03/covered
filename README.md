@@ -14,9 +14,9 @@ The landing page opens on a ready answer, no wallet needed. Its first sample hol
 has a bill of ARS 450,000 due in 21 days:
 
 - **ARS 29,426 short.** The worst 21 days of the past year (16 Jan to 6 Feb 2026) would leave ARS 420,574 of the
-  ARS 647,903 the wallet shows today. On its own worst 21 days, in pesos, SOL fell 44.9%, JUP 31.9%, and even USDC
-  lost 5.7% when the peso got stronger for a few weeks. Covered replays all of them on the same dates, because they
-  can fall together.
+  ARS 647,903 the wallet shows today. On its own worst 21 days, in pesos, SOL fell 44.9%, JUP 31.9%, and even
+  USDC lost 5.7% when the peso got stronger for a few weeks. Covered replays all of them on the same dates, because
+  they can fall together.
 - **The local rate matters.** Bitso and Binance paid ARS 1,740 per dollar, 7.62% more than CoinGecko's reference
   rate. Covered uses the local exchanges' rate where fresh ones exist and says which one it used.
 - **The fix:** swap about 0.69 SOL for 49.52 USDC. After that, the same worst 21 days would leave ARS 459,003,
