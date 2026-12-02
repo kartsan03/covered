@@ -54,6 +54,13 @@ for (const fiat of FIAT) {
   await save(`chart_usd-coin_${fiat}_365d`, `${CG}/coins/usd-coin/market_chart?vs_currency=${fiat}&days=365&interval=daily`);
 }
 await save('chart_euro-coin_ars_365d', `${CG}/coins/euro-coin/market_chart?vs_currency=ars&days=365&interval=daily`);
+// Savings note: 3 years of the dollar in each currency, gold and the euro coin.
+for (const fiat of FIAT) {
+  await save(`chart_usd-coin_${fiat}_1095d`, `${CG}/coins/usd-coin/market_chart?vs_currency=${fiat}&days=1095&interval=daily`);
+}
+for (const coin of ['pax-gold', 'euro-coin']) {
+  await save(`chart_${coin}_usd_1095d`, `${CG}/coins/${coin}/market_chart?vs_currency=usd&days=1095&interval=daily`);
+}
 // Onchain OHLCV: max 6 months per call, so two pages for a year.
 const first = await save('ohlcv_JUP_day_p1', `${CG}/onchain/networks/solana/tokens/${MINTS.JUP}/ohlcv/day?limit=1000&currency=usd`);
 const list = first?.data?.attributes?.ohlcv_list;
