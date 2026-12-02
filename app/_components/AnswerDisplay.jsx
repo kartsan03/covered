@@ -1,0 +1,384 @@
+// Pure presentational answer layout following rails-ui.
+// Used on the server by AnswerView (SSR for / and /check) and on the client after a completed swap.
+import Link from 'next/link';
+import { buildCardPath } from '../../lib/ui/card-query.mjs';
+import { buildCheckPath } from '../../lib/ui/check-input.mjs';
+import { shortHash } from '../../lib/ui/base58.mjs';
+import {
+  formatAsOf,
+  formatDate,
+  formatDateRange,
+  formatMoney,
+  formatRateLine,
+  formatRatioChangePct,
+  formatSampleLabel,
+  formatSignedPct,
+  formatSol,
+  formatTargetExplain,
+  formatTokenAmount,
+} from '../../lib/ui/format.mjs';
+import CopyLinkButton from './CopyLinkButton.jsx';
+import Footer from './Footer.jsx';
+import LastCheckBanner from './LastCheckBanner.jsx';
+import ProtectFlow from './ProtectFlow.jsx';
+
+function clampPct(value, max) {
+  if (!Number.isFinite(value) || !Number.isFinite(max) || max <= 0) return 0;
+  return Math.max(0, Math.min(100, (value / max) * 100));
+}
+
+function ScaleStrip({ answer }) {
+  const currency = answer.inputs.currency;
+  const windowDays = answer.inputs.window;
+  const bill = Math.max(0, Number(answer.inputs.bill) || 0);
+  const walletShows = Math.max(0, Number(answer.funnel.walletShows) || 0);
+  const couldSellNow = Math.max(0, Number(answer.funnel.couldSellNow) || 0);
+  const worstStretch = Math.max(0, Number(answer.funnel.worstStretch) || 0);
+
+  const scaleMax = Math.max(walletShows, bill, 1);
+  const pWallet = clampPct(walletShows, scaleMax);
+  const pSell = clampPct(couldSellNow, scaleMax);
+  const pWorst = clampPct(worstStretch, scaleMax);
+  const pBill = clampPct(bill, scaleMax);
+  const isShort = answer.verdict === 'short' && pBill > pWorst;
+
+  const billLabelAlign = pBill < 14
+    ? 'strip-bill-label strip-bill-label-left'
+    : pBill > 86
+      ? 'strip-bill-label strip-bill-label-right'
+      : 'strip-bill-label';
+
+  return (
+    <section className="strip-section" aria-label="Bill coverage scale">
+      <div className="strip-top">
+        <span className={`meta ${billLabelAlign}`} style={{ left: `${pBill}%` }}>
+          Bill {formatMoney(bill, currency)}
+        </span>
+      </div>
+
+      <div className="strip-track">
+        <div className="strip-wallet" style={{ width: `${pWallet}%` }} />
+        <div className="strip-worst-bar" style={{ width: `${pWorst}%` }} />
+        {isShort ? (
+          <div
+            className="strip-gap"
+            style={{ left: `${pWorst}%`, width: `${Math.max(0.5, pBill - pWorst)}%` }}
+            title={`Short by ${formatMoney(answer.shortBy, currency)}`}
+          />
+        ) : null}
+        <div
+          className="strip-mark-sell"
+          style={{ left: `${pSell}%` }}
+          title={`Could sell for now: ${formatMoney(couldSellNow, currency)}`}
+        />
+        <div
+          className="strip-mark-worst"
+          style={{ left: `${pWorst}%` }}
+          title={`Worst ${windowDays} days: ${formatMoney(worstStretch, currency)}`}
+        />
+        <div
+          className="strip-bill-line"
+          style={{ left: `${pBill}%` }}
+          title={`Bill: ${formatMoney(bill, currency)}`}
+        />
+      </div>
+
+      <div className="strip-axis meta">
+        <span>0</span>
+        <span>
+          {walletShows >= bill
+            ? `Wallet shows ${formatMoney(walletShows, currency)}`
+            : `Bill ${formatMoney(bill, currency)}`}
+        </span>
+      </div>
+
+      <div className="strip-legend meta">
+        <span className="strip-legend-item">
+          <span className="strip-tick" aria-hidden="true" />
+          Worst {windowDays} days: {formatMoney(worstStretch, currency)}
+        </span>
+        <span className="strip-legend-item">
+          <span className="strip-tick strip-tick-muted" aria-hidden="true" />
+          Could sell for now: {formatMoney(couldSellNow, currency)}
+        </span>
+        {isShort ? (
+          <span className="bad strip-gap-tag">
+            Gap: {formatMoney(answer.shortBy, currency)} short
+          </span>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+export default function AnswerDisplay({
+  answer,
+  mode = 'sample',
+  samples = [],
+  checkedWallet = null,
+  beforeShort = null,
+  signature = null,
+  justProtected = false,
+}) {
+  const isSample = mode === 'sample';
+  const currency = answer.inputs.currency;
+  const wallet = isSample ? null : (answer.inputs.wallet || checkedWallet || null);
+  const checkPath = buildCheckPath({
+    currency,
+    bill: answer.inputs.bill,
+    dueDate: answer.inputs.dueDate,
+    wallet,
+  });
+  const sampleCheckPath = buildCheckPath({
+    currency,
+    bill: answer.inputs.bill,
+    dueDate: answer.inputs.dueDate,
+  });
+  const reminderPath = `/api/reminder.ics?${new URLSearchParams({
+    c: currency,
+    b: String(answer.inputs.bill),
+    d: answer.inputs.dueDate,
+    ...(wallet ? { w: wallet } : {}),
+  }).toString()}`;
+  const cardPath = buildCardPath(answer, { beforeShort });
+
+  const isShort = answer.verdict === 'short';
+  const worstWindowLabel = formatDateRange(
+    answer.funnel?.worstWindow?.start,
+    answer.funnel?.worstWindow?.end,
+  );
+  const worstPctLabel = formatRatioChangePct(answer.funnel?.worstRatio);
+  const rateLine = formatRateLine(answer.rate);
+  const extraNotes = (answer.notes || []).filter(
+    n => n && n.trim() !== 'History, not a forecast. Not financial advice.',
+  );
+  const protect = answer.protect;
+
+  return (
+    <main className="shell">
+      <header className="hd meta">
+        <Link href="/" className="hd-brand">Covered</Link>
+        <div className="hd-right">
+          <span>As of {formatAsOf(answer.asOf)}</span>
+          <span>{currency}</span>
+          {!isSample && wallet ? (
+            <Link href={`${checkPath}&edit=1`}>Edit inputs</Link>
+          ) : null}
+        </div>
+      </header>
+
+      {isSample ? (
+        <>
+          <div className="bar">
+            <p className="meta">{formatSampleLabel(answer)}</p>
+            {samples.length > 1 ? (
+              <nav className="sample-switch meta" aria-label="Sample wallets">
+                <span>Samples:</span>
+                {samples.map(s => {
+                  const id = s.inputs.sampleId;
+                  const active = id === answer.inputs.sampleId;
+                  return active ? (
+                    <span key={id} className="sample-active">{s.inputs.currency}</span>
+                  ) : (
+                    <Link key={id} href={`/?s=${encodeURIComponent(id)}`}>{s.inputs.currency}</Link>
+                  );
+                })}
+              </nav>
+            ) : null}
+          </div>
+          <div className="cta-bar">
+            <p className="base">See if your own Solana wallet would cover your next bill.</p>
+            <Link href="/check" className="btn-primary">Check my own wallet</Link>
+          </div>
+        </>
+      ) : (
+        <LastCheckBanner checkPath={checkPath} answer={answer} />
+      )}
+
+      <section className="hero-metric" aria-label="Coverage verdict">
+        {beforeShort != null ? (
+          <div className="before-line meta">
+            <span>Before: {formatMoney(beforeShort, currency)} short</span>
+            {signature ? (
+              <a
+                className="code"
+                href={`https://solscan.io/tx/${signature}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Solscan: {shortHash(signature, 8, 8)}
+              </a>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className="verdict-row">
+          {isShort ? (
+            <h1 className="pri bad pri-badge">
+              {formatMoney(answer.shortBy, currency)} short
+            </h1>
+          ) : (
+            <>
+              <h1 className="pri">{justProtected ? 'Now covered' : 'Covered'}</h1>
+              {answer.spare > 0 ? (
+                <p className="sec spare-line">{formatMoney(answer.spare, currency)} to spare</p>
+              ) : null}
+            </>
+          )}
+        </div>
+
+        <p className="scope-line base">
+          if the worst {answer.inputs.window} days of the past year came back before {formatDate(answer.inputs.dueDate)} {'\u00b7'} bill {formatMoney(answer.inputs.bill, currency)}
+        </p>
+
+        {!isSample && wallet ? (
+          <p className="meta" style={{ marginTop: 6 }}>
+            Wallet <span className="code">{shortHash(wallet, 6, 6)}</span>
+          </p>
+        ) : null}
+      </section>
+
+      <ScaleStrip answer={answer} />
+
+      <section className="funnel" aria-label="Value steps">
+        <div className="funnel-step">
+          <span className="meta">Wallet shows</span>
+          <span className="sec">{formatMoney(answer.funnel.walletShows, currency)}</span>
+        </div>
+        <div className="funnel-step">
+          <span className="meta">Could sell for now</span>
+          <span className="sec">{formatMoney(answer.funnel.couldSellNow, currency)}</span>
+        </div>
+        <div className="funnel-step">
+          <span className="meta">Worst {answer.inputs.window} days of the past year</span>
+          <span className="sec">{formatMoney(answer.funnel.worstStretch, currency)}</span>
+          <span className="meta">
+            {worstWindowLabel ? `${worstWindowLabel}, ${worstPctLabel}` : worstPctLabel}
+          </span>
+        </div>
+      </section>
+
+      {isShort && protect ? (
+        isSample ? (
+          <section className="action-block" aria-label="Protect action">
+            {protect.possible ? (
+              <>
+                <Link href={sampleCheckPath} className="btn-primary">
+                  Protect {formatMoney(protect.localAmount, currency)}
+                </Link>
+                <p className="meta">
+                  Moves about {formatSol(protect.solEstimate)} SOL into {formatTokenAmount(Number(protect.outAmount), protect.target)} {protect.target}, {formatTargetExplain(protect.target)}.
+                </p>
+              </>
+            ) : null}
+            {protect.limitReason ? <p className="meta">{protect.limitReason}</p> : null}
+          </section>
+        ) : (
+          <ProtectFlow answer={answer} checkedWallet={wallet} />
+        )
+      ) : null}
+
+      {rateLine ? (
+        <section className="rate-block" aria-label="Exchange rate">
+          <p className="meta">{rateLine}</p>
+        </section>
+      ) : null}
+
+      <section className="section" aria-label="Wallet holdings">
+        <p className="meta section-title">Holdings</p>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Token</th>
+                <th className="num">Amount</th>
+                <th className="num">Value</th>
+                <th className="num">Could sell for now</th>
+                <th className="num">Worst {answer.inputs.window}d</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(answer.holdings || []).map(row => {
+                const uncounted = !row.counted;
+                return (
+                  <tr key={row.mint} className={uncounted ? 'bad' : undefined}>
+                    <td>
+                      <span>{row.symbol}</span>
+                      {row.name && row.name !== row.symbol ? (
+                        <span className="meta token-sub">{row.name}</span>
+                      ) : null}
+                    </td>
+                    <td className="num">{formatTokenAmount(row.amount, row.symbol)}</td>
+                    <td className="num">{formatMoney(row.valueLocal, currency)}</td>
+                    <td className="num">{formatMoney(row.couldSellLocal, currency)}</td>
+                    <td className="num">
+                      {uncounted ? '\u2014' : formatRatioChangePct(row.worstRatio)}
+                    </td>
+                    <td className="cell-wrap">
+                      {uncounted
+                        ? (row.reason || 'Not counted')
+                        : (row.impactPct >= 1 ? `${row.impactPct.toFixed(1)}% pool impact` : '')}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {answer.notChecked?.count > 0 ? (
+          <p className="meta not-checked">
+            {answer.notChecked.count} small {answer.notChecked.count === 1 ? 'token' : 'tokens'} ({formatMoney(answer.notChecked.valueLocal, currency)} total) not checked.
+          </p>
+        ) : null}
+      </section>
+
+      {answer.savings?.rows?.length > 0 ? (
+        <section className="section" aria-label="Historical savings comparison">
+          <p className="meta section-title">
+            Money beyond the bill, in {answer.savings.currency}. History, not a forecast.
+          </p>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Asset</th>
+                  <th className="num">1 year</th>
+                  <th className="num">3 years</th>
+                  <th className="num">Worst 30 days</th>
+                </tr>
+              </thead>
+              <tbody>
+                {answer.savings.rows.map(row => (
+                  <tr key={row.asset}>
+                    <td>{row.asset}</td>
+                    <td className="num">{formatSignedPct(row.change1y)}</td>
+                    <td className="num">{formatSignedPct(row.change3y)}</td>
+                    <td className="num">{formatSignedPct(row.worst30d)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
+
+      {extraNotes.length > 0 ? (
+        <section className="rate-block">
+          {extraNotes.map((note, idx) => (
+            <p key={idx} className="meta">{note}</p>
+          ))}
+        </section>
+      ) : null}
+
+      <nav className="links-row" aria-label="Answer tools">
+        <Link href="/method">Method</Link>
+        <CopyLinkButton path={isSample ? sampleCheckPath : checkPath} />
+        <a href={reminderPath} download="covered-reminder.ics">Add weekly reminder (.ics)</a>
+        <a href={cardPath} target="_blank" rel="noopener noreferrer">Share card</a>
+      </nav>
+
+      <Footer />
+    </main>
+  );
+}

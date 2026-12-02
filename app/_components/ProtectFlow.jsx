@@ -1,0 +1,379 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import {
+  buildWalletBrowseLinks,
+  connectWallet,
+  findSessionForAddress,
+  isMobileBrowser,
+  isUserRejection,
+  subscribeWallets,
+} from '../../lib/client/wallet.mjs';
+import {
+  fetchFreshCheck,
+  fetchProtectQuote,
+  formatQuoteSummary,
+  getTargetBalance,
+  isQuoteStale,
+  pollBalanceUpdate,
+  pollTxConfirmation,
+  signAndSendSwap,
+} from '../../lib/client/protect.mjs';
+import { shortHash } from '../../lib/ui/base58.mjs';
+import { formatMoney, formatSol, formatTargetExplain, formatTokenAmount } from '../../lib/ui/format.mjs';
+import { useSwapResult } from './SwapResultContext.jsx';
+
+export default function ProtectFlow({ answer, checkedWallet }) {
+  const swapContext = useSwapResult();
+  const protect = answer?.protect;
+  const walletAddress = answer?.inputs?.wallet || checkedWallet || '';
+  const currency = answer?.inputs?.currency || '';
+
+  const [wallets, setWallets] = useState([]);
+  const [mobile, setMobile] = useState(false);
+  const [pageOrigin, setPageOrigin] = useState('');
+  const [pageUrl, setPageUrl] = useState('');
+
+  // phase: idle | pick_wallet | quoting | quoted | signing | confirming | updating | lagged | error
+  const [phase, setPhase] = useState('idle');
+  const [session, setSession] = useState(null);
+  const [quote, setQuote] = useState(null);
+  const [quotedAt, setQuotedAt] = useState(0);
+  const [signature, setSignature] = useState('');
+  const [message, setMessage] = useState('');
+  const [rechecking, setRechecking] = useState(false);
+
+  const abortRef = useRef(null);
+
+  useEffect(() => {
+    setMobile(isMobileBrowser());
+    if (typeof window !== 'undefined') {
+      setPageOrigin(window.location.origin);
+      setPageUrl(window.location.href);
+    }
+    const off = subscribeWallets(setWallets);
+    return () => {
+      off();
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  if (!protect) return null;
+
+  const target = protect.target;
+  const targetExplain = formatTargetExplain(target);
+
+  async function loadQuoteForSession(active) {
+    setSession(active);
+    setPhase('quoting');
+    setMessage('');
+    try {
+      const { quote: q, quotedAt: at } = await fetchProtectQuote({
+        account: walletAddress,
+        currency,
+        outAmountAtomic: protect.outAmountAtomic,
+      });
+      setQuote(q);
+      setQuotedAt(at);
+      setPhase('quoted');
+    } catch (err) {
+      setMessage(err?.message || 'Could not build this swap right now. Please try again.');
+      setPhase('error');
+    }
+  }
+
+  async function connectAndQuote(chosenWallet) {
+    setMessage('');
+    try {
+      const connected = await connectWallet(chosenWallet, { expectedAddress: walletAddress });
+      if (connected.address !== walletAddress) {
+        setMessage(
+          `Your wallet is on ${shortHash(connected.address)}, not the checked address (${shortHash(walletAddress)}). Switch accounts in your wallet and try again.`,
+        );
+        setPhase('error');
+        return;
+      }
+      await loadQuoteForSession(connected);
+    } catch (err) {
+      if (isUserRejection(err)) {
+        setMessage('You cancelled in your wallet. Nothing was sent.');
+      } else {
+        setMessage('Could not connect to your wallet. Try again.');
+      }
+      setPhase('error');
+    }
+  }
+
+  async function onStartProtect() {
+    if (!walletAddress) {
+      setMessage('Enter a wallet address first.');
+      setPhase('error');
+      return;
+    }
+    const existing = findSessionForAddress(walletAddress);
+    if (existing) {
+      await loadQuoteForSession(existing);
+      return;
+    }
+    if (wallets.length === 0) {
+      setMessage('No Solana wallet found in this browser.');
+      setPhase('error');
+      return;
+    }
+    if (wallets.length === 1) {
+      await connectAndQuote(wallets[0]);
+      return;
+    }
+    setPhase('pick_wallet');
+    setMessage('');
+  }
+
+  async function onSign() {
+    if (!session || !quote) return;
+    setMessage('');
+    let currentQuote = quote;
+    let currentQuotedAt = quotedAt;
+
+    if (isQuoteStale(currentQuotedAt)) {
+      setPhase('quoting');
+      try {
+        const refreshed = await fetchProtectQuote({
+          account: walletAddress,
+          currency,
+          outAmountAtomic: protect.outAmountAtomic,
+        });
+        currentQuote = refreshed.quote;
+        currentQuotedAt = refreshed.quotedAt;
+        setQuote(currentQuote);
+        setQuotedAt(currentQuotedAt);
+      } catch (err) {
+        setMessage(err?.message || 'Could not refresh the quote. Please try again.');
+        setPhase('error');
+        return;
+      }
+    }
+
+    setPhase('signing');
+    let sig;
+    try {
+      sig = await signAndSendSwap({
+        wallet: session.wallet,
+        account: session.account,
+        transactionBase64: currentQuote.transaction,
+      });
+    } catch (err) {
+      if (isUserRejection(err)) {
+        setMessage('You cancelled in your wallet. Nothing was sent.');
+      } else {
+        setMessage('Your wallet could not send this swap. Nothing was sent.');
+      }
+      setPhase('quoted');
+      return;
+    }
+
+    setSignature(sig);
+    setPhase('confirming');
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    const confirmRes = await pollTxConfirmation(sig, { signal: controller.signal });
+    if (confirmRes.aborted) return;
+
+    if (confirmRes.failed) {
+      setMessage(confirmRes.message || 'This swap did not go through on Solana. Nothing was swapped.');
+      setPhase('error');
+      return;
+    }
+    if (confirmRes.timedOut) {
+      setMessage('Swap sent, still waiting for Solana confirmation. Check Solscan or re-check in a minute.');
+      setPhase('lagged');
+      return;
+    }
+
+    setPhase('updating');
+    const prevBalance = getTargetBalance(answer, protect.targetMint);
+    const checkParams = {
+      currency,
+      bill: answer.inputs.bill,
+      dueDate: answer.inputs.dueDate,
+      wallet: walletAddress,
+    };
+
+    const balanceRes = await pollBalanceUpdate(
+      { checkParams, targetMint: protect.targetMint, previousBalance: prevBalance },
+      { signal: controller.signal },
+    );
+    if (balanceRes.aborted) return;
+
+    if (balanceRes.updated && balanceRes.answer) {
+      if (swapContext?.onProtected) {
+        swapContext.onProtected({
+          answer: balanceRes.answer,
+          beforeShort: answer.shortBy,
+          signature: sig,
+        });
+      }
+      setPhase('idle');
+      return;
+    }
+
+    setMessage('Swap confirmed. Balances can take a minute to update.');
+    setPhase('lagged');
+  }
+
+  async function onManualRecheck() {
+    setRechecking(true);
+    setMessage('');
+    try {
+      const next = await fetchFreshCheck({
+        currency,
+        bill: answer.inputs.bill,
+        dueDate: answer.inputs.dueDate,
+        wallet: walletAddress,
+      });
+      if (swapContext?.onProtected) {
+        swapContext.onProtected({
+          answer: next,
+          beforeShort: answer.shortBy,
+          signature,
+        });
+      }
+    } catch {
+      setMessage('Balances are still updating. Try again in a moment.');
+    } finally {
+      setRechecking(false);
+    }
+  }
+
+  const browseLinks = mobile && wallets.length === 0 && pageUrl
+    ? buildWalletBrowseLinks(pageUrl, pageOrigin)
+    : null;
+
+  const solscanUrl = signature ? `https://solscan.io/tx/${signature}` : '';
+
+  return (
+    <div className="action-block">
+      {protect.possible ? (
+        <>
+          {phase === 'idle' || phase === 'error' ? (
+            <button type="button" className="btn-primary" onClick={onStartProtect}>
+              Protect {formatMoney(protect.localAmount, currency)}
+            </button>
+          ) : null}
+
+          <p className="meta">
+            Moves about {formatSol(protect.solEstimate)} SOL into {formatTokenAmount(Number(protect.outAmount), target)} {target}, {targetExplain}.
+          </p>
+
+          {protect.limitReason ? <p className="meta">{protect.limitReason}</p> : null}
+
+          {phase === 'pick_wallet' ? (
+            <div className="quote-box">
+              <p className="meta">Choose the wallet for <span className="code">{shortHash(walletAddress)}</span>:</p>
+              <div className="inline-actions">
+                {wallets.map(w => (
+                  <button key={w.name} type="button" className="btn-secondary" onClick={() => connectAndQuote(w)}>
+                    {w.name}
+                  </button>
+                ))}
+                <button type="button" className="btn-link" onClick={() => setPhase('idle')}>Cancel</button>
+              </div>
+            </div>
+          ) : null}
+
+          {phase === 'quoting' ? (
+            <div className="quote-box">
+              <p className="meta">Getting a live Jupiter quote…</p>
+            </div>
+          ) : null}
+
+          {phase === 'quoted' && quote ? (
+            <div className="quote-box">
+              <p className="base">{formatQuoteSummary(quote, target)}</p>
+              {message ? <p className="meta bad status-msg">{message}</p> : null}
+              <div className="inline-actions">
+                <button type="button" className="btn-primary" onClick={onSign}>
+                  Sign in wallet
+                </button>
+                <button
+                  type="button"
+                  className="btn-link"
+                  onClick={() => { setPhase('idle'); setMessage(''); }}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {phase === 'signing' ? (
+            <div className="quote-box">
+              <p className="base">Confirm the swap in your wallet…</p>
+            </div>
+          ) : null}
+
+          {phase === 'confirming' ? (
+            <div className="quote-box">
+              <p className="base">Waiting for Solana to confirm…</p>
+              {solscanUrl ? (
+                <a className="meta code" href={solscanUrl} target="_blank" rel="noopener noreferrer">
+                  Solscan: {shortHash(signature, 8, 8)}
+                </a>
+              ) : null}
+            </div>
+          ) : null}
+
+          {phase === 'updating' ? (
+            <div className="quote-box">
+              <p className="base">Swap confirmed. Checking your updated balances…</p>
+              {solscanUrl ? (
+                <a className="meta code" href={solscanUrl} target="_blank" rel="noopener noreferrer">
+                  Solscan: {shortHash(signature, 8, 8)}
+                </a>
+              ) : null}
+            </div>
+          ) : null}
+
+          {phase === 'lagged' ? (
+            <div className="quote-box">
+              <p className="base">{message || 'Swap confirmed. Balances can take a minute to update.'}</p>
+              <div className="inline-actions">
+                <button type="button" className="btn-primary" onClick={onManualRecheck} disabled={rechecking}>
+                  {rechecking ? 'Checking…' : 'Re-check balances'}
+                </button>
+                {solscanUrl ? (
+                  <a className="meta code" href={solscanUrl} target="_blank" rel="noopener noreferrer">
+                    View on Solscan ({shortHash(signature, 8, 8)})
+                  </a>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          {phase === 'error' && message ? (
+            <div className="quote-box">
+              <p className="meta bad status-msg">{message}</p>
+              {solscanUrl ? (
+                <a className="meta code" href={solscanUrl} target="_blank" rel="noopener noreferrer">
+                  View on Solscan ({shortHash(signature, 8, 8)})
+                </a>
+              ) : null}
+              {browseLinks ? (
+                <div className="inline-actions">
+                  <a className="btn-secondary" href={browseLinks.phantom}>Open in Phantom</a>
+                  <a className="btn-secondary" href={browseLinks.solflare}>Open in Solflare</a>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <p className="meta">
+          {protect.limitReason || `No SOL available to swap. Sell some of your other tokens into ${target} (${targetExplain}) yourself.`}
+        </p>
+      )}
+    </div>
+  );
+}
