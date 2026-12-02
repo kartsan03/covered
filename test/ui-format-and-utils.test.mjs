@@ -330,11 +330,11 @@ test('wallet-standard filtering, browse links, and user rejection detection work
 test('client protect flow formats quote, enforces 30s staleness, signs bytes, and polls tx + balance', async () => {
   assert.equal(
     formatQuoteSummary({ solIn: 0.575, solMax: 0.578, outAmount: '41.250000', priceImpactPct: 0.01 }, 'USDC'),
-    'Swaps about 0.575 SOL (at most 0.578) for 41.25 USDC, a coin that tracks the US dollar. Price impact 0.01%. Network fee: a fraction of a cent.',
+    'Swaps about 0.575 SOL (at most 0.578) for 41.25 USDC, a coin that tracks the US dollar. Price impact 0.01%. Network fee: a few cents, plus about 0.002 SOL the first time this wallet holds USDC.',
   );
   assert.equal(
     formatQuoteSummary({ solIn: 0.6893, solMax: 0.6927, outAmount: '49.520000', priceImpactPct: 0.01 }, 'USDC', samples[0]),
-    'Swaps about 0.6893 SOL (at most 0.6927) for 49.52 USDC, a coin that tracks the US dollar. Price impact 0.01%. Network fee: a fraction of a cent. After the move, the worst 21 days would still leave ARS 459,003, above your ARS 450,000 bill.',
+    'Swaps about 0.6893 SOL (at most 0.6927) for 49.52 USDC, a coin that tracks the US dollar. Price impact 0.01%. Network fee: a few cents, plus about 0.002 SOL the first time this wallet holds USDC. After the move, the worst 21 days would still leave ARS 459,003, above your ARS 450,000 bill.',
   );
   assert.equal(isQuoteStale(1000, 30_999), false);
   assert.equal(isQuoteStale(1000, 31_001), true);

@@ -89,7 +89,7 @@ export default function MethodPage() {
           <div className="method-row">
             <p className="method-term">Jupiter and Solana RPC</p>
             <p className="method-def">
-              Live ExactOut swap quotes and unsigned transactions come from Jupiter. Wallet token balances and swap confirmation come from Solana mainnet RPC.
+              Live ExactOut swap quotes and unsigned transactions come from Jupiter. Wallet balances come from the CoinGecko API; swap confirmation comes from Solana mainnet RPC.
             </p>
           </div>
         </div>
