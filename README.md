@@ -6,6 +6,8 @@ EURC with one swap you sign in your own wallet, then checks again.
 
 **Live app:** _link added at publish_ · **Video (3 min):** _link added at publish_
 
+<img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 29,426 short"> <img src="docs/check-form-phone.png" width="260" alt="The check form on a phone">
+
 ## What it found on 2 Dec 2026
 
 The landing page opens on a ready answer, no wallet needed. Its first sample holds 3.5 SOL, 250 JUP and 60 USDC and
@@ -32,6 +34,8 @@ npm test                                   # 229 tests, no network
 To check any wallet, add a CoinGecko API key: copy `.env.example` to `.env.local` and set `COINGECKO_API_KEY`
 (server only; it never reaches the browser). `node --env-file=.env.local scripts/build-derived.mjs` refreshes the
 samples and the savings table.
+
+![The answer on a desktop: the number, the strip to scale, the funnel, the swap and the holdings](docs/answer-desktop.png)
 
 ## How it works
 
@@ -98,7 +102,7 @@ minute.
 | Solana integration | Wallet connect, Jupiter swap signed in the user's wallet, signature follow-up, Blink |
 | Design and demo | One question per screen, the number first; 3-minute video |
 | New to crypto, without help | Plain words, explained where they appear; tested with newcomer walkthroughs |
-| README with setup, `.env.example`, CoinGecko and Solana sections, screenshots | This file, `.env.example`, `docs/` |
+| README with setup, `.env.example`, CoinGecko and Solana sections, screenshots | This file, `.env.example`, `docs/`; every number checked in `CLAIMS.md` |
 | Attribution | Footer of every page, the share card and the Blink |
 | Built from 1 Dec | Everything here was built from 2 Dec 2026 |
 
