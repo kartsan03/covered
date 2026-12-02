@@ -5,25 +5,43 @@ import samples from '../data/samples.json' with { type: 'json' };
 import { base64ToBytes, encodeBase58, isSignature, shortHash } from '../lib/ui/base58.mjs';
 import {
   atomicToDecimal,
+  duplicateHoldingSymbols,
   formatAsOf,
+  formatHoldingAmount,
+  formatHoldingDuplicateMint,
+  formatHoldingQuantity,
   formatLocalAsOf,
   formatDate,
   formatDateRange,
   formatMoney,
+  formatPostSwapWorstStretch,
   formatPriceImpact,
   formatProtectAfterLine,
   formatProtectButtonLabel,
   formatProtectExplanation,
+  formatProtectLimitReason,
   formatRateLine,
   formatRatioChangePct,
   formatSampleLabel,
   formatSignedPct,
   formatStablecoinExplanation,
   formatSol,
+  formatSwapCustodyLine,
+  formatSwapRiskLine,
   formatTargetExplain,
   formatTokenAmount,
 } from '../lib/ui/format.mjs';
-import { buildCheckPath, currencyForLocale, dueDateBounds, errorCodeToField, validateCheckParams } from '../lib/ui/check-input.mjs';
+import {
+  buildCheckPath,
+  buildCheckSubmission,
+  currencyForLocale,
+  dueDateBounds,
+  errorCodeToField,
+  formatBillInput,
+  resolveCheckNavigation,
+  stripBillFormatting,
+  validateCheckParams,
+} from '../lib/ui/check-input.mjs';
 import { copyCheckLink } from '../lib/client/copy-link.mjs';
 import { buildWalletBrowseLinks, isCompatibleWallet, isUserRejection, listCompatibleWallets } from '../lib/client/wallet.mjs';
 import {
@@ -36,7 +54,7 @@ import {
   pollTxConfirmation,
   signAndSendSwap,
 } from '../lib/client/protect.mjs';
-import { formatLastCheckLine, recordAndReadPrevious } from '../lib/client/last-check.mjs';
+import { formatLastCheckLine, readLastCheckedWallet, recordAndReadPrevious } from '../lib/client/last-check.mjs';
 
 const ACCOUNT = '11111111111111111111111111111111';
 
@@ -384,11 +402,11 @@ test('wallet-standard filtering, browse links, and user rejection detection work
 test('client protect flow formats quote, enforces 30s staleness, signs bytes, and polls tx + balance', async () => {
   assert.equal(
     formatQuoteSummary({ solIn: 0.575, solMax: 0.578, outAmount: '41.250000', priceImpactPct: 0.01 }, 'USDC'),
-    'Swaps about 0.575 SOL (at most 0.578) for 41.25 USDC, a coin that tracks the US dollar. Price impact 0.01%. Network fee: a few cents, plus about 0.002 SOL the first time this wallet holds USDC.',
+    'Swaps about 0.575 SOL (at most 0.578) for 41.25 USDC, a coin that tracks the US dollar. Price moves 0.01% because of your swap. Network fee: a few cents, plus about 0.002 SOL the first time this wallet holds USDC.',
   );
   assert.equal(
     formatQuoteSummary({ solIn: 0.6893, solMax: 0.6927, outAmount: '49.520000', priceImpactPct: 0.01 }, 'USDC', samples[0]),
-    'Swaps about 0.6893 SOL (at most 0.6927) for 49.52 USDC, a coin that tracks the US dollar. Price impact 0.01%. Network fee: a few cents, plus about 0.002 SOL the first time this wallet holds USDC. After the move, the worst 21 days would still leave ARS 459,003, above your ARS 450,000 bill.',
+    'Swaps about 0.6893 SOL (at most 0.6927) for 49.52 USDC, a coin that tracks the US dollar. Price moves 0.01% because of your swap. Network fee: a few cents, plus about 0.002 SOL the first time this wallet holds USDC. After the move, the worst 21 days would still leave ARS 459,003, above your ARS 450,000 bill.',
   );
   assert.equal(isQuoteStale(1000, 30_999), false);
   assert.equal(isQuoteStale(1000, 31_001), true);
@@ -487,4 +505,153 @@ test('localStorage last-check history records checks and formats previous line',
   // Reloading second check keeps showing first check
   const prevAgain = recordAndReadPrevious(key, second, mockStorage);
   assert.equal(formatLastCheckLine(prevAgain), 'Last check 5 Dec: ARS 62,000 short');
+});
+
+test('holding amount formatting trims decimals and duplicate symbols receive short mints', () => {
+  assert.equal(formatHoldingAmount(16.8446), '16.84');
+  assert.equal(formatHoldingQuantity(16.8446, 'SOL'), '16.84 SOL');
+  assert.equal(formatHoldingQuantity(1250000, 'BONK'), '1,250,000 BONK');
+  assert.equal(formatHoldingQuantity(3.5, 'SOL'), '3.5 SOL');
+  assert.equal(formatHoldingQuantity(250, 'JUP'), '250 JUP');
+  assert.equal(formatHoldingQuantity(60, 'USDC'), '60 USDC');
+  assert.equal(formatHoldingQuantity(0.575, 'SOL'), '0.575 SOL');
+  assert.equal(formatHoldingQuantity(0.02, 'SOL'), '0.02 SOL');
+  assert.equal(formatHoldingQuantity(0.00042, 'WBTC'), '0.00042 WBTC');
+  assert.equal(formatHoldingQuantity(0.0000004, 'DUST'), '<0.000001 DUST');
+  assert.equal(formatHoldingQuantity(0, 'SOL'), '0 SOL');
+
+  const rows = [
+    { mint: 'So11111111111111111111111111111111111111112', symbol: 'SOL' },
+    { mint: '7xK2aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa9pQw', symbol: 'ABR' },
+    { mint: 'AbCdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbwXyZ', symbol: 'abr' },
+    { mint: 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v', symbol: 'USDC' },
+  ];
+  const dups = duplicateHoldingSymbols(rows);
+  assert.deepEqual([...dups], ['ABR']);
+  assert.equal(formatHoldingDuplicateMint(rows[0], dups), '');
+  assert.equal(formatHoldingDuplicateMint(rows[1], dups), '7xK2\u20269pQw');
+  assert.equal(formatHoldingDuplicateMint(rows[2], dups), 'AbCd\u2026wXyZ');
+  assert.equal(formatHoldingDuplicateMint(rows[3], dups), '');
+});
+
+test('swap custody and risk lines name the target token and bill currency', () => {
+  assert.equal(formatSwapCustodyLine('USDC'), 'The USDC stays in your wallet. Covered charges no fee.');
+  assert.equal(formatSwapCustodyLine('EURC'), 'The EURC stays in your wallet. Covered charges no fee.');
+
+  const expectedRisk = {
+    ARS: ['USDC', "Turning USDC into Argentine pesos costs extra, and USDC's issuer can freeze tokens. History, not a forecast."],
+    BRL: ['USDC', "Turning USDC into Brazilian reais costs extra, and USDC's issuer can freeze tokens. History, not a forecast."],
+    EUR: ['EURC', "Turning EURC into euros costs extra, and EURC's issuer can freeze tokens. History, not a forecast."],
+    IDR: ['USDC', "Turning USDC into Indonesian rupiah costs extra, and USDC's issuer can freeze tokens. History, not a forecast."],
+    INR: ['USDC', "Turning USDC into Indian rupees costs extra, and USDC's issuer can freeze tokens. History, not a forecast."],
+    MXN: ['USDC', "Turning USDC into Mexican pesos costs extra, and USDC's issuer can freeze tokens. History, not a forecast."],
+    NGN: ['USDC', "Turning USDC into Nigerian naira costs extra, and USDC's issuer can freeze tokens. History, not a forecast."],
+    PHP: ['USDC', "Turning USDC into Philippine pesos costs extra, and USDC's issuer can freeze tokens. History, not a forecast."],
+    THB: ['USDC', "Turning USDC into Thai baht costs extra, and USDC's issuer can freeze tokens. History, not a forecast."],
+    TRY: ['USDC', "Turning USDC into Turkish lira costs extra, and USDC's issuer can freeze tokens. History, not a forecast."],
+  };
+  for (const [code, [target, line]] of Object.entries(expectedRisk)) {
+    assert.equal(formatSwapRiskLine(target, code), line, code);
+  }
+});
+
+test('post-swap worst stretch and limitReason share one rounding path', () => {
+  const arsPartial = {
+    inputs: { currency: 'ARS', bill: 3000000, window: 21 },
+    protect: {
+      after: { verdict: 'short', worstStretch: 1984431.65, shortBy: 1015568.35, spare: 0 },
+      limitReason: 'All your SOL, keeping 0.02 for fees, gets you to ARS 1,984,431. The rest of the gap sits in other tokens; you can sell some of them yourself.',
+    },
+  };
+  assert.equal(formatPostSwapWorstStretch(arsPartial), 'ARS 1,984,432');
+  assert.equal(
+    formatProtectLimitReason(arsPartial),
+    'All your SOL, keeping 0.02 for fees, gets you to ARS 1,984,432. The rest of the gap sits in other tokens; you can sell some of them yourself.',
+  );
+  arsPartial.protect.limitReason = null;
+  assert.equal(
+    formatProtectAfterLine(arsPartial),
+    'After the move, the worst 21 days would leave ARS 1,984,432, still short of the bill.',
+  );
+
+  const eurPartial = {
+    inputs: { currency: 'EUR', bill: 800, window: 14 },
+    protect: {
+      after: { verdict: 'short', worstStretch: 452.65, shortBy: 347.35, spare: 0 },
+      limitReason: 'All your SOL, keeping 0.02 for fees, gets you to EUR 452. The rest of the gap sits in other tokens; you can sell some of them yourself.',
+    },
+  };
+  assert.equal(
+    formatProtectLimitReason(eurPartial),
+    'All your SOL, keeping 0.02 for fees, gets you to EUR 452.65. The rest of the gap sits in other tokens; you can sell some of them yourself.',
+  );
+
+  const noSol = {
+    inputs: { currency: 'ARS', bill: 450000, window: 21 },
+    protect: {
+      after: { verdict: 'short', worstStretch: 0, shortBy: 450000, spare: 0 },
+      limitReason: 'There is no SOL available to swap after keeping 0.02 for fees. You can sell some of your other tokens yourself.',
+    },
+  };
+  assert.equal(formatProtectLimitReason(noSol), noSol.protect.limitReason);
+});
+
+test('bill input formats thousands separators while keeping plain submission, validation and retry routing', () => {
+  assert.equal(formatBillInput(''), '');
+  assert.equal(formatBillInput('300'), '300');
+  assert.equal(formatBillInput('3000'), '3,000');
+  assert.equal(formatBillInput('3000000'), '3,000,000');
+  assert.equal(formatBillInput('3,000,000'), '3,000,000');
+  assert.equal(formatBillInput('1250.'), '1,250.');
+  assert.equal(formatBillInput('1250.50'), '1,250.50');
+  assert.equal(formatBillInput('1000.123'), '1,000.123');
+  assert.equal(formatBillInput('abc'), 'abc');
+  assert.equal(formatBillInput('-500'), '-500');
+  assert.equal(stripBillFormatting('3,000,000'), '3000000');
+  assert.equal(stripBillFormatting(' 1,250.50 '), '1250.50');
+
+  const fixedNow = () => Date.parse('2026-12-02T15:00:00Z');
+  assert.equal(validateCheckParams({ c: 'ARS', b: '3,000,000', d: '2026-12-23', w: ACCOUNT }, { now: fixedNow }).ok, true);
+  assert.equal(validateCheckParams({ c: 'ARS', b: '1,000.123', d: '2026-12-23', w: ACCOUNT }, { now: fixedNow }).field, 'bill');
+  assert.equal(validateCheckParams({ c: 'ARS', b: '-500', d: '2026-12-23', w: ACCOUNT }, { now: fixedNow }).field, 'bill');
+  assert.equal(validateCheckParams({ c: 'ARS', b: 'abc', d: '2026-12-23', w: ACCOUNT }, { now: fixedNow }).field, 'bill');
+
+  const path = buildCheckSubmission({ currency: 'ars', bill: '3,000,000', dueDate: '2026-12-23', wallet: ACCOUNT });
+  assert.equal(path, `/check?c=ARS&b=3000000&d=2026-12-23&w=${ACCOUNT}`);
+  assert.deepEqual(resolveCheckNavigation(path, path), { action: 'refresh', path });
+  assert.deepEqual(resolveCheckNavigation(path, `${path}&edit=1`), { action: 'push', path });
+  assert.deepEqual(resolveCheckNavigation(path, '/check'), { action: 'push', path });
+});
+
+test('readLastCheckedWallet returns the most recent valid wallet from last-check storage', () => {
+  const entries = new Map();
+  const mockStorage = {
+    get length() { return entries.size; },
+    key: i => [...entries.keys()][i] ?? null,
+    getItem: k => entries.get(k) ?? null,
+    setItem: (k, v) => { entries.set(k, String(v)); },
+  };
+  const walletA = 'So11111111111111111111111111111111111111112';
+  const walletB = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+
+  assert.equal(readLastCheckedWallet(mockStorage), '');
+
+  entries.set('other:key', JSON.stringify({ latest: { asOf: '2026-12-20T00:00:00Z' } }));
+  entries.set('covered:last:/check?c=ARS&b=450000&d=2026-12-23&w=not-a-pubkey', JSON.stringify({ latest: { asOf: '2026-12-20T00:00:00Z' } }));
+  entries.set(`covered:last:/check?c=ARS&b=450000&d=2026-12-23&w=${walletA}`, 'not-json');
+  assert.equal(readLastCheckedWallet(mockStorage), '');
+
+  const older = structuredClone(example);
+  older.asOf = '2026-12-05T10:00:00Z';
+  recordAndReadPrevious(`/check?c=ARS&b=450000&d=2026-12-23&w=${walletA}`, older, mockStorage);
+  assert.equal(readLastCheckedWallet(mockStorage), walletA);
+
+  const newer = structuredClone(example);
+  newer.asOf = '2026-12-12T10:00:00Z';
+  recordAndReadPrevious(`/check?c=PHP&b=15000&d=2026-12-30&w=${walletB}`, newer, mockStorage);
+  assert.equal(readLastCheckedWallet(mockStorage), walletB);
+
+  // Storage throwing in private mode degrades cleanly
+  const broken = { get length() { throw new Error('Denied'); } };
+  assert.equal(readLastCheckedWallet(broken), '');
 });
