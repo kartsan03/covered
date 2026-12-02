@@ -1,0 +1,55 @@
+{
+  "source": "synthetic: invented test values, not market data",
+  "fetched_at": "2026-06-01T12:00:00.000Z",
+  "url": "CG/coins/tether/tickers?exchange_ids=binance,bitso&page=1",
+  "status": 200,
+  "body": {
+    "tickers": [
+      {
+        "base": "USDT",
+        "target": "ARS",
+        "market": {
+          "identifier": "binance",
+          "name": "binance"
+        },
+        "last": 100,
+        "converted_last": {
+          "usd": 1
+        },
+        "last_traded_at": "2026-06-01T11:59:59.000Z",
+        "is_anomaly": false,
+        "is_stale": false
+      },
+      {
+        "base": "USDT",
+        "target": "ARS",
+        "market": {
+          "identifier": "bitso",
+          "name": "bitso"
+        },
+        "last": 110,
+        "converted_last": {
+          "usd": 1
+        },
+        "last_traded_at": "2026-06-01T11:59:59.000Z",
+        "is_anomaly": false,
+        "is_stale": false
+      },
+      {
+        "base": "USDC",
+        "target": "ARS",
+        "market": {
+          "identifier": "bitso",
+          "name": "bitso"
+        },
+        "last": 200,
+        "converted_last": {
+          "usd": 1
+        },
+        "last_traded_at": "2026-06-01T11:59:59.000Z",
+        "is_anomaly": true,
+        "is_stale": false
+      }
+    ]
+  }
+}

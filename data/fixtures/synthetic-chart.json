@@ -1,0 +1,24 @@
+{
+  "source": "synthetic: invented test values, not market data",
+  "fetched_at": "2026-06-01T12:00:00.000Z",
+  "url": "CG/coins/synthetic/market_chart?vs_currency=usd&days=365&interval=daily",
+  "status": 200,
+  "body": {
+    "prices": [
+      [
+        1780185600000,
+        10
+      ],
+      [
+        1780272000000,
+        8
+      ],
+      [
+        1780315200000,
+        7
+      ]
+    ],
+    "market_caps": [],
+    "total_volumes": []
+  }
+}

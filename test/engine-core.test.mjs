@@ -1,0 +1,717 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createClient, API_BASE } from '../lib/server/coingecko.mjs';
+import { CheckError, runCheck, getRate, getSamples, getSavings } from '../lib/server/check.mjs';
+import { CURRENCIES, SOL, TARGETS } from '../lib/currencies.mjs';
+import { DAY, utcDay, midnight, isPublicKey, validateInput } from '../lib/engine/time.mjs';
+import { saleCap } from '../lib/engine/value.mjs';
+import { selectRate, median, loadRate } from '../lib/engine/rates.mjs';
+import { normalizeBalance, loadBalances, loadStatedHoldings, loadTokenPrices, TOKENS } from '../lib/engine/holdings.mjs';
+import { parseChart, parseOhlcv, loadHistory, divideSeries } from '../lib/engine/history.mjs';
+import { prepareHoldings, applyHistory, evaluate, replay } from '../lib/engine/replay.mjs';
+import { maxOutput, solForOutput, sizeProtect, KEEP_SOL, MARGIN } from '../lib/engine/protect.mjs';
+import { changes, buildSavings } from '../lib/engine/savings.mjs';
+import { createFixtureFetch } from '../scripts/fixture-fetch.mjs';
+import { SAMPLES, sampleInput } from '../lib/samples.mjs';
+
+const source = 'synthetic: invented values, not market data';
+const NOW = Date.parse('2026-06-01T12:00:00Z');
+const SECRET = 'SENTINEL-ONLY-TEST-CG-KEY-93829';
+const load = async name => JSON.parse(await readFile(new URL(`../data/fixtures/${name}.json`, import.meta.url), 'utf8'));
+const [balanceFixture, tickerFixture, chartFixture, ohlcvFixture, priceFixture, example] = await Promise.all([
+  'synthetic-balances', 'synthetic-tickers', 'synthetic-chart', 'synthetic-ohlcv', 'synthetic-token-price', 'answer-example',
+].map(load));
+const approx = (actual, expected, tolerance = 1e-9) => assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} != ${expected}`);
+const ok = body => new Response(JSON.stringify(body), { status: 200 });
+const error503 = error => {
+  assert.ok(error instanceof CheckError);
+  assert.equal(error.code, 'data_unavailable');
+  assert.equal(error.status, 503);
+  assert.ok(!String(error.stack).includes(SECRET));
+  assert.ok(!String(error.message).includes('https:'));
+  return true;
+};
+const ticker = (last = 100, extra = {}) => ({ source, base: 'USDT', target: 'ARS', market: { identifier: 'binance', name: 'Binance' },
+  last, converted_last: { usd: 1 }, is_anomaly: false, is_stale: false, last_traded_at: new Date(NOW - 1000).toISOString(), ...extra });
+const reference = { 'usd-coin': { usd: 1, ars: 100, ngn: 1500, eur: 0.9 }, tether: { usd: 1 } };
+const rawBalance = extra => ({ ...structuredClone(balanceFixture.body.data.attributes.balances[0]), ...extra });
+const input = extra => ({ currency: 'ARS', bill: 75_000, dueDate: '2026-06-22', wallet: SOL.nativeAddress, ...extra });
+const stated = extra => input({ wallet: undefined, holdings: [{ mint: SOL.mint, amount: 10 }, { mint: TARGETS.USDC.mint, amount: 100 }], sampleId: 'test', ...extra });
+const series = (fn, days = 365) => new Map(Array.from({ length: days }, (_, i) => [utcDay(midnight(NOW) - (days - 1 - i) * DAY), fn(i)]));
+const chart = values => ({ source, prices: [...values].map(([d, p]) => [Date.parse(d), p]).concat([[NOW, 999999]]), market_caps: [], total_volumes: [] });
+function fake(options = {}) {
+  const requests = [];
+  const balances = structuredClone(options.balances || balanceFixture.body);
+  const usdcSeries = options.usdcSeries || (() => 1);
+  const usd = series(usdcSeries);
+  const fetchImpl = async (raw, init) => {
+    const u = new URL(raw), path = u.pathname.replace('/api/v3', '');
+    requests.push({ path, query: Object.fromEntries(u.searchParams), init });
+    assert.equal(u.origin, 'https://pro-api.coingecko.com');
+    assert.equal(init.headers['x-cg-pro-api-key'], SECRET);
+    assert.ok(!raw.includes(SECRET));
+    if (options.handler) {
+      const answer = await options.handler(path, u, requests.length);
+      if (answer !== undefined) return answer;
+    }
+    if (path.includes('/balances')) return ok(balances);
+    if (path === '/simple/price') return ok({ 'usd-coin': Object.fromEntries([['usd', 1], ...CURRENCIES.map(c => [c.vs, c.code === 'EUR' ? 0.9 : 100])]), tether: { usd: 1 } });
+    if (path.endsWith('/tickers')) return ok({ tickers: path.includes('/tether/') ? tickerFixture.body.tickers : [] });
+    if (path.includes('/token_price/')) return ok(priceFixture.body);
+    if (path.includes('/market_chart')) {
+      const id = path.split('/')[2], vs = u.searchParams.get('vs_currency');
+      const prices = id === 'usd-coin' ? (vs === 'usd' ? usd : series(i => usdcSeries(i) * (vs === 'eur' ? 0.9 : 100)))
+        : id === 'euro-coin' ? series(options.eurcSeries || (() => 1.1))
+        : series(options.assetSeries || (i => i < 180 ? 100 : 50));
+      return ok(chart(prices));
+    }
+    if (path.includes('/ohlcv/')) return ok({ data: { attributes: { ohlcv_list: [] } } });
+    throw new Error('Unmapped synthetic request');
+  };
+  const client = createClient({ fetchImpl, getApiKey: () => SECRET, now: () => NOW, cache: new Map(), retryWait: async () => {} });
+  return { client, requests, deps: { client, now: () => NOW }, fetchImpl };
+}
+
+// Address and UTC date validation.
+for (const [name, value, valid] of [
+  ['native zero bytes', SOL.nativeAddress, true], ['wrapped SOL', SOL.mint, true], ['USDC', TARGETS.USDC.mint, true],
+  ['EURC', TARGETS.EURC.mint, true], ['short string', '111', false], ['too many zero bytes', '1'.repeat(33), false],
+  ['forbidden base58 zero', '0'.repeat(32), false], ['wrong decoded length', '2'.repeat(32), false],
+  ['non-string', null, false], ['whitespace', SOL.mint + ' ', false],
+]) test(`public key: ${name}`, () => assert.equal(isPublicKey(value), valid));
+for (const [date, days, window] of [
+  ['2026-06-01', 1, 7], ['2026-06-02', 1, 7], ['2026-06-07', 6, 7], ['2026-06-08', 7, 7],
+  ['2026-06-15', 14, 14], ['2026-06-22', 21, 21], ['2026-07-01', 30, 30], ['2026-07-02', 31, 30], ['2027-06-01', 365, 30],
+]) test(`due date ${date}: UTC days ${days}, window ${window}`, () => {
+  const result = validateInput(input({ dueDate: date }), NOW);
+  assert.equal(result.daysUntilDue, days); assert.equal(result.window, window);
+});
+for (const date of ['2026-05-31', '2027-06-02', '2026-02-30', '2026-6-02', '2026-06-02T00:00:00Z', '', null]) {
+  test(`invalid due date ${String(date)}`, () => assert.throws(() => validateInput(input({ dueDate: date }), NOW), e => e.code === 'invalid_date'));
+}
+for (const bill of [0, -1, Infinity, NaN, '100']) test(`invalid bill ${String(bill)}`, () => {
+  assert.throws(() => validateInput(input({ bill }), NOW), e => e.code === 'invalid_bill');
+});
+test('today uses UTC midnight, independent of clock hour', () => {
+  assert.equal(validateInput(input({ dueDate: '2026-06-02' }), Date.parse('2026-06-01T23:59:59Z')).daysUntilDue, 1);
+});
+test('rejects unknown currency', () => assert.throws(() => validateInput(input({ currency: 'XYZ' }), NOW), e => e.code === 'invalid_currency'));
+test('requires wallet XOR holdings', () => assert.throws(() => validateInput(input({ holdings: [] }), NOW), e => e.code === 'invalid_wallet'));
+test('requires an input source', () => assert.throws(() => validateInput(input({ wallet: undefined }), NOW), e => e.code === 'invalid_wallet'));
+for (const holdings of [[{ mint: 'bad', amount: 1 }], [{ mint: SOL.mint, amount: -1 }], [{ mint: SOL.mint, amount: Infinity }], {}]) {
+  test(`rejects invalid stated holdings ${JSON.stringify(holdings)}`, () => assert.throws(() => validateInput(stated({ holdings }), NOW), e => e.code === 'invalid_holdings'));
+}
+
+// HTTP behavior and daily / balance cache boundaries.
+test('client sends key only in the header and a ten-second abort signal', async () => {
+  const before = Date.now();
+  const client = createClient({ fetchImpl: async (url, init) => {
+    assert.equal(init.headers['x-cg-pro-api-key'], SECRET); assert.ok(!url.includes(SECRET));
+    assert.ok(init.signal instanceof AbortSignal); assert.equal(init.signal.aborted, false);
+    assert.equal(init.cache, 'no-store'); assert.equal(init.redirect, 'error'); return ok({ source });
+  }, getApiKey: () => SECRET, cache: new Map() });
+  await client.get('/test', { z: 2, a: 1 });
+  assert.ok(Date.now() - before < 1000); assert.equal(client.stats.calls, 1);
+});
+for (const status of [429, 500, 502, 503]) test(`client retries ${status} exactly once`, async () => {
+  let calls = 0, waits = 0;
+  const client = createClient({ fetchImpl: async () => ++calls === 1 ? new Response('private upstream', { status }) : ok({ source }),
+    getApiKey: () => SECRET, cache: new Map(), retryWait: async () => { waits++; } });
+  await client.get('/test'); assert.equal(calls, 2); assert.equal(waits, 1);
+});
+for (const status of [400, 401, 403, 404]) test(`client does not retry ${status} and hides upstream`, async () => {
+  const client = createClient({ fetchImpl: async () => new Response(SECRET, { status }), getApiKey: () => SECRET, cache: new Map() });
+  await assert.rejects(client.get('/test'), error503); assert.equal(client.stats.calls, 1);
+});
+test('retry failure is a plain 503 without key, URL, upstream text or cause', async () => {
+  const client = createClient({ fetchImpl: async () => new Response(SECRET, { status: 500 }), getApiKey: () => SECRET, cache: new Map(), retryWait: async () => {} });
+  await assert.rejects(client.get('/test'), e => { error503(e); assert.equal(e.cause, undefined); assert.ok(!e.message.includes('upstream')); return true; });
+  assert.equal(client.stats.calls, 2);
+});
+for (const [name, fetchImpl] of [
+  ['network error', async () => { throw new Error(SECRET); }],
+  ['JSON parse error', async () => new Response(SECRET)],
+  ['null body', async () => ok(null)],
+  ['timeout', async () => { throw new DOMException(SECRET, 'TimeoutError'); }],
+]) test(`client sanitizes ${name}`, async () => {
+  await assert.rejects(createClient({ fetchImpl, getApiKey: () => SECRET, cache: new Map() }).get('/test'), error503);
+});
+test('missing key never fetches', async () => {
+  let calls = 0;
+  const c = createClient({ fetchImpl: async () => { calls++; }, getApiKey: () => '', cache: new Map() });
+  await assert.rejects(c.get('/test'), error503); assert.equal(calls, 0);
+});
+test('key lookup failure is sanitized', async () => {
+  const c = createClient({ getApiKey: () => { throw new Error(SECRET); }, cache: new Map() });
+  await assert.rejects(c.get('/test'), error503);
+});
+test('daily cache canonicalizes query ordering and returns independent clones', async () => {
+  const cache = new Map(); let calls = 0;
+  const c = createClient({ fetchImpl: async () => { calls++; return ok({ nested: { n: 1 } }); }, getApiKey: () => SECRET, now: () => NOW, cache });
+  (await c.get('/test', { b: 2, a: 1 })).nested.n = 9;
+  assert.equal((await c.get('/test', { a: 1, b: 2 })).nested.n, 1); assert.equal(calls, 1);
+  assert.ok(!JSON.stringify([...cache.keys()]).includes(SECRET));
+});
+test('daily cache crosses UTC midnight exactly', async () => {
+  let time = midnight(NOW) + DAY - 1;
+  const c = createClient({ fetchImpl: async () => ok({ source }), getApiKey: () => SECRET, now: () => time, cache: new Map() });
+  await c.get('/test'); await c.get('/test'); assert.equal(c.stats.calls, 1);
+  time++; await c.get('/test'); assert.equal(c.stats.calls, 2);
+});
+test('balances expire at 60 seconds, not before', async () => {
+  let time = NOW;
+  const c = createClient({ fetchImpl: async () => ok({ source }), getApiKey: () => SECRET, now: () => time, cache: new Map() });
+  await c.get('/balances', {}, { balances: true }); time += 59999;
+  await c.get('/balances', {}, { balances: true }); assert.equal(c.stats.calls, 1);
+  time++; await c.get('/balances', {}, { balances: true }); assert.equal(c.stats.calls, 2);
+});
+for (const path of ['/simple/price', '/coins/tether/tickers', '/onchain/simple/networks/solana/token_price/x']) {
+  test(`live prices expire after 5 minutes, not daily: ${path}`, async () => {
+    let time = NOW;
+    const c = createClient({ fetchImpl: async () => ok({ source }), getApiKey: () => SECRET, now: () => time, cache: new Map() });
+    await c.get(path); time += 5 * 60_000 - 1; await c.get(path); assert.equal(c.stats.calls, 1);
+    time++; await c.get(path); assert.equal(c.stats.calls, 2);
+  });
+}
+test('a cached ticker cannot outlive its 6-hour freshness rule', async () => {
+  let time = NOW;
+  const c = createClient({ fetchImpl: async () => ok({ tickers: [] }), getApiKey: () => SECRET, now: () => time, cache: new Map() });
+  await c.get('/coins/tether/tickers', { page: 1 }); time += 6 * 3_600_000; await c.get('/coins/tether/tickers', { page: 1 });
+  assert.equal(c.stats.calls, 2);
+});
+test('fresh skips balances and preserves daily history cache', async () => {
+  const c = createClient({ fetchImpl: async () => ok({ source }), getApiKey: () => SECRET, now: () => NOW, cache: new Map() });
+  await c.get('/balances', {}, { balances: true }); await c.get('/market_chart');
+  await c.get('/balances', {}, { balances: true, fresh: true }); await c.get('/market_chart', {}, { fresh: true });
+  assert.equal(c.stats.calls, 3); assert.equal(c.stats.historyCalls, 1); assert.equal(c.stats.balanceCalls, 2);
+});
+test('cache evicts oldest entries at 500', async () => {
+  const cache = new Map();
+  const c = createClient({ fetchImpl: async () => ok({ source }), getApiKey: () => SECRET, now: () => NOW, cache });
+  for (let i = 0; i < 501; i++) await c.get(`/test/${i}`);
+  assert.equal(cache.size, 500); await c.get('/test/0'); assert.equal(c.stats.calls, 502);
+});
+test('parallel identical requests share a cached in-flight promise', async () => {
+  const c = createClient({ fetchImpl: async () => ok({ source }), getApiKey: () => SECRET, now: () => NOW, cache: new Map() });
+  await Promise.all([c.get('/test'), c.get('/test'), c.get('/test')]); assert.equal(c.stats.calls, 1);
+});
+test('failed responses are evicted so later requests can recover', async () => {
+  let n = 0;
+  const c = createClient({ fetchImpl: async () => ++n === 1 ? new Response('', { status: 400 }) : ok({ source }), getApiKey: () => SECRET, cache: new Map() });
+  await assert.rejects(c.get('/test'), error503); await c.get('/test'); assert.equal(n, 2);
+});
+test('key lookup is at request time, including rotation after expiry', async () => {
+  let key = 'first', time = NOW; const sent = [];
+  const c = createClient({ fetchImpl: async (_, init) => { sent.push(init.headers['x-cg-pro-api-key']); return ok({ source }); }, getApiKey: () => key, now: () => time, cache: new Map() });
+  await c.get('/test'); key = 'second'; time += DAY; await c.get('/test'); assert.deepEqual(sent, ['first', 'second']);
+});
+test('query-string credentials are rejected before fetching', async () => {
+  const c = createClient({ fetchImpl: async () => { assert.fail('must not fetch'); }, getApiKey: () => SECRET, cache: new Map() });
+  await assert.rejects(c.get('/test', { x_cg_pro_api_key: SECRET }), error503);
+});
+
+// Rate filtering, normalization and fallback.
+for (const [values, expected] of [[[3, 1, 2], 2], [[1, 9], 5], [[7], 7], [[], null]]) {
+  test(`median ${JSON.stringify(values)}`, () => assert.equal(median(values), expected));
+}
+test('rate is the median of normalized local tickers', () => {
+  const tickers = [ticker(100), ticker(110, { market: { identifier: 'bitso', name: 'Bitso' } }), ticker(120, { base: 'USDC' })];
+  assert.equal(selectRate('ARS', tickers, reference, NOW).usdToLocal, 110);
+});
+test('normalizes each ticker by its own base coin USD price rather than assuming a peg', () => {
+  const prices = { 'usd-coin': { usd: 1.05, ars: 105 }, tether: { usd: 0.98 } };
+  approx(selectRate('ARS', [ticker(105, { base: 'USDC' })], prices, NOW).usdToLocal, 100);
+  approx(selectRate('ARS', [ticker(98)], prices, NOW).usdToLocal, 100);
+});
+test('converted_last.usd is ignored: it is converted at the reference rate', () => {
+  approx(selectRate('ARS', [ticker(110, { converted_last: { usd: 1.1 } })], reference, NOW).usdToLocal, 110);
+});
+for (const [name, extra, reason, prices] of [
+  ['anomaly', { is_anomaly: true }, 'flagged as an outlier by CoinGecko'],
+  ['stale', { is_stale: true }, 'marked stale'],
+  ['old trade', { last_traded_at: new Date(NOW - 6 * 3600000 - 1).toISOString() }, 'no trade in the last 6 hours'],
+  ['missing trade time', { last_traded_at: null }, 'no trade in the last 6 hours'],
+  ['future trade', { last_traded_at: new Date(NOW + 1000).toISOString() }, 'no trade in the last 6 hours'],
+  ['zero price', { last: 0 }, 'no usable price'],
+  ['unknown base price', { base: 'USDT' }, 'no usable price', { 'usd-coin': { usd: 1, ars: 100 } }],
+  ['absent flags', { is_stale: undefined }, 'no usable price'],
+]) test(`rate drops ${name} with a plain reason`, () => {
+  const r = selectRate('ARS', [ticker(105, extra)], prices || reference, NOW);
+  assert.equal(r.dropped[0].reason, reason); assert.equal(r.source, 'reference');
+});
+test('trade exactly six hours old is retained', () => assert.equal(selectRate('ARS', [ticker(100, { last_traded_at: new Date(NOW - 6 * 3600000).toISOString() })], reference, NOW).source, 'local'));
+for (const extra of [{ target: 'USD' }, { base: 'BTC' }, { market: { identifier: 'other' } }]) test(`ignores unrelated ticker ${JSON.stringify(extra)}`, () => {
+  const r = selectRate('ARS', [ticker(100, extra)], reference, NOW); assert.equal(r.exchanges.length, 0); assert.equal(r.dropped.length, 0);
+});
+for (const code of ['NGN', 'EUR']) test(`${code} falls back to the normalized reference`, () => {
+  const prices = { 'usd-coin': { usd: 0.5, ngn: 750, eur: 0.45 } };
+  const r = selectRate(code, [ticker()], prices, NOW); assert.equal(r.source, 'reference'); assert.equal(r.gapPct, 0);
+  assert.equal(r.usdToLocal, code === 'NGN' ? 1500 : 0.9);
+});
+test('gapPct is local versus reference in percent', () => approx(selectRate('ARS', [ticker(107.4)], reference, NOW).gapPct, 7.4));
+test('reference normalizes usd-coin itself by its USD price', () => approx(selectRate('ARS', [], { 'usd-coin': { usd: 0.8, ars: 80 } }, NOW).reference, 100));
+test('every eligible ticker contributes to the requested median', () => {
+  const a = ticker(100), b = ticker(200, { market: { identifier: 'bitso' } });
+  assert.equal(selectRate('ARS', [a, a, b], reference, NOW).usdToLocal, 100);
+});
+test('missing reference produces a plain data error', () => assert.throws(() => selectRate('ARS', [], {}, NOW), error503));
+test('NGN rate fetch skips ticker endpoints with an empty exchange filter', async () => {
+  const f = fake(); await getRate('NGN', f.deps); assert.equal(f.requests.length, 1); assert.equal(f.requests[0].path, '/simple/price');
+});
+test('rate fetch uses each currency exchange list and pages past 100', async () => {
+  const requested = [];
+  const client = { get: async (path, params) => {
+    requested.push({ path, params });
+    if (path === '/simple/price') return reference;
+    return { tickers: params.page === 1 ? Array.from({ length: 100 }, () => ticker()) : [ticker(120, { base: 'USDC' })] };
+  } };
+  await loadRate('ARS', client, NOW);
+  assert.equal(requested.length, 5); assert.equal(requested[1].params.exchange_ids, 'binance,bitso');
+  assert.deepEqual(requested.filter(r => r.params.page).map(r => r.params.page), [1, 2, 1, 2]);
+});
+
+// Identical sale cap for every token.
+for (const [amount, price, reserve] of [[10, 2, 100], [100, 1, 1000], [0.02, 100, 10], [1e6, 0.001, 100], [0, 100, 1000]]) {
+  test(`sale cap formula: ${amount} at ${price}, reserve ${reserve}`, () => {
+    const v = amount * price, q = reserve / 2, result = saleCap(amount, price, reserve);
+    approx(result.couldSellUsd, v * q / (q + v)); approx(result.impactPct, v / (q + v) * 100);
+    assert.equal(result.reason, null);
+  });
+}
+for (const reserve of [null, 0, -1, NaN]) test(`no pool with reserve ${String(reserve)}`, () => {
+  const cap = saleCap(10, 2, reserve); assert.equal(cap.couldSellUsd, 0); assert.equal(cap.reason, 'no pool to sell into');
+});
+for (const price of [null, 0, -1, NaN]) test(`no price with price ${String(price)}`, () => {
+  const cap = saleCap(10, price, 100); assert.equal(cap.couldSellUsd, 0); assert.equal(cap.reason, 'no price on CoinGecko');
+});
+test('large positions never return more than half the reported reserve', () => assert.ok(saleCap(1e12, 1, 100).couldSellUsd < 50));
+
+// Balances, mint identity, paging and sample pricing.
+test('native SOL becomes wSOL mint with SOL metadata', () => {
+  const h = normalizeBalance(rawBalance({ symbol: 'wrong', name: 'wrong', coingecko_coin_id: null }));
+  assert.equal(h.mint, SOL.mint); assert.equal(h.symbol, 'SOL'); assert.equal(h.coinId, 'solana');
+});
+test('null balance uses raw amount and decimals', () => assert.equal(normalizeBalance(rawBalance({ balance: null, balance_raw: '1234567890' })).amount, 1.23456789));
+test('balance zero is not replaced by balance_raw', () => assert.equal(normalizeBalance(rawBalance({ balance: '0' })).amount, 0));
+test('missing price remains null rather than a made-up zero price', () => assert.equal(normalizeBalance(rawBalance({ price_usd: null })).priceUsd, null));
+test('malformed amount rejects the balances response', () => assert.throws(() => normalizeBalance(rawBalance({ balance: null, balance_raw: 'bad' })), error503));
+test('duplicate symbols remain separate holdings keyed by mint', async () => {
+  const body = structuredClone(balanceFixture.body);
+  body.data.attributes.balances[1].symbol = 'SOL';
+  const f = fake({ balances: body }); const result = await loadBalances(SOL.nativeAddress, f.client);
+  assert.equal(result.holdings.length, 2); assert.notEqual(result.holdings[0].mint, result.holdings[1].mint);
+});
+function pagedClient({ total = 1000, totalHoldings = 600, pageValues = [5, 5], short = false } = {}) {
+  const pages = [];
+  return { pages, get: async (_, query) => {
+    pages.push(query.page);
+    const size = short ? 2 : 100;
+    return { data: { attributes: { total_value_usd: String(total), total_holdings: totalHoldings,
+      balances: Array.from({ length: size }, (_, i) => rawBalance({ address: `synthetic-${query.page}-${i}`, token_type: 'spl', balance: '1', price_usd: String(pageValues[query.page - 1] ?? 0), value_usd: String(pageValues[query.page - 1] ?? 0) })) } } };
+  } };
+}
+test('balances page until 99 percent of reported total', async () => {
+  const c = pagedClient(); const r = await loadBalances(SOL.nativeAddress, c);
+  assert.deepEqual(c.pages, [1, 2]); assert.equal(r.notChecked.count, 400); assert.equal(r.notChecked.valueUsd, 0);
+});
+test('balances stop at the exact 99 percent boundary and report the rest', async () => {
+  const c = pagedClient({ total: 1000, pageValues: [9.9] }); const r = await loadBalances(SOL.nativeAddress, c);
+  assert.deepEqual(c.pages, [1]); approx(r.notChecked.valueUsd, 10, 1e-8); assert.equal(r.notChecked.count, 500);
+});
+test('a short balances page stops pagination below 99 percent', async () => {
+  const c = pagedClient({ short: true }); const r = await loadBalances(SOL.nativeAddress, c);
+  assert.deepEqual(c.pages, [1]); assert.equal(r.notChecked.count, 598); assert.equal(r.notChecked.valueUsd, 990);
+});
+test('balances never fetch page six', async () => {
+  const c = pagedClient({ total: 1e6, pageValues: [1, 1, 1, 1, 1] }); await loadBalances(SOL.nativeAddress, c);
+  assert.deepEqual(c.pages, [1, 2, 3, 4, 5]);
+});
+test('repeated balances pages are deduplicated by mint', async () => {
+  const row = rawBalance({ address: SOL.mint, token_type: 'spl' });
+  const client = { get: async () => ({ data: { attributes: { total_value_usd: '1e9', total_holdings: 100,
+    balances: Array.from({ length: 100 }, () => row) } } }) };
+  const r = await loadBalances(SOL.nativeAddress, client); assert.equal(r.holdings.length, 1); assert.equal(r.holdings[0].amount, 10);
+});
+test('native and wrapped SOL amounts combine under one usable mint', async () => {
+  const body = structuredClone(balanceFixture.body);
+  body.data.attributes.balances.push(rawBalance({ address: SOL.mint, token_type: 'spl', balance: '1', value_usd: '100' }));
+  const f = fake({ balances: body }); const r = await loadBalances(SOL.nativeAddress, f.client);
+  assert.equal(r.holdings.find(h => h.mint === SOL.mint).amount, 11);
+});
+test('stated holdings merge by mint and price through onchain token price', async () => {
+  const f = fake(); const r = await loadStatedHoldings([{ mint: SOL.nativeAddress, amount: 1 }, { mint: SOL.mint, amount: 2 }], f.client);
+  assert.equal(r.holdings[0].amount, 3); assert.equal(r.holdings[0].priceUsd, 100);
+  assert.equal(f.requests[0].query.include_total_reserve_in_usd, 'true'); assert.ok(f.requests[0].path.includes(SOL.mint));
+});
+test('unrecorded sample mint metadata stays unlisted, regardless of symbol', async () => {
+  const f = fake(); const r = await loadStatedHoldings([{ mint: '2'.repeat(44), amount: 1 }], f.client);
+  assert.equal(r.holdings[0].coinId, null); assert.equal(r.holdings[0].priceUsd, null);
+});
+test('token prices are fetched in batches no larger than 100', async () => {
+  const batches = []; const client = { get: async path => { batches.push(path.split('/').at(-1).split(',').length); return priceFixture.body; } };
+  await loadTokenPrices(Array.from({ length: 205 }, (_, i) => `mint-${i}`), client); assert.deepEqual(batches, [100, 100, 5]);
+});
+
+// Daily sources, intraday exclusion and missing days.
+test('listed chart includes midnight points and drops the intraday last point', () => {
+  const p = parseChart(chartFixture.body, NOW); assert.equal(p.size, 2); assert.equal(p.get('2026-06-01'), 8); assert.ok(![...p.values()].includes(7));
+});
+test('listed chart never fills a gap day', () => {
+  const p = parseChart({ prices: [[midnight(NOW) - 2 * DAY, 10], [midnight(NOW), 8]] }, NOW);
+  assert.equal(p.has('2026-05-31'), false);
+});
+test('history excludes older than the past 365 daily prices', () => {
+  const p = parseChart({ prices: [[midnight(NOW) - 365 * DAY, 10], [midnight(NOW) - 364 * DAY, 9]] }, NOW); assert.equal(p.size, 1);
+});
+test('history excludes future and nonpositive prices', () => {
+  assert.equal(parseChart({ prices: [[midnight(NOW) + DAY, 1], [midnight(NOW), 0], [midnight(NOW) - DAY, -1]] }, NOW).size, 0);
+});
+test('duplicate chart dates do not inflate historyDays', () => assert.equal(parseChart({ prices: [[midnight(NOW), 1], [midnight(NOW), 2]] }, NOW).size, 1));
+test('OHLCV uses seconds and the close at index four', () => {
+  const p = parseOhlcv(ohlcvFixture.body, NOW); assert.equal(p.get('2026-06-01'), 2); assert.equal(p.get('2026-05-30'), 4);
+});
+test('OHLCV gap day stays absent', () => assert.equal(parseOhlcv(ohlcvFixture.body, NOW).has('2026-05-31'), false));
+test('malformed listed history returns a plain data error', () => assert.throws(() => parseChart({}, NOW), error503));
+test('malformed onchain history returns a plain data error', () => assert.throws(() => parseOhlcv({}, NOW), error503));
+test('onchain history pages twice using oldest timestamp minus one', async () => {
+  const params = []; const rows = [...series(() => 1)].reverse().map(([d, p]) => [Date.parse(d) / 1000, 9, 9, 9, p, 1]);
+  const client = { get: async (_, query) => { params.push(query); return { data: { attributes: { ohlcv_list: params.length === 1 ? rows.slice(0, 183) : rows.slice(183) } } }; } };
+  const p = await loadHistory({ coinId: null, mint: SOL.mint }, client, NOW);
+  assert.equal(p.size, 365); assert.equal(params.length, 2); assert.equal(params[1].before_timestamp, rows[182][0] - 1);
+  assert.equal(params[0].include_empty_intervals, undefined);
+});
+test('empty OHLCV response does not request another empty page', async () => {
+  let calls = 0; const c = { get: async () => { calls++; return { data: { attributes: { ohlcv_list: [] } } }; } };
+  assert.equal((await loadHistory({ mint: SOL.mint, coinId: null }, c, NOW)).size, 0); assert.equal(calls, 1);
+});
+test('FX is local USDC divided by USD USDC on matching dates only', () => {
+  const result = divideSeries(new Map([['a', 100], ['b', 110]]), new Map([['a', 0.5]])); assert.equal(result.get('a'), 200); assert.equal(result.has('b'), false);
+});
+for (const days of [0, 1, 29, 30]) test(`history eligibility at ${days} daily prices`, () => {
+  const h = prepareHoldings([{ mint: SOL.mint, coinId: 'solana', amount: 1, priceUsd: 100, reserveUsd: 1e6 }])[0];
+  applyHistory(h, series(() => 1, days)); assert.equal(h.counted, days >= 30);
+  assert.equal(h.reason, days >= 30 ? null : days === 0 ? 'no price on CoinGecko' : 'under 30 days of price history');
+});
+test('99 percent history cut selects by could-sell value, not displayed value', () => {
+  const h = prepareHoldings([{ mint: 'a', amount: 1000, priceUsd: 1, reserveUsd: 2 }, { mint: 'b', amount: 100, priceUsd: 1, reserveUsd: 1e12 }]);
+  assert.equal(h[0].counted, false); assert.equal(h[0].reason, 'too small to check'); assert.equal(h[1].counted, true);
+});
+
+// Hand-computed three-asset joint replay, with a missing day.
+function jointFixture() {
+  const dates = [...series(() => 10).keys()]; const a = series(() => 10), b = series(() => 10), c = series(i => i >= 103 ? 5 : 10);
+  a.set(dates[101], 5); b.set(dates[101], 20); c.delete(dates[101]);
+  return { dates, holdings: [a, b, c].map((prices, i) => ({ mint: ['a', 'b', 'c'][i], counted: true, couldSellUsd: [50, 30, 20][i], prices })), fx: series(() => 1) };
+}
+test('joint replay: hand-computed 3 assets with a gap day', () => {
+  const { dates, holdings, fx } = jointFixture(); const r = replay(holdings, fx, 7, NOW);
+  // Weights A/B/C = .5/.3/.2; C's own worst valid ratio is .5.
+  // d94 -> d101 (7 days): A .5, B 2, C missing => .5*.5 + .3*2 + .2*.5 = .95.
+  // d101 -> d108: A 2, B .5, C missing => .5*2 + .3*.5 + .2*.5 = 1.25.
+  // d96 -> d103: A 1, B 1, C .5 => .5 + .3 + .1 = .9 (first joint worst).
+  // Other windows return .9 or 1. Summing each asset's separate worst (.5) would be wrong.
+  approx(r.worstRatio, 0.9); assert.deepEqual(r.worstWindow, { start: dates[96], end: dates[103] }); assert.equal(r.windowsChecked, 358);
+  assert.deepEqual([...r.perHolding.values()], [0.5, 0.5, 0.5]);
+});
+test('joint replay applies the FX ratio at both endpoints', () => {
+  const { dates, holdings, fx } = jointFixture(); fx.set(dates[101], 2);
+  const r = replay(holdings, fx, 7, NOW);
+  // d101 -> d108: A (10*1)/(5*2)=1, B (10*1)/(20*2)=.25, C fallback=.5.
+  // Weighted ratio = .5*1 + .3*.25 + .2*.5 = .675.
+  approx(r.worstRatio, 0.675); assert.deepEqual(r.worstWindow, { start: dates[101], end: dates[108] });
+});
+test('missing endpoints use own worst ratio, without forward filling', () => {
+  const { dates, holdings, fx } = jointFixture(); holdings[0].counted = false; holdings[1].counted = false;
+  const r = replay(holdings, fx, 7, NOW); approx(r.worstRatio, 0.1); assert.equal(r.worstWindow.start, dates[94]);
+});
+test('no valid pair for an eligible holding contributes zero', () => {
+  const r = replay([{ mint: 'young', counted: true, couldSellUsd: 100, prices: new Map([['2026-06-01', 1]]) }], series(() => 1), 30, NOW);
+  assert.equal(r.worstRatio, 0);
+});
+test('replay windows use calendar dates even when no token traded on a date', () => {
+  const { holdings, fx } = jointFixture(); assert.equal(replay(holdings, fx, 21, NOW).windowsChecked, 344);
+});
+test('an empty wallet has zero sale value and zero compared windows', () => {
+  const r = replay([], series(() => 1), 30, NOW); assert.equal(r.worstRatio, 0); assert.equal(r.windowsChecked, 0); assert.equal(r.worstWindow, null);
+});
+test('all rising histories retain a ratio above one', () => {
+  const r = replay([{ mint: 'a', counted: true, couldSellUsd: 100, prices: series(i => 1.01 ** i) }], series(() => 1), 7, NOW);
+  approx(r.worstRatio, 1.01 ** 7, 1e-12);
+});
+test('uncounted holdings contribute zero in the replay without overstating the ratio', () => {
+  const r = replay([{ mint: 'a', counted: true, couldSellUsd: 50, prices: series(() => 1) }, { mint: 'b', counted: false, couldSellUsd: 50 }], series(() => 1), 7, NOW);
+  approx(r.worstRatio, 0.5);
+});
+
+// Protect's sale-cap inverse, full replay, cent boundary and SOL reserve.
+const sol = { mint: SOL.mint, amount: 10, priceUsd: 100, reserveUsd: 1e9 };
+const target = { ...TARGETS.USDC, priceUsd: 1, reserveUsd: 1e9, historyUsable: true };
+test('SOL sizing inverts sale impact and includes slippage and network fee', () => {
+  const out = 100, sold = solForOutput(out, sol, target);
+  approx(saleCap(sold - 0.0001, sol.priceUsd, sol.reserveUsd).couldSellUsd * 0.995, out);
+});
+test('maximum output keeps 0.02 SOL including the network fee', () => {
+  approx(solForOutput(maxOutput(sol, target), sol, target), sol.amount - KEEP_SOL, 1e-12);
+});
+test('sizing rejects output at or beyond the available pool', () => assert.equal(solForOutput(1e9, sol, target), Infinity));
+test('zero output requires zero SOL', () => assert.equal(solForOutput(0, sol, target), 0));
+async function recheckProtect(answer, deps, changes = {}) {
+  const holdings = answer.holdings.map(h => ({ mint: h.mint, amount: h.amount - (h.mint === SOL.mint ? answer.protect.solEstimate : 0) }));
+  const existing = holdings.find(h => h.mint === answer.protect.targetMint);
+  if (existing) existing.amount += Number(answer.protect.outAmount);
+  else holdings.push({ mint: answer.protect.targetMint, amount: Number(answer.protect.outAmount) });
+  return runCheck(stated({ currency: answer.inputs.currency, bill: answer.inputs.bill, dueDate: answer.inputs.dueDate, holdings, ...changes }), deps);
+}
+test('protect returns a covered full rerun, keeps fees, and rounds output up to cents', async () => {
+  const f = fake(); const a = await runCheck(stated(), f.deps); assert.equal(a.verdict, 'short');
+  assert.equal(a.protect.possible, true); assert.equal(a.protect.after.verdict, 'covered'); assert.ok(a.protect.after.worstStretch >= a.inputs.bill);
+  assert.ok(10 - a.protect.solEstimate >= 0.02); assert.match(a.protect.outAmount, /^\d+\.\d{2}0000$/);
+  assert.equal(a.protect.outAmountAtomic, String(BigInt(Math.round(Number(a.protect.outAmount) * 100)) * 10000n));
+  const rerun = await recheckProtect(a, f.deps); assert.equal(rerun.verdict, 'covered'); assert.ok(rerun.funnel.worstStretch >= a.inputs.bill);
+  approx(rerun.funnel.worstStretch, a.protect.after.worstStretch, 1e-7);
+});
+test('protect sizes to the bill plus the 2% margin; one cent less falls below it on full replay', async () => {
+  const f = fake(); const a = await runCheck(stated(), f.deps); const p = a.protect;
+  assert.ok(p.after.worstStretch >= a.inputs.bill * (1 + MARGIN)); assert.equal(p.after.verdict, 'covered');
+  const out = Number(p.outAmount) - 0.01; const sold = solForOutput(out, sol, target);
+  const smaller = await runCheck(stated({ holdings: [{ mint: SOL.mint, amount: 10 - sold }, { mint: target.mint, amount: 100 + out }] }), f.deps);
+  assert.ok(smaller.funnel.worstStretch < a.inputs.bill * (1 + MARGIN));
+});
+test('not enough SOL returns the maximum candidate and a plain limitReason', async () => {
+  const f = fake(); const a = await runCheck(stated({ bill: 1e9 }), f.deps);
+  assert.equal(a.protect.possible, true); assert.equal(a.protect.after.verdict, 'short'); assert.match(a.protect.limitReason, /All your SOL, keeping 0.02 for fees/);
+  assert.ok(10 - a.protect.solEstimate >= 0.02); assert.ok(10 - a.protect.solEstimate < 0.021);
+  approx((await recheckProtect(a, f.deps)).funnel.worstStretch, a.protect.after.worstStretch, 1e-7);
+});
+for (const amount of [0, 0.01, 0.02]) test(`no protect swap at ${amount} SOL`, async () => {
+  const f = fake(); const a = await runCheck(stated({ holdings: [{ mint: SOL.mint, amount }], bill: 1000 }), f.deps);
+  assert.equal(a.protect.possible, false); assert.equal(a.protect.outAmountAtomic, '0'); assert.equal(a.protect.solEstimate, 0);
+});
+test('covered wallet has protect null', async () => {
+  const f = fake(); assert.equal((await runCheck(stated({ bill: 100 }), f.deps)).protect, null);
+});
+test('EUR uses EURC, including its own historical replay', async () => {
+  const f = fake(); const a = await runCheck(stated({ currency: 'EUR', bill: 700 }), f.deps);
+  assert.equal(a.protect.target, 'EURC'); assert.equal(a.protect.targetMint, TARGETS.EURC.mint);
+  assert.equal(a.protect.after.verdict, 'covered'); const rerun = await recheckProtect(a, f.deps); assert.equal(rerun.verdict, 'covered');
+});
+test('target history changes the protect amount and is checked by a full rerun', async () => {
+  const normal = fake(), depeg = fake({ usdcSeries: i => i < 180 ? 1 : 0.8 });
+  const a = await runCheck(stated(), normal.deps), b = await runCheck(stated(), depeg.deps);
+  assert.ok(Number(b.protect.outAmount) > Number(a.protect.outAmount));
+  assert.equal((await recheckProtect(b, depeg.deps)).verdict, 'covered');
+});
+test('protect sizes with sale caps for the target as well as SOL', async () => {
+  const t = { ...target, reserveUsd: 100 };
+  const before = { funnel: { worstStretch: 0 }, verdict: 'short', shortBy: 1000, spare: 0 };
+  let assessments = 0;
+  const p = await sizeProtect({ holdings: [sol], target: t, bill: 1000, code: 'ARS', rate: 1, before, evaluateAfter: async hs => {
+    assessments++; const amount = hs.find(h => h.mint === target.mint).amount;
+    const value = saleCap(amount, t.priceUsd, t.reserveUsd).couldSellUsd;
+    return { funnel: { worstStretch: value }, verdict: value >= 1000 ? 'covered' : 'short', shortBy: 1000 - value, spare: 0 };
+  } });
+  assert.equal(p.after.verdict, 'short'); assert.equal(assessments, 1); assert.ok(p.after.worstStretch < 50);
+});
+
+// Whole-check integration, cache accounting, schema and credential safety.
+test('second identical wallet check makes zero calls, fresh refetches only balances', async () => {
+  const f = fake(); const a = await runCheck(input(), f.deps); const first = { ...f.client.stats };
+  assert.equal(first.calls, 7); assert.equal(first.historyCalls, 3); assert.equal(first.balanceCalls, 1);
+  const b = await runCheck(input(), f.deps); assert.deepEqual(b, a); assert.deepEqual(f.client.stats, first);
+  await runCheck(input({ fresh: true }), f.deps);
+  assert.equal(f.client.stats.calls - first.calls, 1); assert.equal(f.client.stats.historyCalls, first.historyCalls);
+  assert.equal(f.requests.at(-1).path.endsWith('/balances'), true);
+});
+test('history fetch skips tiny holdings below the 99 percent could-sell cut', async () => {
+  const body = structuredClone(balanceFixture.body);
+  body.data.attributes.balances.push(rawBalance({ address: TOKENS[4].mint, token_type: 'spl', balance: '0.001', coingecko_coin_id: TOKENS[4].coinId, value_usd: '0.1' }));
+  const f = fake({ balances: body }); const a = await runCheck(input({ bill: 1 }), f.deps);
+  assert.equal(a.holdings.find(h => h.mint === TOKENS[4].mint).reason, 'too small to check');
+  assert.equal(f.requests.some(r => r.path.includes(TOKENS[4].coinId)), false);
+});
+test('reference fallback is disclosed in the answer notes', async () => {
+  const f = fake(); const a = await runCheck(stated({ currency: 'NGN', bill: 1 }), f.deps);
+  assert.equal(a.rate.source, 'reference'); assert.ok(a.notes.some(n => n.includes('reference rate')));
+});
+test('unpriced and pool-less holdings count zero and explain why', async () => {
+  const body = structuredClone(balanceFixture.body); body.data.attributes.balances[0].price_usd = null;
+  body.data.attributes.balances[1].total_reserve_in_usd = null;
+  const f = fake({ balances: body }); const a = await runCheck(input(), f.deps);
+  assert.equal(a.funnel.worstStretch, 0); assert.ok(a.holdings.every(h => !h.counted));
+  assert.deepEqual(new Set(a.holdings.map(h => h.reason)), new Set(['no price on CoinGecko', 'no pool to sell into']));
+});
+test('every field of the example answer is present with the same type', async () => {
+  const f = fake(); const actual = await runCheck(stated(), f.deps);
+  function shape(value, expected, path = 'answer') {
+    if (expected === null) return assert.equal(value, null, path);
+    assert.equal(typeof value, typeof expected, path);
+    if (Array.isArray(expected)) { assert.ok(Array.isArray(value)); if (expected.length) for (const item of value) shape(item, expected[0], path + '[]'); }
+    else if (typeof expected === 'object') { assert.deepEqual(Object.keys(value).sort(), Object.keys(expected).sort(), path); for (const k of Object.keys(expected)) shape(value[k], expected[k], path + '.' + k); }
+  }
+  // The example's nullable reason/ratio union varies between counted and uncounted rows.
+  const sampleShape = structuredClone(example); sampleShape.holdings = [example.holdings[0]];
+  shape(actual, sampleShape);
+});
+test('sentinel key never appears in answers, thrown errors, or console output', async () => {
+  const logs = [], saved = Object.fromEntries(['log', 'error', 'warn', 'info'].map(k => [k, console[k]]));
+  for (const k of Object.keys(saved)) console[k] = (...args) => logs.push(args.map(String).join(' '));
+  try {
+    const f = fake(); const a = await runCheck(stated(), f.deps);
+    assert.ok(!JSON.stringify(a).includes(SECRET));
+    const failing = fake({ handler: async () => { throw new Error(SECRET + ' upstream https://private.test'); } });
+    await assert.rejects(runCheck(stated(), failing.deps), error503);
+    assert.ok(!JSON.stringify(logs).includes(SECRET)); assert.deepEqual(logs, []);
+  } finally { Object.assign(console, saved); }
+});
+test('modules that read the API key import from node to prevent browser bundling', async () => {
+  const server = new URL('../lib/server/', import.meta.url);
+  for (const file of await readdir(server)) {
+    if (!file.endsWith('.mjs')) continue;
+    const text = await readFile(new URL(file, server), 'utf8');
+    if (text.includes('process.env.COINGECKO_API_KEY')) assert.match(text, /from ['"]node:/, file);
+  }
+});
+test('engine never imports the buy-sol module that the other developer will delete', async () => {
+  for (const directory of ['../lib/server/', '../lib/engine/']) for (const file of await readdir(new URL(directory, import.meta.url))) {
+    if (!file.endsWith('.mjs') || file === 'buy-sol.mjs') continue;
+    const content = await readFile(new URL(directory + file, import.meta.url), 'utf8'); assert.doesNotMatch(content, /from ['"][^'"]*buy-sol/);
+  }
+});
+
+// Derived accessors, fixed samples, savings arithmetic and strict offline routing.
+test('the three samples have their specified holdings and relative due dates', () => {
+  assert.deepEqual(SAMPLES.map(s => s.id), ['ars', 'try', 'php']);
+  assert.deepEqual(SAMPLES.map(s => s.holdings.map(h => h.amount)), [[3.5, 250, 60], [4, 2000000, 25], [1.2, 120]]);
+  assert.deepEqual(SAMPLES.map(s => sampleInput(s, NOW).dueDate), ['2026-06-22', '2026-06-15', '2026-07-01']);
+});
+test('getSamples reads independent derived answers in display order', () => {
+  const a = getSamples(); assert.deepEqual(a.map(s => s.inputs.sampleId), ['ars', 'try', 'php']);
+  a[0].inputs.bill = -1; assert.equal(getSamples()[0].inputs.bill, 450000);
+});
+for (const c of CURRENCIES) test(`derived savings for ${c.code} has USDC, gold and cash`, () => {
+  const table = getSavings(c.code); assert.equal(table.currency, c.code); assert.equal(table.rows.length, 3);
+  assert.deepEqual(table.rows.map(r => r.asset), ['USDC', 'Gold (PAXG)', `Cash in ${c.code}`]);
+  assert.ok(table.rows.every(r => ['change1y', 'change3y', 'worst30d'].every(k => Number.isFinite(r[k]))));
+  assert.deepEqual(table.rows[2], { asset: `Cash in ${c.code}`, change1y: 0, change3y: 0, worst30d: 0 });
+});
+test('savings arithmetic uses one-year endpoints and worst calendar 30 days', () => {
+  const prices = series(i => i < 730 ? 1 : 2, 1095); const r = changes(prices, NOW);
+  assert.equal(r.change1y, 100); assert.equal(r.change3y, 100); assert.equal(r.worst30d, 0);
+});
+test('savings worst 30 days preserves a decline', () => {
+  const prices = series(i => i < 1000 ? 2 : 1, 1095); const r = changes(prices, NOW); assert.equal(r.worst30d, -50);
+});
+test('committed synthetic JSON fixtures declare their source', async () => {
+  for (const f of (await readdir(new URL('../data/fixtures/', import.meta.url))).filter(f => f.startsWith('synthetic-') && f.endsWith('.json'))) {
+    const r = await load(f.replace('.json', '')); assert.match(r.source, /synthetic/); assert.ok(r.body); assert.equal(r.status, 200);
+  }
+});
+async function withOffline(fn) {
+  const dir = await mkdtemp(join(tmpdir(), 'covered-engine-'));
+  try {
+    for (const [name, value] of [['a', balanceFixture], ['b', tickerFixture], ['c', chartFixture], ['d', priceFixture]]) await writeFile(join(dir, name + '.json'), JSON.stringify(value));
+    await fn(await createFixtureFetch(dir));
+  } finally { await rm(dir, { recursive: true, force: true }); }
+}
+test('offline adapter matches exact recorded request with reordered query', async () => withOffline(async f => {
+  const r = await f.fetchImpl(API_BASE + '/coins/synthetic/market_chart?interval=daily&days=365&vs_currency=usd'); assert.deepEqual(await r.json(), chartFixture.body);
+}));
+test('offline adapter projects recorded token price subsets', async () => withOffline(async f => {
+  const r = await f.fetchImpl(API_BASE + `/onchain/simple/networks/solana/token_price/${SOL.mint}?include_total_reserve_in_usd=true`);
+  assert.deepEqual(Object.keys((await r.json()).data.attributes.token_prices), [SOL.mint]);
+}));
+test('offline adapter projects exchange filters from the recorded superset', async () => withOffline(async f => {
+  const r = await f.fetchImpl(API_BASE + '/coins/tether/tickers?exchange_ids=binance&page=1');
+  const b = await r.json(); assert.equal(b.tickers.length, 1); assert.equal(b.tickers[0].market.identifier, 'binance');
+}));
+test('offline adapter loudly rejects unrecorded requests', async () => withOffline(async f => {
+  await assert.rejects(f.fetchImpl(API_BASE + '/coins/unrecorded/market_chart?days=365'), /Unrecorded request/);
+}));
+test('offline adapter rejects unknown token mint instead of inventing a missing price', async () => withOffline(async f => {
+  await assert.rejects(f.fetchImpl(API_BASE + '/onchain/simple/networks/solana/token_price/unknown?include_total_reserve_in_usd=true'), /Unrecorded request/);
+}));
+test('offline adapter cannot reach any other origin', async () => withOffline(async f => {
+  await assert.rejects(f.fetchImpl('https://example.test/coins/synthetic'), /Unrecorded origin/);
+}));
+
+test('client uses exactly 10000 milliseconds for each attempt timeout', async () => {
+  const saved = AbortSignal.timeout, durations = [];
+  AbortSignal.timeout = ms => { durations.push(ms); return new AbortController().signal; };
+  try {
+    const c = createClient({ fetchImpl: async () => ok({ source }), getApiKey: () => SECRET, cache: new Map() });
+    await c.get('/test'); assert.deepEqual(durations, [10000]);
+  } finally { AbortSignal.timeout = saved; }
+});
+test('a successful upstream body that echoes the key is rejected before caching', async () => {
+  const cache = new Map();
+  const c = createClient({ fetchImpl: async () => ok({ data: { name: SECRET } }), getApiKey: () => SECRET, cache });
+  await assert.rejects(c.get('/test'), error503); assert.equal(cache.size, 0);
+});
+test('balances with no holdings give a short answer without attempting a swap', async () => {
+  const body = structuredClone(balanceFixture.body);
+  Object.assign(body.data.attributes, { balances: [], total_value_usd: '0', total_holdings: 0 });
+  const f = fake({ balances: body }); const a = await runCheck(input(), f.deps);
+  assert.equal(a.funnel.walletShows, 0); assert.equal(a.funnel.worstStretch, 0);
+  assert.equal(a.protect.possible, false); assert.deepEqual(a.notChecked, { count: 0, valueLocal: 0 });
+});
+test('short-history tokens retain their sale value but contribute zero to worstStretch', async () => {
+  const f = fake({ handler: async path => path.includes('/solana/market_chart') ? ok(chart(series(() => 100, 29))) : undefined });
+  const a = await runCheck(stated({ holdings: [{ mint: SOL.mint, amount: 10 }] }), f.deps);
+  assert.equal(a.holdings[0].reason, 'under 30 days of price history'); assert.equal(a.holdings[0].historyDays, 29);
+  assert.ok(a.holdings[0].couldSellLocal > 0); assert.ok(a.funnel.couldSellNow > 0); assert.equal(a.funnel.worstStretch, 0);
+});
+test('funnel couldSellNow is the sum of all row sale caps, including unchecked tokens', async () => {
+  const body = structuredClone(balanceFixture.body);
+  body.data.attributes.balances.push(rawBalance({ address: TOKENS[4].mint, token_type: 'spl', balance: '0.001', coingecko_coin_id: TOKENS[4].coinId, value_usd: '0.1' }));
+  const f = fake({ balances: body }); const a = await runCheck(input({ bill: 1 }), f.deps);
+  approx(a.funnel.couldSellNow, a.holdings.reduce((n, h) => n + h.couldSellLocal, 0), 1e-8);
+});
+test('notChecked reports omitted balance value and preserves the displayed wallet total', async () => {
+  const body = structuredClone(balanceFixture.body);
+  Object.assign(body.data.attributes, { total_value_usd: '1110', total_holdings: 4 });
+  const f = fake({ balances: body }); const a = await runCheck(input({ bill: 1 }), f.deps);
+  approx(a.notChecked.valueLocal, 10 * a.rate.usdToLocal); assert.equal(a.notChecked.count, 2);
+  approx(a.funnel.walletShows, 1110 * a.rate.usdToLocal);
+});
+test('missing FX history fails plainly instead of using current FX for the past', async () => {
+  const f = fake({ handler: async (path, u) => path.includes('/usd-coin/market_chart') && u.searchParams.get('vs_currency') === 'ars' ? ok({ prices: [] }) : undefined });
+  await assert.rejects(runCheck(stated(), f.deps), error503);
+});
+test('live ticker pagination refuses to silently truncate at its bound', async () => {
+  const c = { get: async path => path === '/simple/price' ? reference : { tickers: Array.from({ length: 100 }, () => ticker()) } };
+  await assert.rejects(loadRate('ARS', c, NOW), error503);
+});
+test('protect recomputes the 99 percent cut after reducing SOL', async () => {
+  // Slippage reduces the total enough for this token to cross the one-percent cutoff.
+  const body = structuredClone(balanceFixture.body);
+  body.data.attributes.balances = [rawBalance(), rawBalance({ address: TOKENS[4].mint, token_type: 'spl', balance: '1', price_usd: '10.09', value_usd: '10.09', coingecko_coin_id: TOKENS[4].coinId })];
+  Object.assign(body.data.attributes, { total_value_usd: '1010.09', total_holdings: 2 });
+  const wallet = fake({ balances: body });
+  const b = await runCheck(input({ bill: 100000 }), wallet.deps);
+  assert.equal(b.holdings.find(h => h.mint === TOKENS[4].mint).reason, 'too small to check');
+  assert.ok(wallet.requests.some(r => r.path.includes(TOKENS[4].coinId)));
+});
+test('overflowed position values fail plainly rather than returning NaN or Infinity', () => assert.throws(() => saleCap(1e308, 100, 1e6), error503));
+test('live savings converts gold with historical USDC/USD instead of a fixed peg', async () => {
+  const requests = [];
+  const client = { get: async (path, q) => {
+    requests.push({ path, q });
+    const values = path.includes('pax-gold') ? series(() => 10, 1095)
+      : q.vs_currency === 'usd' ? series(i => i < 730 ? 1 : 0.5, 1095) : series(() => 100, 1095);
+    return chart(values);
+  } };
+  const table = await buildSavings(client, NOW);
+  assert.equal(table._meta.goldUsdProxy, false); assert.equal(table.ARS.rows[1].change1y, 100);
+  assert.ok(requests.some(r => r.path.includes('usd-coin') && r.q.vs_currency === 'usd' && r.q.days === 1095));
+});
+test('offline savings proxy is explicitly marked in derived metadata', async () => {
+  const client = { get: async () => chart(series(() => 100, 1095)) };
+  const table = await buildSavings(client, NOW, { usdProxy: true }); assert.equal(table._meta.goldUsdProxy, true);
+});
+test('the recorded ARS premium survives normalization (Binance 1736.1 vs reference 1616.9)', () => {
+  const r = selectRate('ARS', [ticker(1736.1, { converted_last: { usd: 1.074 } })], { 'usd-coin': { usd: 1, ars: 1616.9 }, tether: { usd: 0.9992 } }, NOW);
+  approx(r.usdToLocal, 1736.1 / 0.9992); assert.ok(r.gapPct > 7 && r.gapPct < 8);
+});

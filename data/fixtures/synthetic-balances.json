@@ -1,0 +1,53 @@
+{
+  "source": "synthetic: invented test values, not market data",
+  "fetched_at": "2026-06-01T12:00:00.000Z",
+  "url": "CG/onchain/wallets/11111111111111111111111111111111/balances?networks=solana&per_page=100&page=1",
+  "status": 200,
+  "body": {
+    "data": {
+      "type": "wallet_balance",
+      "attributes": {
+        "wallet_address": "11111111111111111111111111111111",
+        "total_value_usd": "1100",
+        "total_holdings": 2,
+        "networks": [
+          {
+            "network": "solana",
+            "value_usd": "1100",
+            "holdings": 2
+          }
+        ],
+        "balances": [
+          {
+            "network": "solana",
+            "address": "11111111111111111111111111111111",
+            "token_type": "native",
+            "symbol": "SOL",
+            "name": "Solana",
+            "decimals": 9,
+            "coingecko_coin_id": "solana",
+            "balance": "10",
+            "balance_raw": "10000000000",
+            "price_usd": "100",
+            "value_usd": "1000",
+            "total_reserve_in_usd": "1000000000"
+          },
+          {
+            "network": "solana",
+            "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "token_type": "spl",
+            "symbol": "USDC",
+            "name": "USDC",
+            "decimals": 6,
+            "coingecko_coin_id": "usd-coin",
+            "balance": "100",
+            "balance_raw": "100000000",
+            "price_usd": "1",
+            "value_usd": "100",
+            "total_reserve_in_usd": "1000000000"
+          }
+        ]
+      }
+    }
+  }
+}
