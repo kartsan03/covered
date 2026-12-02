@@ -28,7 +28,7 @@ check each one.
 
 ```bash
 npm ci && npm run build && npm start      # http://localhost:3000, the three samples work without a key
-npm test                                   # 229 tests, no network
+npm test                                   # 270 tests, no network
 ```
 
 To check any wallet, add a CoinGecko API key: copy `.env.example` to `.env.local` and set `COINGECKO_API_KEY`
@@ -113,6 +113,8 @@ minute.
 - USDC, EURC and PAXG issuers can freeze tokens.
 - Pool reserves change by the minute, so "could sell for now" is an estimate; the swap quote is the real price.
 - Only SOL is swapped. For other tokens the app says how much is left to cover and leaves selling to you.
+- The Blink turns a local amount into USDC or EURC at the dollar or euro rate, assuming each coin is worth one dollar or euro (off by under 0.1% today).
+- When CoinGecko is slow, a token whose prices do not load in time counts as zero for that check; checking again a minute later usually loads it.
 - The three samples are made-up holdings priced live, not someone's wallet.
 
 Data provided by CoinGecko. On-chain data provided by GeckoTerminal.
