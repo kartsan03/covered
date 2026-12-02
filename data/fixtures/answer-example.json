@@ -53,6 +53,7 @@
     "outAmountAtomic": "41250000",
     "localAmount": 71600,
     "solEstimate": 0.575,
+    "solLimit": 0.58075,
     "keepSol": 0.02,
     "after": { "worstStretch": 452000, "verdict": "covered", "shortBy": 0, "spare": 2000 },
     "limitReason": null

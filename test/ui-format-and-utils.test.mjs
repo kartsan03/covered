@@ -24,6 +24,8 @@ import {
 import { buildCheckPath, dueDateBounds, errorCodeToField, validateCheckParams } from '../lib/ui/check-input.mjs';
 import { buildWalletBrowseLinks, isCompatibleWallet, isUserRejection, listCompatibleWallets } from '../lib/client/wallet.mjs';
 import {
+  fetchProtectQuote,
+  fetchFreshCheck,
   formatQuoteSummary,
   getTargetBalance,
   isQuoteStale,
@@ -34,6 +36,68 @@ import {
 import { formatLastCheckLine, recordAndReadPrevious } from '../lib/client/last-check.mjs';
 
 const ACCOUNT = '11111111111111111111111111111111';
+
+test('a bill due today is accepted through the same UTC boundary as the engine', () => {
+  const now = () => Date.parse('2026-12-02T23:59:59Z');
+  assert.equal(dueDateBounds(now()).min, '2026-12-02');
+  assert.equal(validateCheckParams({ c: 'EUR', b: '100', d: '2026-12-02', w: ACCOUNT }, { now }).ok, true);
+  assert.equal(validateCheckParams({ c: 'EUR', b: '100', d: '2027-12-02', w: ACCOUNT }, { now }).ok, true);
+});
+
+test('live quote must fit the SOL spend used by the protect rerun', async () => {
+  const request = { account: ACCOUNT, currency: 'ARS', outAmountAtomic: '41250000', maxSol: 0.578 };
+  const quote = { transaction: 'AQIDBA==', solIn: 0.575, solMax: 0.577875, outAmount: '41.250000', priceImpactPct: 0.01 };
+  assert.equal((await fetchProtectQuote(request, { fetchImpl: async () => Response.json(quote) })).quote.solMax, quote.solMax);
+  for (const solMax of [0.578, 0.6, null, 'bad']) {
+    await assert.rejects(fetchProtectQuote(request, { fetchImpl: async () => Response.json({ ...quote, solMax }) }), /Re-check your wallet/);
+  }
+});
+
+for (const stage of ['confirmation', 'balances']) {
+  test(`polling ${stage} aborts a stalled request at its deadline`, async () => {
+    let aborted = false;
+    const fetchImpl = (_url, options) => new Promise((_resolve, reject) => {
+      options?.signal?.addEventListener('abort', () => {
+        aborted = true;
+        reject(new Error('Request aborted'));
+      }, { once: true });
+    });
+    const options = { fetchImpl, timeoutMs: 20 };
+    const poll = stage === 'confirmation'
+      ? pollTxConfirmation('signature', options)
+      : pollBalanceUpdate({ checkParams: { currency: 'ARS', bill: 100, dueDate: '2026-12-23', wallet: ACCOUNT }, targetMint: 'mint', previousBalance: 0 }, options);
+    let timer;
+    try {
+      const result = await Promise.race([
+        poll,
+        new Promise((_resolve, reject) => { timer = setTimeout(() => reject(new Error('Polling is stuck on fetch past its deadline')), 200); }),
+      ]);
+      assert.equal(result.timedOut, true);
+      assert.equal(aborted, true);
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+}
+
+for (const stage of ['quote', 'fresh check']) {
+  test(`${stage} aborts a stalled browser request`, async () => {
+    const fetchImpl = (_url, options) => new Promise((_resolve, reject) => {
+      options?.signal?.addEventListener('abort', () => reject(new Error('Request aborted')), { once: true });
+    });
+    const options = { fetchImpl, timeoutMs: 20 };
+    const request = stage === 'quote' ? fetchProtectQuote({}, options) : fetchFreshCheck({}, options);
+    let timer;
+    try {
+      await assert.rejects(Promise.race([
+        request,
+        new Promise((_resolve, reject) => { timer = setTimeout(() => reject(new Error('Request stayed stuck')), 200); }),
+      ]), /Request aborted/);
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+}
 
 test('money, token, date and percentage formatters match spec', () => {
   assert.equal(formatMoney(62000, 'ARS'), 'ARS 62,000');
@@ -200,11 +264,11 @@ test('base58 encodes 64-byte signatures including leading zeros and decodes base
   assert.equal(shortHash('1234567890abcdef', 4, 4), '1234\u2026cdef');
 });
 
-test('check input validator enforces tomorrow..+365 days and maps error codes to fields', () => {
+test('check input validator enforces today..+365 days and maps error codes to fields', () => {
   const fixedNow = () => Date.parse('2026-12-02T15:00:00Z');
   assert.deepEqual(dueDateBounds(fixedNow()), {
     today: '2026-12-02',
-    min: '2026-12-03',
+    min: '2026-12-02',
     max: '2027-12-02',
   });
 
@@ -216,8 +280,8 @@ test('check input validator enforces tomorrow..+365 days and maps error codes to
   assert.deepEqual(ok.input, { currency: 'ARS', bill: 450000, dueDate: '2026-12-23', wallet: ACCOUNT });
   assert.equal(buildCheckPath(ok.input), `/check?c=ARS&b=450000&d=2026-12-23&w=${ACCOUNT}`);
 
-  // Boundary failures: today and +366 days
-  assert.equal(validateCheckParams({ c: 'ARS', b: '450000', d: '2026-12-02', w: ACCOUNT }, { now: fixedNow }).field, 'dueDate');
+  // Boundary failures: yesterday and +366 days
+  assert.equal(validateCheckParams({ c: 'ARS', b: '450000', d: '2026-12-01', w: ACCOUNT }, { now: fixedNow }).field, 'dueDate');
   assert.equal(validateCheckParams({ c: 'ARS', b: '450000', d: '2027-12-03', w: ACCOUNT }, { now: fixedNow }).field, 'dueDate');
   assert.equal(validateCheckParams({ c: 'ARS', b: '450000', d: '2026-02-30', w: ACCOUNT }, { now: fixedNow }).field, 'dueDate');
 

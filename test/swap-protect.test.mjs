@@ -184,6 +184,21 @@ test('buildProtectSwap rejects every malformed or mismatched quote field before 
   }
 });
 
+test('Jupiter maximum SOL input cannot exceed the stated 0.5% slippage', async () => {
+  for (const otherAmountThreshold of ['577875001', '999999999999999999999999999999999999']) {
+    let calls = 0;
+    const result = await buildProtectSwap(
+      { account: ACCOUNT, currency: 'ARS', outAmountAtomic: '41250000' },
+      { fetchImpl: async () => Response.json(++calls === 1
+        ? { ...usdcQuote(), otherAmountThreshold }
+        : { swapTransaction: TRANSACTION }) },
+    );
+    assert.equal(result.ok, false);
+    assert.equal(result.status, 502);
+    assert.equal(calls, 1);
+  }
+});
+
 test('simulationError returns 422 with plain SOL funding message and no upstream text', async () => {
   let calls = 0;
   const res = await buildProtectSwap(
@@ -324,7 +339,7 @@ test('GET /api/check passes fresh=true, maps CheckError, and masks unexpected er
     },
   });
 
-  const badRes = await okHandler.GET(new Request(`${ORIGIN}/api/check?c=ARS&b=450000&d=2026-12-02&w=${ACCOUNT}`));
+  const badRes = await okHandler.GET(new Request(`${ORIGIN}/api/check?c=ARS&b=450000&d=2026-12-01&w=${ACCOUNT}`));
   assert.equal(badRes.status, 400);
   assert.equal((await badRes.json()).field, 'dueDate');
 

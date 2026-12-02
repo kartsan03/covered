@@ -48,6 +48,7 @@ export default function ProtectFlow({ answer, checkedWallet }) {
   const [rechecking, setRechecking] = useState(false);
 
   const abortRef = useRef(null);
+  const signingRef = useRef(false);
 
   useEffect(() => {
     setMobile(isMobileBrowser());
@@ -76,6 +77,7 @@ export default function ProtectFlow({ answer, checkedWallet }) {
         account: walletAddress,
         currency,
         outAmountAtomic: protect.outAmountAtomic,
+        maxSol: protect.solLimit ?? protect.solEstimate,
       });
       setQuote(q);
       setQuotedAt(at);
@@ -133,23 +135,32 @@ export default function ProtectFlow({ answer, checkedWallet }) {
   }
 
   async function onSign() {
-    if (!session || !quote) return;
-    setMessage('');
-    let currentQuote = quote;
-    let currentQuotedAt = quotedAt;
+    if (!session || !quote || signingRef.current) return;
+    signingRef.current = true;
+    try {
+      await signQuotedSwap();
+    } finally {
+      signingRef.current = false;
+    }
+  }
 
-    if (isQuoteStale(currentQuotedAt)) {
+  async function signQuotedSwap() {
+    setMessage('');
+
+    if (isQuoteStale(quotedAt)) {
       setPhase('quoting');
       try {
         const refreshed = await fetchProtectQuote({
           account: walletAddress,
           currency,
           outAmountAtomic: protect.outAmountAtomic,
+          maxSol: protect.solLimit ?? protect.solEstimate,
         });
-        currentQuote = refreshed.quote;
-        currentQuotedAt = refreshed.quotedAt;
-        setQuote(currentQuote);
-        setQuotedAt(currentQuotedAt);
+        setQuote(refreshed.quote);
+        setQuotedAt(refreshed.quotedAt);
+        setMessage('Quote refreshed. Review the updated amounts before signing.');
+        setPhase('quoted');
+        return;
       } catch (err) {
         setMessage(err?.message || 'Could not refresh the quote. Please try again.');
         setPhase('error');
@@ -163,7 +174,7 @@ export default function ProtectFlow({ answer, checkedWallet }) {
       sig = await signAndSendSwap({
         wallet: session.wallet,
         account: session.account,
-        transactionBase64: currentQuote.transaction,
+        transactionBase64: quote.transaction,
       });
     } catch (err) {
       if (isUserRejection(err)) {

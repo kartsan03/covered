@@ -523,6 +523,40 @@ test('protect sizes with sale caps for the target as well as SOL', async () => {
   assert.equal(p.after.verdict, 'short'); assert.equal(assessments, 1); assert.ok(p.after.worstStretch < 50);
 });
 
+test('protect never sizes above the swap route target limit', async () => {
+  const f = fake();
+  const a = await runCheck(stated({ holdings: [{ mint: SOL.mint, amount: 500 }], bill: 4_000_000 }), f.deps);
+  assert.equal(a.protect.possible, true);
+  assert.ok(BigInt(a.protect.outAmountAtomic) <= 10_000_000_000n);
+  assert.match(a.protect.limitReason, /10,000 USDC/);
+  approx((await recheckProtect(a, f.deps)).funnel.worstStretch, a.protect.after.worstStretch, 1e-7);
+});
+
+test('protect does not offer a swap that lowers the stressed balance', async () => {
+  const t = { ...target, reserveUsd: 100 };
+  const assess = async hs => {
+    const worstStretch = hs.reduce((sum, h) => sum + saleCap(h.amount, h.priceUsd, h.reserveUsd).couldSellUsd * (h.mint === SOL.mint ? 0.5 : 1), 0);
+    return { funnel: { worstStretch }, verdict: worstStretch >= 600 ? 'covered' : 'short', shortBy: Math.max(0, 600 - worstStretch), spare: 0 };
+  };
+  const before = await assess([sol]);
+  const p = await sizeProtect({ holdings: [sol], target: t, bill: 600, code: 'EUR', rate: 1, before, evaluateAfter: assess });
+  assert.equal(p.possible, false);
+  assert.equal(p.outAmountAtomic, '0');
+  assert.equal(p.after.worstStretch, before.funnel.worstStretch);
+  assert.match(p.limitReason, /would not improve/);
+});
+
+test('protect allows a live quote 1% more SOL but never the SOL kept for fees', async () => {
+  const f = fake();
+  const a = await runCheck(input(), f.deps);
+  assert.equal(a.protect.possible, true);
+  approx(a.protect.solLimit, a.protect.solEstimate * 1.01, 1e-9);
+  const all = await runCheck(stated({ holdings: [{ mint: SOL.mint, amount: 1 }], bill: 4_000_000 }), f.deps);
+  assert.equal(all.protect.possible, true);
+  assert.ok(all.protect.solLimit <= 1 - 0.02 + 1e-12);
+  assert.ok(all.protect.solLimit >= all.protect.solEstimate);
+});
+
 // Whole-check integration, cache accounting, schema and credential safety.
 test('second identical wallet check makes zero calls, fresh refetches only balances', async () => {
   const f = fake(); const a = await runCheck(input(), f.deps); const first = { ...f.client.stats };
