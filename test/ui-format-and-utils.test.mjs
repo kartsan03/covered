@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import example from '../data/fixtures/answer-example.json' with { type: 'json' };
+import samples from '../data/samples.json' with { type: 'json' };
 import { base64ToBytes, encodeBase58, isSignature, shortHash } from '../lib/ui/base58.mjs';
 import {
   atomicToDecimal,
@@ -9,6 +10,9 @@ import {
   formatDateRange,
   formatMoney,
   formatPriceImpact,
+  formatProtectAfterLine,
+  formatProtectButtonLabel,
+  formatProtectExplanation,
   formatRateLine,
   formatRatioChangePct,
   formatSampleLabel,
@@ -69,11 +73,44 @@ test('money, token, date and percentage formatters match spec', () => {
   assert.equal(formatTargetExplain('EURC'), 'a coin that tracks the euro');
 });
 
-test('rate line and sample label match spec copy', () => {
+test('rate line deduplicates repeated exchange names in order and sample label matches copy', () => {
   const localLine = formatRateLine(example.rate);
   assert.equal(
     localLine,
     "ARS 1,736 per dollar on Binance, 7.4% above CoinGecko's reference rate (ARS 1,616). Left out: Bitso, flagged as an outlier.",
+  );
+
+  // Repeated exchange names (USDT + USDC pairs on same exchange) appear once in order
+  const arsSampleLine = formatRateLine(samples[0].rate);
+  assert.match(arsSampleLine, /on Bitso and Binance,/);
+  assert.doesNotMatch(arsSampleLine, /Binance and Binance/);
+
+  const trySampleLine = formatRateLine(samples[1].rate);
+  assert.match(trySampleLine, /on Binance, Paribu and BtcTurk \| Kripto,/);
+
+  const phpSampleLine = formatRateLine(samples[2].rate);
+  assert.match(phpSampleLine, /on Coins\.ph,/);
+  assert.doesNotMatch(phpSampleLine, /Coins\.ph and Coins\.ph/);
+
+  // Duplicate dropped entries for the same exchange + reason appear once
+  const dupDropped = formatRateLine({
+    currency: 'ARS',
+    usdToLocal: 1739,
+    source: 'local',
+    reference: 1617,
+    gapPct: 7.5,
+    exchanges: [
+      { id: 'binance', name: 'Binance', pair: 'USDT/ARS', price: 1739 },
+      { id: 'binance', name: 'Binance', pair: 'USDC/ARS', price: 1739 },
+    ],
+    dropped: [
+      { id: 'bitso', name: 'Bitso', pair: 'USDT/ARS', reason: 'flagged as an outlier by CoinGecko' },
+      { id: 'bitso', name: 'Bitso', pair: 'USDC/ARS', reason: 'flagged as an outlier by CoinGecko' },
+    ],
+  });
+  assert.equal(
+    dupDropped,
+    "ARS 1,739 per dollar on Binance, 7.5% above CoinGecko's reference rate (ARS 1,617). Left out: Bitso, flagged as an outlier.",
   );
 
   const refLine = formatRateLine({ currency: 'NGN', usdToLocal: 1550, source: 'reference', exchanges: [], dropped: [] });
@@ -82,6 +119,58 @@ test('rate line and sample label match spec copy', () => {
   assert.equal(
     formatSampleLabel(example),
     'Sample: 3.5 SOL, 250 JUP, 60 USDC \u00b7 bill ARS 450,000 due in 21 days',
+  );
+});
+
+test('protect copy builders explain the move size and post-move worst stretch for covered, short, and EUR', () => {
+  // Covered after move (ARS sample shape)
+  assert.equal(
+    formatProtectButtonLabel(samples[0].protect, 'ARS'),
+    'Move ARS 86,179 into USDC',
+  );
+  assert.equal(
+    formatProtectExplanation(samples[0]),
+    'Swaps about 0.6893 SOL for 49.52 USDC, a coin that tracks the US dollar. After the move, the worst 21 days would still leave ARS 459,003, above your ARS 450,000 bill.',
+  );
+
+  // EUR targets EURC
+  const eurAnswer = {
+    inputs: { currency: 'EUR', bill: 1200, window: 14 },
+    protect: {
+      target: 'EURC',
+      localAmount: 500,
+      solEstimate: 6.25,
+      outAmount: '500.000000',
+      after: { verdict: 'covered', worstStretch: 1240, shortBy: 0, spare: 40 },
+      limitReason: null,
+    },
+  };
+  assert.equal(formatProtectButtonLabel(eurAnswer.protect, 'EUR'), 'Move EUR 500 into EURC');
+  assert.equal(
+    formatProtectExplanation(eurAnswer),
+    'Swaps about 6.25 SOL for 500.00 EURC, a coin that tracks the euro. After the move, the worst 14 days would still leave EUR 1,240, above your EUR 1,200 bill.',
+  );
+
+  // Still short after moving all available SOL
+  const partialAnswer = {
+    inputs: { currency: 'ARS', bill: 3000000, window: 21 },
+    protect: {
+      target: 'USDC',
+      localAmount: 2398881,
+      solEstimate: 19.2036,
+      outAmount: '1379.420000',
+      after: { verdict: 'short', worstStretch: 2261732, shortBy: 738268, spare: 0 },
+      limitReason: 'All your SOL, keeping 0.02 for fees, gets you to ARS 2,261,732. The rest of the gap sits in other tokens; you can sell some of them yourself.',
+    },
+  };
+  assert.equal(formatProtectButtonLabel(partialAnswer.protect, 'ARS'), 'Move ARS 2,398,881 into USDC');
+  assert.equal(
+    formatProtectAfterLine(partialAnswer),
+    'After the move, the worst 21 days would leave ARS 2,261,732, still short of the bill.',
+  );
+  assert.equal(
+    formatProtectExplanation(partialAnswer),
+    'Swaps about 19.2036 SOL for 1,379.42 USDC, a coin that tracks the US dollar. After the move, the worst 21 days would leave ARS 2,261,732, still short of the bill.',
   );
 });
 
@@ -177,7 +266,11 @@ test('wallet-standard filtering, browse links, and user rejection detection work
 test('client protect flow formats quote, enforces 30s staleness, signs bytes, and polls tx + balance', async () => {
   assert.equal(
     formatQuoteSummary({ solIn: 0.575, solMax: 0.578, outAmount: '41.250000', priceImpactPct: 0.01 }, 'USDC'),
-    'You send about 0.575 SOL (at most 0.578). You get 41.25 USDC. Price impact 0.01%. Network fee: a fraction of a cent.',
+    'Swaps about 0.575 SOL (at most 0.578) for 41.25 USDC, a coin that tracks the US dollar. Price impact 0.01%. Network fee: a fraction of a cent.',
+  );
+  assert.equal(
+    formatQuoteSummary({ solIn: 0.6893, solMax: 0.6927, outAmount: '49.520000', priceImpactPct: 0.01 }, 'USDC', samples[0]),
+    'Swaps about 0.6893 SOL (at most 0.6927) for 49.52 USDC, a coin that tracks the US dollar. Price impact 0.01%. Network fee: a fraction of a cent. After the move, the worst 21 days would still leave ARS 459,003, above your ARS 450,000 bill.',
   );
   assert.equal(isQuoteStale(1000, 30_999), false);
   assert.equal(isQuoteStale(1000, 31_001), true);

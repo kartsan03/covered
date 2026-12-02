@@ -9,12 +9,12 @@ import {
   formatDate,
   formatDateRange,
   formatMoney,
+  formatProtectButtonLabel,
+  formatProtectExplanation,
   formatRateLine,
   formatRatioChangePct,
   formatSampleLabel,
   formatSignedPct,
-  formatSol,
-  formatTargetExplain,
   formatTokenAmount,
 } from '../../lib/ui/format.mjs';
 import CopyLinkButton from './CopyLinkButton.jsx';
@@ -215,13 +215,15 @@ export default function AnswerDisplay({
         <div className="verdict-row">
           {isShort ? (
             <h1 className="pri bad pri-badge">
-              {formatMoney(answer.shortBy, currency)} short
+              <span className="money-nowrap">{formatMoney(answer.shortBy, currency)}</span> short
             </h1>
           ) : (
             <>
               <h1 className="pri">{justProtected ? 'Now covered' : 'Covered'}</h1>
               {answer.spare > 0 ? (
-                <p className="sec spare-line">{formatMoney(answer.spare, currency)} to spare</p>
+                <p className="sec spare-line">
+                  <span className="money-nowrap">{formatMoney(answer.spare, currency)}</span> to spare
+                </p>
               ) : null}
             </>
           )}
@@ -264,11 +266,9 @@ export default function AnswerDisplay({
             {protect.possible ? (
               <>
                 <Link href={sampleCheckPath} className="btn-primary">
-                  Protect {formatMoney(protect.localAmount, currency)}
+                  {formatProtectButtonLabel(protect, currency)}
                 </Link>
-                <p className="meta">
-                  Moves about {formatSol(protect.solEstimate)} SOL into {formatTokenAmount(Number(protect.outAmount), protect.target)} {protect.target}, {formatTargetExplain(protect.target)}.
-                </p>
+                <p className="meta">{formatProtectExplanation(answer)}</p>
               </>
             ) : null}
             {protect.limitReason ? <p className="meta">{protect.limitReason}</p> : null}
@@ -286,7 +286,7 @@ export default function AnswerDisplay({
 
       <section className="section" aria-label="Wallet holdings">
         <p className="meta section-title">Holdings</p>
-        <div className="table-wrap">
+        <div className="table-wrap holdings-desktop">
           <table>
             <thead>
               <tr>
@@ -302,7 +302,7 @@ export default function AnswerDisplay({
               {(answer.holdings || []).map(row => {
                 const uncounted = !row.counted;
                 return (
-                  <tr key={row.mint} className={uncounted ? 'bad' : undefined}>
+                  <tr key={row.mint}>
                     <td>
                       <span>{row.symbol}</span>
                       {row.name && row.name !== row.symbol ? (
@@ -315,7 +315,7 @@ export default function AnswerDisplay({
                     <td className="num">
                       {uncounted ? '\u2014' : formatRatioChangePct(row.worstRatio)}
                     </td>
-                    <td className="cell-wrap">
+                    <td className={uncounted ? 'cell-wrap bad' : 'cell-wrap'}>
                       {uncounted
                         ? (row.reason || 'Not counted')
                         : (row.impactPct >= 1 ? `${row.impactPct.toFixed(1)}% pool impact` : '')}
@@ -326,6 +326,28 @@ export default function AnswerDisplay({
             </tbody>
           </table>
         </div>
+        <ul className="holdings-mobile">
+          {(answer.holdings || []).map(row => {
+            const uncounted = !row.counted;
+            return (
+              <li key={row.mint} className="holding-row">
+                <div className="holding-line-1">
+                  <span className="holding-token">{row.symbol}</span>
+                  <span className="money-nowrap">{formatMoney(row.valueLocal, currency)}</span>
+                </div>
+                <div className="holding-line-2 meta">
+                  {uncounted ? (
+                    <span className="bad holding-note">{row.reason || 'Not counted'}</span>
+                  ) : (
+                    <span>
+                      could sell {formatMoney(row.couldSellLocal, currency)} {'\u00b7'} worst {answer.inputs.window} days {formatRatioChangePct(row.worstRatio)}
+                    </span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
         {answer.notChecked?.count > 0 ? (
           <p className="meta not-checked">
             {answer.notChecked.count} small {answer.notChecked.count === 1 ? 'token' : 'tokens'} ({formatMoney(answer.notChecked.valueLocal, currency)} total) not checked.

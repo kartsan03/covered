@@ -20,7 +20,11 @@ import {
   signAndSendSwap,
 } from '../../lib/client/protect.mjs';
 import { shortHash } from '../../lib/ui/base58.mjs';
-import { formatMoney, formatSol, formatTargetExplain, formatTokenAmount } from '../../lib/ui/format.mjs';
+import {
+  formatProtectButtonLabel,
+  formatProtectExplanation,
+  formatTargetExplain,
+} from '../../lib/ui/format.mjs';
 import { useSwapResult } from './SwapResultContext.jsx';
 
 export default function ProtectFlow({ answer, checkedWallet }) {
@@ -259,15 +263,16 @@ export default function ProtectFlow({ answer, checkedWallet }) {
         <>
           {phase === 'idle' || phase === 'error' ? (
             <button type="button" className="btn-primary" onClick={onStartProtect}>
-              Protect {formatMoney(protect.localAmount, currency)}
+              {formatProtectButtonLabel(protect, currency)}
             </button>
           ) : null}
 
-          <p className="meta">
-            Moves about {formatSol(protect.solEstimate)} SOL into {formatTokenAmount(Number(protect.outAmount), target)} {target}, {targetExplain}.
-          </p>
-
-          {protect.limitReason ? <p className="meta">{protect.limitReason}</p> : null}
+          {phase !== 'quoted' ? (
+            <>
+              <p className="meta">{formatProtectExplanation(answer)}</p>
+              {protect.limitReason ? <p className="meta">{protect.limitReason}</p> : null}
+            </>
+          ) : null}
 
           {phase === 'pick_wallet' ? (
             <div className="quote-box">
@@ -291,7 +296,8 @@ export default function ProtectFlow({ answer, checkedWallet }) {
 
           {phase === 'quoted' && quote ? (
             <div className="quote-box">
-              <p className="base">{formatQuoteSummary(quote, target)}</p>
+              <p className="base">{formatQuoteSummary(quote, target, answer)}</p>
+              {protect.limitReason ? <p className="meta">{protect.limitReason}</p> : null}
               {message ? <p className="meta bad status-msg">{message}</p> : null}
               <div className="inline-actions">
                 <button type="button" className="btn-primary" onClick={onSign}>
