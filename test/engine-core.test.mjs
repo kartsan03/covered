@@ -495,7 +495,7 @@ test('protect sizes to the bill plus the 2% margin; one cent less falls below it
 });
 test('not enough SOL returns the maximum candidate and a plain limitReason', async () => {
   const f = fake(); const a = await runCheck(stated({ bill: 1e9 }), f.deps);
-  assert.equal(a.protect.possible, true); assert.equal(a.protect.after.verdict, 'short'); assert.match(a.protect.limitReason, /All your SOL, keeping 0.02 for fees/);
+  assert.equal(a.protect.possible, true); assert.equal(a.protect.after.verdict, 'short'); assert.match(a.protect.limitReason, /^In the same worst stretch, all your SOL \(keeping 0\.02 for fees\) gets you to ARS [\d,]+\. That leaves ARS [\d,]+ to cover;/);
   assert.ok(10 - a.protect.solEstimate >= 0.02); assert.ok(10 - a.protect.solEstimate < 0.021);
   approx((await recheckProtect(a, f.deps)).funnel.worstStretch, a.protect.after.worstStretch, 1e-7);
 });
@@ -563,6 +563,20 @@ test('protect allows a live quote 1% more SOL but never the SOL kept for fees', 
   assert.ok(all.protect.solLimit >= all.protect.solEstimate);
 });
 
+test('balances get 20 s on the first attempt', async () => {
+  const saved = AbortSignal.timeout, durations = [];
+  AbortSignal.timeout = ms => { durations.push(ms); return new AbortController().signal; };
+  try {
+    const c = createClient({ fetchImpl: async () => ok({ source }), getApiKey: () => SECRET, cache: new Map() });
+    await c.get('/onchain/wallets/x/balances', {}, { balances: true }); assert.deepEqual(durations, [20000]);
+  } finally { AbortSignal.timeout = saved; }
+});
+test('a check whose balances fail twice runs once more and answers', async () => {
+  let balanceCalls = 0;
+  const f = fake({ handler: path => path.includes('/balances') && ++balanceCalls <= 2 ? new Response('slow', { status: 503 }) : undefined });
+  const a = await runCheck(input(), f.deps);
+  assert.ok(['covered', 'short'].includes(a.verdict)); assert.equal(balanceCalls, 3);
+});
 test('a token whose history does not load counts as zero instead of failing the check', async () => {
   const balances = structuredClone(balanceFixture.body);
   const rows = balances.data.attributes.balances;
@@ -621,7 +635,9 @@ test('sentinel key never appears in answers, thrown errors, or console output', 
     assert.ok(!JSON.stringify(a).includes(SECRET));
     const failing = fake({ handler: async () => { throw new Error(SECRET + ' upstream https://private.test'); } });
     await assert.rejects(runCheck(stated(), failing.deps), error503);
-    assert.ok(!JSON.stringify(logs).includes(SECRET)); assert.deepEqual(logs, []);
+    assert.ok(!JSON.stringify(logs).includes(SECRET)); assert.ok(!JSON.stringify(logs).includes('private.test'));
+    // Failed calls log one line each: path shape and reason only.
+    for (const line of logs) assert.match(line, /^coingecko \/[\w/:.,-]+ failed: [\w ]+$/);
   } finally { Object.assign(console, saved); }
 });
 test('modules that read the API key import from node to prevent browser bundling', async () => {

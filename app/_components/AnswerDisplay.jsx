@@ -53,11 +53,13 @@ function ScaleStrip({ answer }) {
     : pBill > 86
       ? 'strip-bill-label strip-bill-label-right'
       : 'strip-bill-label';
+  // Phones: the label starts or ends at its own line, never pinned to an edge away from it.
+  const billLabelPhone = pBill < 50 ? 'strip-bill-phone-start' : 'strip-bill-phone-end';
 
   return (
     <section className="strip-section" aria-label="Bill coverage scale">
       <div className="strip-top">
-        <span className={`meta ${billLabelAlign}`} style={{ left: `${pBill}%` }}>
+        <span className={`meta ${billLabelAlign} ${billLabelPhone}`} style={{ left: `${pBill}%` }}>
           Bill {formatMoney(bill, currency)}
         </span>
       </div>

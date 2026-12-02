@@ -277,17 +277,12 @@ select {
 }
 
 @media (max-width: 479px) {
-  .strip-top {
-    height: auto;
-    min-height: 20px;
+  .strip-bill-label.strip-bill-phone-start {
+    transform: none;
   }
 
-  .strip-bill-label {
-    position: static;
-    display: block;
-    transform: none;
-    white-space: normal;
-    text-align: right;
+  .strip-bill-label.strip-bill-phone-end {
+    transform: translateX(-100%);
   }
 }
 
