@@ -28,7 +28,7 @@ check each one.
 
 ```bash
 npm ci && npm run build && npm start      # http://localhost:3000, the three samples work without a key
-npm test                                   # 270 tests, no network
+npm test                                   # 290 tests, no network
 ```
 
 To check any wallet, add a CoinGecko API key: copy `.env.example` to `.env.local` and set `COINGECKO_API_KEY`
