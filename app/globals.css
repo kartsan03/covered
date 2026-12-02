@@ -374,6 +374,8 @@ select {
 }
 
 .strip-tick-muted {
+  width: 1px;
+  height: 12px;
   background: var(--ink-2);
 }
 
@@ -414,6 +416,12 @@ select {
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
+}
+
+.sample-swap-copy {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
 }
 
 .btn-primary {
@@ -487,9 +495,20 @@ select {
   max-width: 100%;
 }
 
+.link-tool-manual {
+  width: 100%;
+  flex-basis: 100%;
+}
+
 .link-tool p,
 .copy-link-fallback {
   margin-top: 8px;
+}
+
+.copy-link-url {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: all;
 }
 
 .copy-link-fallback {

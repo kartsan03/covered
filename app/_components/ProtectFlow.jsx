@@ -10,6 +10,7 @@ import {
   subscribeWallets,
 } from '../../lib/client/wallet.mjs';
 import {
+  canApproveRefreshedQuote,
   fetchFreshCheck,
   fetchProtectQuote,
   formatQuoteSummary,
@@ -24,6 +25,7 @@ import {
   formatProtectButtonLabel,
   formatProtectExplanation,
   formatProtectLimitReason,
+  formatSol,
   formatSwapCustodyLine,
   formatSwapRiskLine,
   formatTargetExplain,
@@ -150,6 +152,7 @@ export default function ProtectFlow({ answer, checkedWallet }) {
 
   async function signQuotedSwap() {
     setMessage('');
+    let quoteToSend = quote;
 
     if (isQuoteStale(quotedAt)) {
       setPhase('quoting');
@@ -162,9 +165,12 @@ export default function ProtectFlow({ answer, checkedWallet }) {
         });
         setQuote(refreshed.quote);
         setQuotedAt(refreshed.quotedAt);
-        setMessage('Quote refreshed. Review the updated amounts before signing.');
-        setPhase('quoted');
-        return;
+        if (!canApproveRefreshedQuote(quote, refreshed.quote)) {
+          setMessage(`The price moved: now at most ${formatSol(refreshed.quote.solMax)} SOL. Review and approve again.`);
+          setPhase('quoted');
+          return;
+        }
+        quoteToSend = refreshed.quote;
       } catch (err) {
         setMessage(err?.message || 'Could not refresh the quote. Please try again.');
         setPhase('error');
@@ -178,7 +184,7 @@ export default function ProtectFlow({ answer, checkedWallet }) {
       sig = await signAndSendSwap({
         wallet: session.wallet,
         account: session.account,
-        transactionBase64: quote.transaction,
+        transactionBase64: quoteToSend.transaction,
       });
     } catch (err) {
       if (isUserRejection(err)) {
@@ -328,7 +334,7 @@ export default function ProtectFlow({ answer, checkedWallet }) {
               {message ? <p className="meta bad status-msg">{message}</p> : null}
               <div className="inline-actions">
                 <button type="button" className="btn-primary" onClick={onSign}>
-                  Sign in wallet
+                  {session?.wallet?.name ? `Approve in ${session.wallet.name}` : 'Approve in your wallet'}
                 </button>
                 <button
                   type="button"
@@ -343,6 +349,7 @@ export default function ProtectFlow({ answer, checkedWallet }) {
 
           {phase === 'signing' ? (
             <div className="quote-box">
+              <p className="base">{formatQuoteSummary(quote, target, answer)}</p>
               <p className="base">Confirm the swap in your wallet…</p>
             </div>
           ) : null}

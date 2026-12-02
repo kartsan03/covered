@@ -1,18 +1,18 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { formatAsOf, formatLocalAsOf } from '../../lib/ui/format.mjs';
+import { formatAsOf, formatLocalAsOf, formatSampleAsOf } from '../../lib/ui/format.mjs';
 
-export default function LocalAsOf({ asOf }) {
+export default function LocalAsOf({ asOf, sample = false }) {
   const [localTime, setLocalTime] = useState('');
 
   useEffect(() => {
-    setLocalTime(formatLocalAsOf(asOf));
-  }, [asOf]);
+    if (!sample) setLocalTime(formatLocalAsOf(asOf));
+  }, [asOf, sample]);
 
   return (
     <time dateTime={asOf} title={formatAsOf(asOf)}>
-      As of {localTime || formatAsOf(asOf)}
+      {sample ? `Sample prices from ${formatSampleAsOf(asOf)}` : `As of ${localTime || formatAsOf(asOf)}`}
     </time>
   );
 }

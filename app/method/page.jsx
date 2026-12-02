@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Footer from '../_components/Footer.jsx';
+import BackToCheckLink from '../_components/BackToCheckLink.jsx';
 
 export const metadata = {
   title: 'Method — Covered',
@@ -11,6 +12,7 @@ export default function MethodPage() {
       <header className="hd meta">
         <Link href="/" className="hd-brand">Covered</Link>
         <div className="hd-right">
+          <BackToCheckLink />
           <Link href="/check">Check my wallet</Link>
           <Link href="/">Samples</Link>
         </div>
@@ -48,7 +50,7 @@ export default function MethodPage() {
           <div className="method-row">
             <p className="method-term">Could sell for now</p>
             <p className="method-def">
-              What selling everything now would bring. We lower a token&apos;s value when its market is too small to sell it all without pushing the price down.
+              What selling everything now would bring. We lower a token&apos;s value when there are few buyers and selling it all would push the price down.
             </p>
           </div>
           <div className="method-row">
@@ -60,13 +62,13 @@ export default function MethodPage() {
           <div className="method-row">
             <p className="method-term">Exchange rate</p>
             <p className="method-def">
-              We use recent local exchange prices for USDT or USDC, tokens that track the US dollar, from CoinGecko. We take the middle rate after leaving out unusually high or low prices. If none are available, we use CoinGecko&apos;s reference currency rate.
+              We use recent local exchange prices for USDT or USDC, tokens that track the US dollar, from CoinGecko. We take the middle rate after leaving out unusually high or low prices. If none are available, we use CoinGecko&apos;s overall rate.
             </p>
           </div>
           <div className="method-row">
             <p className="method-term">Swap amount</p>
             <p className="method-def">
-              If you are short, we calculate how much SOL to sell for a set amount of USDC (a digital US dollar), or EURC (a digital euro) for a euro bill. Jupiter finds the swap price. We keep 0.02 SOL for network fees and check the new balances against the same past dates. If there is not enough SOL to close the gap, we show what is still missing. Nothing moves unless you approve the swap in your wallet.
+              If you are short, we calculate how much SOL to sell for a set amount of USDC (a digital US dollar), or EURC (a digital euro) for a euro bill. Jupiter, a Solana swap service, finds the swap price. We keep 0.02 SOL for network fees and check the new balances against the same past dates. If there is not enough SOL to close the gap, we show what is still missing. Nothing moves unless you approve the swap in your wallet.
             </p>
           </div>
           <div className="method-row">
@@ -84,7 +86,7 @@ export default function MethodPage() {
           <div className="method-row">
             <p className="method-term">CoinGecko</p>
             <p className="method-def">
-              Wallet balances, token prices, daily prices over the past year, local exchange prices, and reference currency rates.{' '}
+              Wallet balances, token prices, daily prices over the past year, local exchange prices, and overall currency rates.{' '}
               <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">
                 Data provided by CoinGecko
               </a>.

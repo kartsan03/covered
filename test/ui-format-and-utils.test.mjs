@@ -7,6 +7,7 @@ import {
   atomicToDecimal,
   duplicateHoldingSymbols,
   formatAsOf,
+  formatDueDateHint,
   formatHoldingAmount,
   formatHoldingDuplicateMint,
   isNotableUncounted,
@@ -24,6 +25,7 @@ import {
   formatRateLine,
   formatRatioChangePct,
   formatSampleLabel,
+  formatSampleAsOf,
   formatSignedPct,
   formatStablecoinExplanation,
   formatSol,
@@ -47,6 +49,7 @@ import { copyCheckLink } from '../lib/client/copy-link.mjs';
 import { buildWalletBrowseLinks, isCompatibleWallet, isUserRejection, listCompatibleWallets } from '../lib/client/wallet.mjs';
 import {
   fetchProtectQuote,
+  canApproveRefreshedQuote,
   fetchFreshCheck,
   formatQuoteSummary,
   getTargetBalance,
@@ -55,7 +58,7 @@ import {
   pollTxConfirmation,
   signAndSendSwap,
 } from '../lib/client/protect.mjs';
-import { formatLastCheckLine, readLastCheckedWallet, recordAndReadPrevious } from '../lib/client/last-check.mjs';
+import { formatLastCheckLine, readLastCheckPath, readLastCheckedWallet, recordAndReadPrevious } from '../lib/client/last-check.mjs';
 
 const ACCOUNT = '11111111111111111111111111111111';
 
@@ -163,7 +166,7 @@ test('rate line deduplicates repeated exchange names in order and sample label m
   const localLine = formatRateLine(example.rate);
   assert.equal(
     localLine,
-    "ARS 1,736 per dollar on Binance, 7.4% above CoinGecko's reference rate (ARS 1,616). Left out: Bitso, flagged as an outlier.",
+    "ARS 1,736 per dollar on Binance, 7.4% above CoinGecko's overall rate (ARS 1,616). Left out: Bitso, its price looked unusual.",
   );
 
   // Repeated exchange names (USDT + USDC pairs on same exchange) appear once in order
@@ -196,11 +199,11 @@ test('rate line deduplicates repeated exchange names in order and sample label m
   });
   assert.equal(
     dupDropped,
-    "ARS 1,739 per dollar on Binance, 7.5% above CoinGecko's reference rate (ARS 1,617). Left out: Bitso, flagged as an outlier.",
+    "ARS 1,739 per dollar on Binance, 7.5% above CoinGecko's overall rate (ARS 1,617). Left out: Bitso, its price looked unusual.",
   );
 
   const refLine = formatRateLine({ currency: 'NGN', usdToLocal: 1550, source: 'reference', exchanges: [], dropped: [] });
-  assert.match(refLine, /No local exchange price on CoinGecko for NGN; using its reference rate/);
+  assert.match(refLine, /No local exchange price on CoinGecko for NGN; using CoinGecko's overall rate/);
 
   assert.equal(
     formatSampleLabel(example),
@@ -212,11 +215,11 @@ test('protect copy builders explain the move size and post-move worst stretch fo
   // Covered after move (ARS sample shape)
   assert.equal(
     formatProtectButtonLabel(samples[0].protect, 'ARS'),
-    'Move ARS 86,179 into USDC',
+    'Review swap: ARS 86,179 into USDC',
   );
   assert.equal(
     formatProtectExplanation(samples[0]),
-    'Swaps about 0.6893 SOL for 49.52 USDC, a coin that tracks the US dollar. After the move, the worst 21 days would still leave ARS 459,003, above your ARS 450,000 bill.',
+    'Swaps up to about 0.6893 SOL for 49.52 USDC, a coin that tracks the US dollar. After the move, the worst 21 days would still leave ARS 459,003, above your ARS 450,000 bill.',
   );
 
   // EUR targets EURC
@@ -231,10 +234,10 @@ test('protect copy builders explain the move size and post-move worst stretch fo
       limitReason: null,
     },
   };
-  assert.equal(formatProtectButtonLabel(eurAnswer.protect, 'EUR'), 'Move EUR 500 into EURC');
+  assert.equal(formatProtectButtonLabel(eurAnswer.protect, 'EUR'), 'Review swap: EUR 500 into EURC');
   assert.equal(
     formatProtectExplanation(eurAnswer),
-    'Swaps about 6.25 SOL for 500.00 EURC, a coin that tracks the euro. After the move, the worst 14 days would still leave EUR 1,240, above your EUR 1,200 bill.',
+    'Swaps up to about 6.25 SOL for 500.00 EURC, a coin that tracks the euro. After the move, the worst 14 days would still leave EUR 1,240, above your EUR 1,200 bill.',
   );
 
   // Still short after moving all available SOL
@@ -249,14 +252,14 @@ test('protect copy builders explain the move size and post-move worst stretch fo
       limitReason: 'All your SOL, keeping 0.02 for fees, gets you to ARS 2,261,732. The rest of the gap sits in other tokens; you can sell some of them yourself.',
     },
   };
-  assert.equal(formatProtectButtonLabel(partialAnswer.protect, 'ARS'), 'Move ARS 2,398,881 into USDC');
+  assert.equal(formatProtectButtonLabel(partialAnswer.protect, 'ARS'), 'Review swap: ARS 2,398,881 into USDC');
   assert.equal(
     formatProtectAfterLine(partialAnswer),
     '',
   );
   assert.equal(
     formatProtectExplanation(partialAnswer),
-    'Swaps about 19.2036 SOL for 1,379.42 USDC, a coin that tracks the US dollar.',
+    'Swaps up to about 19.2036 SOL for 1,379.42 USDC, a coin that tracks the US dollar.',
   );
   assert.doesNotMatch(formatQuoteSummary({ solIn: 19.2036, solMax: 19.21, outAmount: '1379.42', priceImpactPct: 0 }, 'USDC', partialAnswer), /still short|2,261,732/);
   // Without a limit reason the remaining shortfall must still be shown.
@@ -657,8 +660,74 @@ test('readLastCheckedWallet returns the most recent valid wallet from last-check
   assert.equal(readLastCheckedWallet(broken), '');
 });
 
-test('only a zero-counted token worth 5% of the bill or more is flagged', () => {
-  assert.equal(isNotableUncounted({ counted: false, couldSellLocal: 0.6 }, 3_000_000), false);
-  assert.equal(isNotableUncounted({ counted: false, couldSellLocal: 150_000 }, 3_000_000), true);
-  assert.equal(isNotableUncounted({ counted: true, couldSellLocal: 2_000_000 }, 3_000_000), false);
+test('every zero-count reason is flagged except reasons starting with small', () => {
+  for (const reason of ['new: under 30 days of prices, counted as zero', 'no price on CoinGecko: counted as zero', 'no market to sell into: counted as zero', '', null]) {
+    for (const couldSellLocal of [0, 0.6, 150_000]) {
+      assert.equal(isNotableUncounted({ counted: false, couldSellLocal, reason }), true, String(reason));
+    }
+  }
+  for (const reason of ['small: not checked', 'Small holding', ' small token']) {
+    assert.equal(isNotableUncounted({ counted: false, couldSellLocal: 150_000, reason }), false);
+  }
+  assert.equal(isNotableUncounted({ counted: true, couldSellLocal: 2_000_000 }), false);
+});
+
+test('refreshed approval requires the same output and no increase in maximum SOL', () => {
+  const previous = { solMax: 0.51, outAmount: '41.250000' };
+  assert.equal(canApproveRefreshedQuote(previous, { solMax: 0.51, outAmount: '41.25' }), true);
+  assert.equal(canApproveRefreshedQuote(previous, { solMax: 0.5, outAmount: '41.250000' }), true);
+  assert.equal(canApproveRefreshedQuote(previous, { solMax: 0.510000001, outAmount: '41.250000' }), false);
+  for (const outAmount of ['40', '42', undefined, null, 'bad']) {
+    assert.equal(canApproveRefreshedQuote(previous, { solMax: 0.5, outAmount }), false);
+  }
+  for (const solMax of [0, -1, NaN, Infinity, undefined, null, '0.5']) {
+    assert.equal(canApproveRefreshedQuote(previous, { solMax, outAmount: '41.25' }), false);
+  }
+  assert.equal(canApproveRefreshedQuote(null, previous), false);
+  assert.equal(canApproveRefreshedQuote(previous, null), false);
+});
+
+test('due date hint spells out the year and calendar days without rounding at midnight', () => {
+  const now = Date.parse('2026-12-02T23:59:59Z');
+  assert.equal(formatDueDateHint('2026-12-23', now), '23 Dec 2026 · 21 days away');
+  assert.equal(formatDueDateHint('2026-12-03', now), '3 Dec 2026 · 1 day away');
+  assert.equal(formatDueDateHint('2026-12-02', now), '2 Dec 2026 · today');
+  assert.equal(formatDueDateHint('2026-12-01', now), '1 Dec 2026 · 1 day ago');
+  assert.equal(formatDueDateHint('2026-11-30', now), '30 Nov 2026 · 2 days ago');
+  assert.equal(formatDueDateHint('2027-01-01', now), '1 Jan 2027 · 30 days away');
+  assert.equal(formatDueDateHint('2028-03-01', Date.parse('2028-02-28T12:00:00Z')), '1 Mar 2028 · 2 days away');
+  for (const date of ['', 'bad', '2026-02-30']) assert.equal(formatDueDateHint(date, now), '');
+});
+
+test('sample prices show an absolute date and time with a zone', () => {
+  assert.equal(formatSampleAsOf('2026-12-02T16:21:00Z'), '2 Dec 2026 · 16:21 UTC');
+  assert.equal(formatSampleAsOf('bad'), '');
+});
+
+test('rate copy uses overall rate for matching and lower local prices', () => {
+  const rate = { currency: 'PHP', source: 'local', usdToLocal: 63.91, reference: 63.99, gapPct: -0.1, exchanges: [{ name: 'Coins.ph' }] };
+  assert.equal(formatRateLine(rate), "PHP 63.91 per dollar on Coins.ph, 0.1% below CoinGecko's overall rate (PHP 63.99).");
+  assert.equal(formatRateLine({ ...rate, usdToLocal: 63.99, gapPct: 0 }), "PHP 63.99 per dollar on Coins.ph, matching CoinGecko's overall rate (PHP 63.99).");
+});
+
+test('last-check path restores the latest check and ignores malformed or external paths', () => {
+  const entries = new Map();
+  const storage = {
+    get length() { return entries.size; },
+    key: i => [...entries.keys()][i],
+    getItem: key => entries.get(key),
+    setItem: (key, value) => entries.set(key, value),
+  };
+  assert.equal(readLastCheckPath(storage), '');
+  const path = `/check?c=PHP&b=15000&d=2026-12-30&w=${ACCOUNT}`;
+  const older = `/check?c=ARS&b=450000&d=2026-12-23&w=${ACCOUNT}`;
+  recordAndReadPrevious(older, { ...example, asOf: '2026-12-01T10:00:00Z' }, storage);
+  recordAndReadPrevious(path, { ...example, asOf: '2026-12-02T10:00:00Z' }, storage);
+  for (const badPath of [`https://other.example/check?w=${ACCOUNT}`, `/method?w=${ACCOUNT}`, '/check?c=ARS&w=bad']) {
+    entries.set(`covered:last:${badPath}`, JSON.stringify({ latest: { asOf: '2099-12-02T10:00:00Z' } }));
+  }
+  entries.set(`covered:last:/check?w=${ACCOUNT}`, 'bad json');
+  assert.equal(readLastCheckPath(storage), path);
+  assert.equal(readLastCheckedWallet(storage), ACCOUNT);
+  assert.equal(readLastCheckPath({ get length() { throw new Error('Denied'); } }), '');
 });

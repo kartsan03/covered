@@ -22,7 +22,7 @@ const { code } = require('next/dist/compiled/babel/core').transformSync(
 );
 
 // Keep hook state between renders and invoke the rendered event handlers. No browser or wallet is needed.
-function flow(overrides = {}, answerOverride = null) {
+function flow(overrides = {}, answerOverride = null, wallet = { name: 'Phantom' }) {
   const slots = [];
   let cursor = 0;
   const hooks = {
@@ -40,7 +40,7 @@ function flow(overrides = {}, answerOverride = null) {
   };
   const answer = structuredClone(answerOverride || example);
   answer.inputs.wallet = '11111111111111111111111111111111';
-  const session = { wallet: {}, account: { address: answer.inputs.wallet } };
+  const session = { wallet, account: { address: answer.inputs.wallet } };
   const module = { exports: {} };
   runInNewContext(code, {
     module, exports: module.exports, AbortController,
@@ -99,7 +99,7 @@ test('rapid signing clicks send only one swap', async () => {
   let sends = 0;
   const ui = flow({ signAndSendSwap: async () => { sends++; await pending; return 'signature'; } });
   await ui.button().props.onClick();
-  const sign = ui.button('Sign in wallet').props.onClick;
+  const sign = ui.button('Approve in Phantom').props.onClick;
   const first = sign();
   const second = sign();
   try {
@@ -126,22 +126,130 @@ test('partial swaps explain the remaining shortfall once before and during the q
   checkOnce();
 });
 
-test('a refreshed quote must be shown before a second signing click', async () => {
+for (const solMax of [0.51, 0.50]) {
+  test(`stale quote with the same output and at most ${solMax} SOL proceeds on the first approval`, async () => {
+    let quotes = 0;
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    const sent = [];
+    const requests = [];
+    const ui = flow({
+      fetchProtectQuote: async input => {
+        requests.push(input);
+        return {
+          quote: { transaction: ++quotes === 1 ? 'old' : 'refreshed', solIn: quotes === 1 ? 0.5 : 0.49, solMax: quotes === 1 ? 0.51 : solMax, outAmount: '41.250000' },
+          quotedAt: Date.now() - (quotes === 1 ? 40_000 : 0),
+        };
+      },
+      signAndSendSwap: async input => { sent.push(input.transactionBase64); await pending; return 'signature'; },
+    });
+    await ui.button().props.onClick();
+    const approval = ui.button().props.onClick();
+    try {
+      // Flush the refresh across VM promise realms while the wallet remains open.
+      await new Promise(setImmediate);
+      assert.deepEqual(sent, ['refreshed']);
+      assert.equal(quotes, 2);
+      assert.equal(requests[1].maxSol, example.protect.solLimit ?? example.protect.solEstimate);
+      assert.match(ui.text(), new RegExp(`Swaps about 0\\.49 SOL \\(at most ${solMax}\\) for 41\\.25 USDC`));
+    } finally {
+      release();
+      await approval;
+    }
+  });
+}
+
+test('a worse refreshed quote stops for review and the second approval sends the new transaction', async () => {
   let quotes = 0;
   const sent = [];
   const ui = flow({
     fetchProtectQuote: async () => ({
-      quote: { transaction: ++quotes === 1 ? 'old' : 'refreshed', solIn: 0.5, solMax: 0.51, outAmount: '41.250000' },
+      quote: { transaction: ++quotes === 1 ? 'old' : 'refreshed', solIn: 0.5, solMax: quotes === 1 ? 0.51 : 0.52, outAmount: '41.250000' },
       quotedAt: Date.now() - (quotes === 1 ? 40_000 : 0),
     }),
     signAndSendSwap: async input => { sent.push(input.transactionBase64); return 'signature'; },
   });
   await ui.button().props.onClick();
-  await ui.button('Sign in wallet').props.onClick();
+  await ui.button('Approve in Phantom').props.onClick();
   assert.deepEqual(sent, []);
   assert.equal(quotes, 2);
-  await ui.button('Sign in wallet').props.onClick();
+  assert.match(ui.text(), /The price moved: now at most 0\.52 SOL\. Review and approve again\./);
+  assert.match(ui.text(), /Swaps about 0\.5 SOL \(at most 0\.52\)/);
+  await ui.button('Approve in Phantom').props.onClick();
   assert.deepEqual(sent, ['refreshed']);
+});
+
+test('rapid approvals during a stale-quote refresh fetch and send only once', async () => {
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  let quotes = 0;
+  const sent = [];
+  const ui = flow({
+    fetchProtectQuote: async () => {
+      quotes++;
+      if (quotes > 1) await pending;
+      return { quote: { transaction: 'tx', solIn: 0.5, solMax: 0.51, outAmount: '41.250000' }, quotedAt: quotes === 1 ? 0 : Date.now() };
+    },
+    signAndSendSwap: async input => { sent.push(input.transactionBase64); return 'signature'; },
+  });
+  await ui.button().props.onClick();
+  const approve = ui.button('Approve in Phantom').props.onClick;
+  const first = approve();
+  const second = approve();
+  try {
+    assert.equal(quotes, 2);
+    assert.deepEqual(sent, []);
+  } finally {
+    release();
+    await Promise.all([first, second]);
+  }
+  assert.deepEqual(sent, ['tx']);
+});
+
+test('slow reader can approve an improved quote even after the reviewed refresh expires', async () => {
+  let quotes = 0;
+  const sent = [];
+  const ui = flow({
+    fetchProtectQuote: async () => {
+      const solMax = [0.51, 0.52, 0.515][quotes++];
+      return { quote: { transaction: `tx-${quotes}`, solIn: 0.5, solMax, outAmount: '41.250000' }, quotedAt: 0 };
+    },
+    signAndSendSwap: async input => { sent.push(input.transactionBase64); return 'signature'; },
+  });
+  await ui.button().props.onClick();
+  await ui.button('Approve in Phantom').props.onClick();
+  assert.deepEqual(sent, []);
+  assert.match(ui.text(), /The price moved: now at most 0\.52 SOL\. Review and approve again\./);
+  await ui.button('Approve in Phantom').props.onClick();
+  assert.equal(quotes, 3);
+  assert.deepEqual(sent, ['tx-3']);
+});
+
+test('changed output or a failed stale-quote refresh never sends a swap', async () => {
+  for (const fail of [false, true]) {
+    let quotes = 0;
+    let sends = 0;
+    const ui = flow({
+      fetchProtectQuote: async () => {
+        quotes++;
+        if (fail && quotes > 1) throw new Error('The live swap needs more SOL than this check allowed. Re-check your wallet before swapping.');
+        return { quote: { transaction: 'tx', solIn: 0.5, solMax: 0.51, outAmount: quotes === 1 ? '41.250000' : '40.000000' }, quotedAt: 0 };
+      },
+      signAndSendSwap: async () => { sends++; return 'signature'; },
+    });
+    await ui.button().props.onClick();
+    await ui.button('Approve in Phantom').props.onClick();
+    assert.equal(sends, 0);
+    assert.match(ui.text(), fail ? /Re-check your wallet before swapping/ : /Review and approve again/);
+  }
+});
+
+test('approve button names the connected wallet and falls back when unnamed', async () => {
+  for (const name of ['Phantom', 'Solflare', '']) {
+    const ui = flow({}, null, { name });
+    await ui.button().props.onClick();
+    assert.ok(ui.button(name ? `Approve in ${name}` : 'Approve in your wallet'));
+  }
 });
 
 test('swap review states custody, zero fee, price movement, base-size risk warning, unified rounding and wallet swap hint', async () => {

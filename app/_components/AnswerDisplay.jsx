@@ -172,14 +172,15 @@ export default function AnswerDisplay({
   const holdingExplanations = [...new Set((answer.holdings || []).map(row => row.symbol))]
     .map(symbol => formatStablecoinExplanation(symbol, currency)).filter(Boolean);
   const savingsExplanations = [...new Set((answer.savings?.rows || []).map(row => row.asset))]
-    .map(symbol => formatStablecoinExplanation(symbol, currency)).filter(Boolean);
+    .map(symbol => formatStablecoinExplanation(symbol, currency))
+    .filter(line => line && !holdingExplanations.includes(line));
 
   return (
     <main className="shell">
       <header className="hd meta">
         <Link href="/" className="hd-brand">Covered</Link>
         <div className="hd-right">
-          <LocalAsOf asOf={answer.asOf} />
+          <LocalAsOf asOf={answer.asOf} sample={isSample} />
           <span>{currency}</span>
           {!isSample && wallet ? (
             <Link href={`${checkPath}&edit=1`}>Edit inputs</Link>
@@ -216,7 +217,6 @@ export default function AnswerDisplay({
       )}
 
       <section className="hero-metric" aria-label="Coverage verdict">
-        {isSample ? <p className="base sample-label">Example wallet, not yours</p> : null}
         {beforeShort != null ? (
           <div className="before-line meta">
             <span>Before: {formatMoney(beforeShort, currency)} short</span>
@@ -235,11 +235,15 @@ export default function AnswerDisplay({
 
         <div className="verdict-row">
           {isShort ? (
-            <h1 className="pri bad pri-badge">
-              <span className="money-nowrap">{formatMoney(answer.shortBy, currency)}</span> short
-            </h1>
+            <div className="bad pri-badge">
+              {isSample ? <p className="base sample-label">Example wallet, not yours</p> : null}
+              <h1 className="pri">
+                <span className="money-nowrap">{formatMoney(answer.shortBy, currency)}</span> short
+              </h1>
+            </div>
           ) : (
             <>
+              {isSample ? <p className="base sample-label">Example wallet, not yours</p> : null}
               <h1 className="sec">{justProtected ? 'Now covered' : 'Bill covered'}</h1>
               <p className="pri spare-line">
                 <span className="money-nowrap">{formatMoney(answer.spare, currency)}</span> <span className="sec">to spare</span>
@@ -264,6 +268,7 @@ export default function AnswerDisplay({
       {!isShort ? (
         <section className="action-block" aria-label="Next check">
           <p className="base">Nothing to do now. Check again next week.</p>
+          <p className="base secondary">Not counted here: cash-out fees, a drop worse than last year&apos;s, or {currency === 'EUR' ? 'EURC' : 'USDC'} being frozen by its issuer.</p>
           <nav className="inline-actions" aria-label="Check-in tools">{checkInTools}</nav>
         </section>
       ) : null}
@@ -278,7 +283,7 @@ export default function AnswerDisplay({
         <div className="funnel-step">
           <span className="meta">Could sell for now</span>
           <span className="sec">{formatMoney(answer.funnel.couldSellNow, currency)}</span>
-          <span className="meta">what selling everything now would bring; lower when a token&apos;s market is thin</span>
+          <span className="meta">what selling everything now would bring; lower when few people are buying that token</span>
         </div>
         <div className="funnel-step">
           <span className="meta">Worst {answer.inputs.window} days of the past year</span>
@@ -297,7 +302,7 @@ export default function AnswerDisplay({
                 <Link href={sampleCheckPath} className="btn-primary">
                   Check my own wallet
                 </Link>
-                <p className="meta">{formatProtectExplanation(answer)}</p>
+                <p className="meta sample-swap-copy">{formatProtectExplanation(answer)}</p>
               </>
             ) : null}
             {limitReasonText ? (
@@ -354,7 +359,7 @@ export default function AnswerDisplay({
                     <td className="num">
                       {uncounted ? '\u2014' : formatRatioChangePct(row.worstRatio)}
                     </td>
-                    <td className={isNotableUncounted(row, answer.inputs.bill) ? 'cell-wrap bad' : 'cell-wrap'}>
+                    <td className={isNotableUncounted(row) ? 'cell-wrap bad' : 'cell-wrap'}>
                       {uncounted
                         ? (row.reason || 'Not counted')
                         : (row.impactPct >= 1 ? `${row.impactPct.toFixed(1)}% pool impact` : '')}
@@ -382,7 +387,7 @@ export default function AnswerDisplay({
                   {uncounted ? (
                     <>
                       <span>could sell now {formatMoney(row.couldSellLocal, currency)}</span>
-                      <span className={isNotableUncounted(row, answer.inputs.bill) ? 'bad holding-note' : 'holding-note'}>{row.reason || 'Not counted'}</span>
+                      <span className={isNotableUncounted(row) ? 'bad holding-note' : 'holding-note'}>{row.reason || 'Not counted'}</span>
                     </>
                   ) : (
                     <span>
@@ -402,7 +407,8 @@ export default function AnswerDisplay({
       </section>
 
       {!isShort && answer.savings?.rows?.length > 0 ? (
-        <section className="section" aria-label="Historical savings comparison">
+        <details className="section" aria-label="Historical savings comparison">
+          <summary className="base section-title">Compare with gold and cash</summary>
           <p className="base secondary section-title">
             Money beyond the bill, for comparison only, not a suggestion. PAXG is a token backed by gold. History, not a forecast.
           </p>
@@ -429,7 +435,7 @@ export default function AnswerDisplay({
               </tbody>
             </table>
           </div>
-        </section>
+        </details>
       ) : null}
 
       {extraNotes.length > 0 ? (

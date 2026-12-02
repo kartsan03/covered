@@ -20,6 +20,7 @@ import {
   stripBillFormatting,
 } from '../../lib/ui/check-input.mjs';
 import { shortHash } from '../../lib/ui/base58.mjs';
+import { formatDueDateHint } from '../../lib/ui/format.mjs';
 
 export default function CheckForm({
   initial,
@@ -43,9 +44,14 @@ export default function CheckForm({
   const [walletMsg, setWalletMsg] = useState('');
   const [mobile, setMobile] = useState(false);
   const [origin, setOrigin] = useState('');
+  const [nowMs, setNowMs] = useState(null);
 
   const billInputRef = useRef(null);
   const pendingCaretRef = useRef(null);
+
+  useEffect(() => {
+    setNowMs(Date.now());
+  }, []);
 
   useEffect(() => {
     if (!initial.currency) setCurrency(currencyForLocale(navigator.language));
@@ -157,6 +163,7 @@ export default function CheckForm({
       origin,
     )
     : null;
+  const dueDateHint = nowMs == null ? '' : formatDueDateHint(dueDate, nowMs);
 
   return (
     <form className="form-stack" method="GET" action="/check" onSubmit={onSubmit} noValidate>
@@ -218,7 +225,9 @@ export default function CheckForm({
           className="field-input"
           value={dueDate}
           onChange={e => setDueDate(e.target.value)}
+          aria-describedby={dueDateHint ? 'due-date-hint' : undefined}
         />
+        {dueDateHint ? <p className="meta" id="due-date-hint">{dueDateHint}</p> : null}
         {!isPending && errors.dueDate ? (
           <p className="bad field-error" role="alert">{errors.dueDate}</p>
         ) : null}
@@ -247,7 +256,7 @@ export default function CheckForm({
 
         {connectedWallet ? (
           <p className="base" role="status">
-            Connected: {connectedWallet.name} {'\u00b7'} <span className="code">{shortHash(connectedWallet.address, 4, 3)}</span>
+            Connected: {connectedWallet.name} {'\u00b7'} <span className="code">{shortHash(connectedWallet.address, 4, 3)}</span>. Covered can only see balances; it cannot move money.
           </p>
         ) : null}
 
@@ -293,6 +302,7 @@ export default function CheckForm({
           {isPending ? 'Checking your wallet\u2026' : 'Check if covered'}
         </button>
       </div>
+      {isPending ? <p className="meta" role="status">This can take up to 30 seconds the first time.</p> : null}
     </form>
   );
 }

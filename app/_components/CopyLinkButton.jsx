@@ -14,21 +14,31 @@ export default function CopyLinkButton({ path, label = 'Copy check-in link' }) {
   }
 
   return (
-    <div className="link-tool">
+    <div className={result?.status === 'manual' ? 'link-tool link-tool-manual' : 'link-tool'}>
       <button type="button" className="btn-link" onClick={onCopy} aria-live="polite">
         {result?.status === 'copied' ? 'Link copied' : label}
       </button>
       {result?.status === 'manual' ? (
-        <label className="copy-link-fallback base">
+        <div className="copy-link-fallback base">
           <span role="status">Copy this link</span>
-          <input
-            className="field-input code"
-            type="text"
-            readOnly
-            value={result.url}
-            onFocus={event => event.target.select()}
-          />
-        </label>
+          <div
+            className="field-input code copy-link-url"
+            role="textbox"
+            aria-label="Copy this link"
+            aria-readonly="true"
+            aria-multiline="true"
+            tabIndex={0}
+            onFocus={event => {
+              const selection = window.getSelection();
+              const range = document.createRange();
+              range.selectNodeContents(event.currentTarget);
+              selection.removeAllRanges();
+              selection.addRange(range);
+            }}
+          >
+            {result.url}
+          </div>
+        </div>
       ) : null}
     </div>
   );

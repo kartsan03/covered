@@ -149,6 +149,7 @@ test('connecting a single detected wallet connects directly and multiple wallets
   await ui.find(node => node.type === 'button' && node.props.children === 'Connect wallet').props.onClick();
   assert.equal(ui.find(node => node.type === 'button' && node.props.children === 'Phantom'), undefined);
   assert.match(ui.html(), /Connected: Phantom · <span class="code">HWYA…3QE/);
+  assert.match(ui.html(), /<\/span>\. Covered can only see balances; it cannot move money\./);
   assert.ok(ui.find(node => node.type === 'button' && node.props.children === 'Use another wallet'));
   assert.equal(ui.all(node => node.type === 'button' && node.props.type === 'submit').length, 1);
   ui.find(node => node.props?.id === 'field-wallet').props.onChange({ target: { value: 'another address' } });
@@ -197,6 +198,7 @@ test('unchanged submit and try again after an error refresh the route and show c
   const submitBefore = ui.find(node => node.type === 'button' && node.props.type === 'submit');
   assert.equal(submitBefore.props.children, 'Check if covered');
   assert.equal(submitBefore.props.disabled, false);
+  assert.doesNotMatch(ui.html(), /This can take up to 30 seconds the first time\./);
 
   // Submitting unchanged inputs refreshes instead of pushing the same URL, disables with checking copy, hides old error.
   ui.find(node => node.type === 'form').props.onSubmit({ preventDefault() {} });
@@ -205,12 +207,14 @@ test('unchanged submit and try again after an error refresh the route and show c
   const submitPending = ui.find(node => node.type === 'button' && node.props.type === 'submit');
   assert.equal(submitPending.props.children, 'Checking your wallet\u2026');
   assert.equal(submitPending.props.disabled, true);
+  assert.match(ui.html(), /class="meta" role="status">This can take up to 30 seconds the first time\./);
   assert.doesNotMatch(ui.html(), /Price data is unavailable/);
   assert.equal(ui.find(node => node.type === 'button' && node.props.children === 'Try again'), undefined);
 
   // When the retry finishes (even with the same error), the form is usable again and Try again works.
   ui.finishTransitions();
   assert.equal(ui.find(node => node.type === 'button' && node.props.type === 'submit').props.disabled, false);
+  assert.doesNotMatch(ui.html(), /This can take up to 30 seconds the first time\./);
   ui.find(node => node.type === 'button' && node.props.children === 'Try again').props.onClick();
   assert.equal(refreshed, 2);
   assert.equal(ui.find(node => node.type === 'button' && node.props.type === 'submit').props.children, 'Checking your wallet\u2026');
@@ -310,18 +314,34 @@ test('as-of time keeps UTC through hydration and switches to local time after mo
 });
 
 test('copy control exposes a read-only link on failure and confirms a successful retry', async () => {
-  const globals = { ...browser, navigator: {} };
-  const ui = mountable('_components/CopyLinkButton.jsx', { path: '/check?c=PHP' }, {}, globals);
+  let selected;
+  let cleared = false;
+  let added;
+  const range = { selectNodeContents: node => { selected = node; } };
+  const globals = {
+    window: { ...browser.window, getSelection: () => ({ removeAllRanges: () => { cleared = true; }, addRange: value => { added = value; } }) },
+    document: { createRange: () => range },
+    navigator: {},
+  };
+  const path = '/check?c=PHP&b=15000&d=2026-12-30&w=11111111111111111111111111111111';
+  const ui = mountable('_components/CopyLinkButton.jsx', { path }, {}, globals);
   const button = () => ui.find(node => node.type === 'button');
   await button().props.onClick();
-  const field = ui.find(node => node.type === 'input');
-  assert.equal(field.props.readOnly, true);
-  assert.equal(field.props.value, 'https://covered.example/check?c=PHP');
+  const field = ui.find(node => node.props?.role === 'textbox');
+  assert.equal(field.props['aria-readonly'], 'true');
+  assert.equal(field.props.children, `https://covered.example${path}`);
+  const focused = { textContent: field.props.children };
+  field.props.onFocus({ currentTarget: focused });
+  assert.equal(selected, focused);
+  assert.equal(cleared, true);
+  assert.equal(added, range);
+  assert.match(field.props.className, /\bcopy-link-url\b/);
+  assert.match(ui.find(node => node.props?.className?.includes('link-tool')).props.className, /\blink-tool-manual\b/);
   assert.match(ui.html(), /Copy this link/);
   globals.navigator.clipboard = { writeText: async () => {} };
   await button().props.onClick();
   assert.equal(button().props.children, 'Link copied');
-  assert.equal(ui.find(node => node.type === 'input'), undefined);
+  assert.equal(ui.find(node => node.props?.role === 'textbox'), undefined);
 });
 
 test('reminder control confirms the downloaded weekday and reports failed downloads', async () => {
@@ -343,6 +363,7 @@ test('reminder control confirms the downloaded weekday and reports failed downlo
   assert.deepEqual(downloaded, [['blob:calendar', 'covered-reminder.ics']]);
   assert.equal(revoked, 'blob:calendar');
   assert.match(ui.html(), /Saved covered-reminder\.ics\. Open it to add a reminder every Wednesday until 30 Dec\./);
+  assert.match(ui.html(), /It includes a link back to this check\./);
   const failed = mountable('_components/ReminderLink.jsx', props, {}, { fetch: async () => new Response('', { status: 400 }) });
   await failed.find(node => node.type === 'a').props.onClick({ preventDefault() {} });
   assert.match(failed.html(), /Could not save the reminder\. Try again\./);
@@ -365,10 +386,13 @@ test('sample verdict identifies the example and uses an own-wallet button with t
   const Answer = answerComponent();
   const html = renderToStaticMarkup(React.createElement(Answer, { answer: example }));
   assert.match(html, /class="base sample-label">Example wallet, not yours/);
+  assert.match(html, /<div class="bad pri-badge"><p class="base sample-label">Example wallet, not yours<\/p><h1 class="pri">/);
+  assert.equal(html.split('Example wallet, not yours').length - 1, 1);
   assert.match(html, />Check my own wallet<\/a>/);
   assert.doesNotMatch(html, />Move ARS/);
   assert.match(html, /class="scope-line base">Before the fees to turn crypto into ARS\./);
-  assert.match(html, /what selling everything now would bring; lower when a token&#x27;s market is thin/);
+  assert.match(html, /what selling everything now would bring; lower when few people are buying that token/);
+  assert.match(html, /class="meta sample-swap-copy">Swaps up to about/);
   assert.doesNotMatch(html, /Money beyond the bill/);
 });
 
@@ -413,10 +437,13 @@ test('covered answer explains currency changes and puts check-in actions next to
   assert.match(html, /Before the fees to turn crypto into PHP\./);
   const nextCheck = html.match(/<section class="action-block" aria-label="Next check">.*?<\/section>/)?.[0];
   assert.match(nextCheck, /class="base">Nothing to do now\. Check again next week\./);
+  assert.match(nextCheck, /Nothing to do now\. Check again next week\.<\/p><p class="base secondary">Not counted here: cash-out fees, a drop worse than last year&#x27;s, or USDC being frozen by its issuer\./);
   assert.match(nextCheck, /Copy check-in link/);
   assert.match(nextCheck, /Add a weekly reminder to my calendar/);
   assert.ok(html.indexOf('aria-label="Next check"') < html.indexOf('aria-label="Bill coverage scale"'));
-  assert.equal(html.split('USDC is a digital US dollar: its changes here are the dollar against the Philippine peso.').length - 1, 2);
+  assert.equal(html.split('USDC is a digital US dollar: its changes here are the dollar against the Philippine peso.').length - 1, 1);
+  assert.match(html, /<details class="section" aria-label="Historical savings comparison"><summary class="base section-title">Compare with gold and cash<\/summary>/);
+  assert.doesNotMatch(html, /<details[^>]*\bopen\b/);
   assert.match(html, /Money beyond the bill, for comparison only, not a suggestion\. PAXG is a token backed by gold\. History, not a forecast\./);
   assert.match(html, /Worst 30 days of the past year/);
   assert.match(html, /History, not a forecast\. Not financial advice\./);
@@ -425,10 +452,96 @@ test('covered answer explains currency changes and puts check-in actions next to
 });
 
 test('method leads with Limits and explains the numbers without the walkthrough jargon', () => {
-  const Method = load('method/page.jsx', { 'next/link': 'a', '../_components/Footer.jsx': load('_components/Footer.jsx') });
+  const Method = load('method/page.jsx', { 'next/link': 'a', '../_components/BackToCheckLink.jsx': () => null, '../_components/Footer.jsx': load('_components/Footer.jsx') });
   const html = renderToStaticMarkup(React.createElement(Method));
   assert.ok(html.indexOf('>Limits</h2>') < html.indexOf('>How each number is made</h2>'));
   assert.doesNotMatch(html, /ExactOut|RPC|joint replay|clamped|P2P|unsigned transactions/);
   assert.match(html, /Wallet balances, token prices/);
   assert.match(html, /Nothing moves unless you approve the swap in your wallet\./);
+  assert.match(html, /Jupiter, a Solana swap service, finds the swap price\./);
+  assert.match(html, /when there are few buyers and selling it all would push the price down/);
+  assert.match(html, /CoinGecko&#x27;s overall rate/);
+  assert.doesNotMatch(html, /reference currency rate/);
+});
+
+test('sample timestamp stays absolute through mount and own checks keep local time', () => {
+  const props = { asOf: '2026-12-02T16:21:00Z', sample: true };
+  const server = mountable('_components/LocalAsOf.jsx', props);
+  const client = mountable('_components/LocalAsOf.jsx', props, {}, browser);
+  assert.equal(server.html(), client.html());
+  assert.match(client.html(), /Sample prices from 2 Dec 2026 · 16:21 UTC/);
+  client.mount();
+  assert.equal(server.html(), client.html());
+  const html = renderToStaticMarkup(React.createElement(answerComponent(), { answer: example }));
+  assert.match(html, /Sample prices from/);
+});
+
+test('due date hint appears after mount and follows date edits without changing hydration HTML', () => {
+  const props = { ...formProps, initial: { dueDate: '2026-12-23' } };
+  const globals = { ...browser, Date: class extends Date { static now() { return Date.parse('2026-12-02T23:59:59Z'); } } };
+  const server = mountable('check/CheckForm.jsx', props, formImports);
+  const client = mountable('check/CheckForm.jsx', props, formImports, globals);
+  assert.equal(server.html(), client.html());
+  assert.doesNotMatch(client.html(), /21 days away/);
+  client.mount();
+  assert.match(client.html(), /23 Dec 2026 · 21 days away/);
+  assert.equal(client.find(node => node.props?.id === 'field-due').props['aria-describedby'], 'due-date-hint');
+  client.find(node => node.props?.id === 'field-due').props.onChange({ target: { value: '2026-12-03' } });
+  assert.match(client.html(), /3 Dec 2026 · 1 day away/);
+  client.find(node => node.props?.id === 'field-due').props.onChange({ target: { value: '' } });
+  assert.doesNotMatch(client.html(), /days? away/);
+});
+
+test('method return link reads last-check storage only after mount and handles absent storage', () => {
+  const path = '/check?c=PHP&b=15000&d=2026-12-30&w=11111111111111111111111111111111';
+  for (const savedPath of [path, '']) {
+    let reads = 0;
+    const imports = { 'next/link': 'a', '../../lib/client/last-check.mjs': { ...lastCheck, readLastCheckPath: () => { reads++; return savedPath; } } };
+    const server = mountable('_components/BackToCheckLink.jsx', {}, imports);
+    const client = mountable('_components/BackToCheckLink.jsx', {}, imports, browser);
+    assert.equal(server.html(), client.html());
+    assert.equal(reads, 0);
+    client.mount();
+    assert.equal(reads, 1);
+    if (savedPath) assert.equal(client.html(), `<a href="${path.replaceAll('&', '&amp;')}">Back to my check</a>`);
+    else assert.equal(client.html(), '');
+  }
+  const Method = load('method/page.jsx', { 'next/link': 'a', '../_components/BackToCheckLink.jsx': () => React.createElement('a', { href: path }, 'Back to my check'), '../_components/Footer.jsx': () => null });
+  assert.match(renderToStaticMarkup(React.createElement(Method)), /Back to my check/);
+});
+
+test('covered EUR answer names EURC risk and does not repeat savings explanations', () => {
+  const answer = structuredClone(example);
+  Object.assign(answer, { verdict: 'covered', spare: 500, shortBy: 0, protect: null });
+  answer.inputs.currency = 'EUR';
+  answer.holdings = [];
+  const html = renderToStaticMarkup(React.createElement(answerComponent(), { answer, mode: 'wallet' }));
+  assert.match(html, /or EURC being frozen by its issuer\./);
+  assert.equal(html.split('USDC is a digital US dollar:').length - 1, 1);
+});
+
+test('all non-small zero-count reasons use yellow pills in desktop and phone holdings', () => {
+  const answer = structuredClone(example);
+  answer.inputs.bill = 3000000;
+  answer.holdings = [
+    { mint: 'one', symbol: 'USFF', counted: false, couldSellLocal: 0.6, reason: 'no market to sell into: counted as zero' },
+    { mint: 'two', symbol: 'TINY', counted: false, couldSellLocal: 0.6, reason: 'small: not checked' },
+  ];
+  const html = renderToStaticMarkup(React.createElement(answerComponent(), { answer }));
+  assert.match(html, /class="cell-wrap bad">no market to sell into: counted as zero/);
+  assert.match(html, /class="bad holding-note">no market to sell into: counted as zero/);
+  assert.match(html, /class="cell-wrap">small: not checked/);
+  assert.match(html, /class="holding-note">small: not checked/);
+});
+
+test('legend shapes, sample swap separator and manual-link wrapping follow the existing design tokens', () => {
+  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  const rule = name => css.match(new RegExp(`\\.${name} \\{([^}]+)\\}`))?.[1] || '';
+  assert.match(rule('strip-tick'), /width: 8px;[\s\S]*height: 2px;/);
+  assert.match(rule('strip-tick-muted'), /width: 1px;[\s\S]*height: 12px;/);
+  assert.match(rule('sample-swap-copy'), /border-top: 1px solid var\(--line\)/);
+  assert.match(rule('link-tool-manual'), /width: 100%/);
+  assert.match(rule('link-tool-manual'), /flex-basis: 100%/);
+  assert.match(rule('copy-link-url'), /white-space: normal/);
+  assert.match(rule('copy-link-url'), /overflow-wrap: anywhere/);
 });

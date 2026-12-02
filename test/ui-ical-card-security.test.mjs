@@ -86,7 +86,7 @@ test('reminder confirmation names the downloaded calendar weekday including a du
   ]) {
     const result = buildReminderIcs({ currency: 'PHP', bill: '15000', dueDate, origin: ORIGIN, now: () => Date.parse('2026-12-02T23:59:59Z') });
     assert.equal(result.ok, true);
-    assert.equal(formatReminderMessage(result.startDate, result.dueDate), `Saved covered-reminder.ics. Open it to add a reminder every ${weekday} until ${date}.`);
+    assert.equal(formatReminderMessage(result.startDate, result.dueDate), `Saved covered-reminder.ics. Open it to add a reminder every ${weekday} until ${date}. It includes a link back to this check.`);
     assert.match(result.body, new RegExp(`DTSTART;VALUE=DATE:${result.startDate.replaceAll('-', '')}`));
   }
   assert.equal(formatReminderMessage(null, '2026-12-30'), '');
