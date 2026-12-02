@@ -188,9 +188,16 @@ test('fresh skips balances and preserves daily history cache', async () => {
   await c.get('/balances', {}, { balances: true, fresh: true }); await c.get('/market_chart', {}, { fresh: true });
   assert.equal(c.stats.calls, 3); assert.equal(c.stats.historyCalls, 1); assert.equal(c.stats.balanceCalls, 2);
 });
+test('one instance stops at its per-minute call ceiling with a plain 503, then recovers', async () => {
+  let time = NOW + 10 * DAY; // a clock no other test shares
+  const c = createClient({ fetchImpl: async () => ok({ source }), getApiKey: () => SECRET, now: () => time, cache: new Map(), callsPerMinute: 3 });
+  for (let i = 0; i < 3; i++) await c.get(`/limit/${i}`);
+  await assert.rejects(c.get('/limit/3'), error503);
+  time += 60_000; await c.get('/limit/4'); assert.equal(c.stats.calls, 4);
+});
 test('cache evicts oldest entries at 500', async () => {
   const cache = new Map();
-  const c = createClient({ fetchImpl: async () => ok({ source }), getApiKey: () => SECRET, now: () => NOW, cache });
+  const c = createClient({ fetchImpl: async () => ok({ source }), getApiKey: () => SECRET, now: () => NOW, cache, callsPerMinute: Infinity });
   for (let i = 0; i < 501; i++) await c.get(`/test/${i}`);
   assert.equal(cache.size, 500); await c.get('/test/0'); assert.equal(c.stats.calls, 502);
 });
@@ -282,10 +289,10 @@ for (const [amount, price, reserve] of [[10, 2, 100], [100, 1, 1000], [0.02, 100
   });
 }
 for (const reserve of [null, 0, -1, NaN]) test(`no pool with reserve ${String(reserve)}`, () => {
-  const cap = saleCap(10, 2, reserve); assert.equal(cap.couldSellUsd, 0); assert.equal(cap.reason, 'no pool to sell into');
+  const cap = saleCap(10, 2, reserve); assert.equal(cap.couldSellUsd, 0); assert.equal(cap.reason, 'no market to sell into: counted as zero');
 });
 for (const price of [null, 0, -1, NaN]) test(`no price with price ${String(price)}`, () => {
-  const cap = saleCap(10, price, 100); assert.equal(cap.couldSellUsd, 0); assert.equal(cap.reason, 'no price on CoinGecko');
+  const cap = saleCap(10, price, 100); assert.equal(cap.couldSellUsd, 0); assert.equal(cap.reason, 'no price on CoinGecko: counted as zero');
 });
 test('large positions never return more than half the reported reserve', () => assert.ok(saleCap(1e12, 1, 100).couldSellUsd < 50));
 
@@ -393,11 +400,11 @@ test('FX is local USDC divided by USD USDC on matching dates only', () => {
 for (const days of [0, 1, 29, 30]) test(`history eligibility at ${days} daily prices`, () => {
   const h = prepareHoldings([{ mint: SOL.mint, coinId: 'solana', amount: 1, priceUsd: 100, reserveUsd: 1e6 }])[0];
   applyHistory(h, series(() => 1, days)); assert.equal(h.counted, days >= 30);
-  assert.equal(h.reason, days >= 30 ? null : days === 0 ? 'no price on CoinGecko' : 'under 30 days of price history');
+  assert.equal(h.reason, days >= 30 ? null : days === 0 ? 'no price on CoinGecko: counted as zero' : 'new: under 30 days of prices, counted as zero');
 });
 test('99 percent history cut selects by could-sell value, not displayed value', () => {
   const h = prepareHoldings([{ mint: 'a', amount: 1000, priceUsd: 1, reserveUsd: 2 }, { mint: 'b', amount: 100, priceUsd: 1, reserveUsd: 1e12 }]);
-  assert.equal(h[0].counted, false); assert.equal(h[0].reason, 'too small to check'); assert.equal(h[1].counted, true);
+  assert.equal(h[0].counted, false); assert.equal(h[0].reason, 'small: counted as zero'); assert.equal(h[1].counted, true);
 });
 
 // Hand-computed three-asset joint replay, with a missing day.
@@ -529,7 +536,7 @@ test('history fetch skips tiny holdings below the 99 percent could-sell cut', as
   const body = structuredClone(balanceFixture.body);
   body.data.attributes.balances.push(rawBalance({ address: TOKENS[4].mint, token_type: 'spl', balance: '0.001', coingecko_coin_id: TOKENS[4].coinId, value_usd: '0.1' }));
   const f = fake({ balances: body }); const a = await runCheck(input({ bill: 1 }), f.deps);
-  assert.equal(a.holdings.find(h => h.mint === TOKENS[4].mint).reason, 'too small to check');
+  assert.equal(a.holdings.find(h => h.mint === TOKENS[4].mint).reason, 'small: counted as zero');
   assert.equal(f.requests.some(r => r.path.includes(TOKENS[4].coinId)), false);
 });
 test('reference fallback is disclosed in the answer notes', async () => {
@@ -541,7 +548,7 @@ test('unpriced and pool-less holdings count zero and explain why', async () => {
   body.data.attributes.balances[1].total_reserve_in_usd = null;
   const f = fake({ balances: body }); const a = await runCheck(input(), f.deps);
   assert.equal(a.funnel.worstStretch, 0); assert.ok(a.holdings.every(h => !h.counted));
-  assert.deepEqual(new Set(a.holdings.map(h => h.reason)), new Set(['no price on CoinGecko', 'no pool to sell into']));
+  assert.deepEqual(new Set(a.holdings.map(h => h.reason)), new Set(['no price on CoinGecko: counted as zero', 'no market to sell into: counted as zero']));
 });
 test('every field of the example answer is present with the same type', async () => {
   const f = fake(); const actual = await runCheck(stated(), f.deps);
@@ -660,7 +667,7 @@ test('balances with no holdings give a short answer without attempting a swap', 
 test('short-history tokens retain their sale value but contribute zero to worstStretch', async () => {
   const f = fake({ handler: async path => path.includes('/solana/market_chart') ? ok(chart(series(() => 100, 29))) : undefined });
   const a = await runCheck(stated({ holdings: [{ mint: SOL.mint, amount: 10 }] }), f.deps);
-  assert.equal(a.holdings[0].reason, 'under 30 days of price history'); assert.equal(a.holdings[0].historyDays, 29);
+  assert.equal(a.holdings[0].reason, 'new: under 30 days of prices, counted as zero'); assert.equal(a.holdings[0].historyDays, 29);
   assert.ok(a.holdings[0].couldSellLocal > 0); assert.ok(a.funnel.couldSellNow > 0); assert.equal(a.funnel.worstStretch, 0);
 });
 test('funnel couldSellNow is the sum of all row sale caps, including unchecked tokens', async () => {
@@ -691,7 +698,7 @@ test('protect recomputes the 99 percent cut after reducing SOL', async () => {
   Object.assign(body.data.attributes, { total_value_usd: '1010.09', total_holdings: 2 });
   const wallet = fake({ balances: body });
   const b = await runCheck(input({ bill: 100000 }), wallet.deps);
-  assert.equal(b.holdings.find(h => h.mint === TOKENS[4].mint).reason, 'too small to check');
+  assert.equal(b.holdings.find(h => h.mint === TOKENS[4].mint).reason, 'small: counted as zero');
   assert.ok(wallet.requests.some(r => r.path.includes(TOKENS[4].coinId)));
 });
 test('overflowed position values fail plainly rather than returning NaN or Infinity', () => assert.throws(() => saleCap(1e308, 100, 1e6), error503));
