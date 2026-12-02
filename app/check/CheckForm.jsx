@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { CURRENCIES } from '../../lib/currencies.mjs';
+import { readLastCheckedWallet } from '../../lib/client/last-check.mjs';
 import {
   buildWalletBrowseLinks,
   connectWallet,
@@ -10,7 +11,14 @@ import {
   isUserRejection,
   subscribeWallets,
 } from '../../lib/client/wallet.mjs';
-import { buildCheckPath, currencyForLocale } from '../../lib/ui/check-input.mjs';
+import {
+  buildCheckPath,
+  buildCheckSubmission,
+  currencyForLocale,
+  formatBillInput,
+  resolveCheckNavigation,
+  stripBillFormatting,
+} from '../../lib/ui/check-input.mjs';
 import { shortHash } from '../../lib/ui/base58.mjs';
 
 export default function CheckForm({
@@ -19,10 +27,12 @@ export default function CheckForm({
   maxDate,
   errors = {},
   formError = '',
+  currentPath = '',
 }) {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
   const [currency, setCurrency] = useState(initial.currency || 'ARS');
-  const [bill, setBill] = useState(initial.bill || '');
+  const [bill, setBill] = useState(formatBillInput(initial.bill || ''));
   const [dueDate, setDueDate] = useState(initial.dueDate || '');
   const [wallet, setWallet] = useState(initial.wallet || '');
   const [connectedWallet, setConnectedWallet] = useState(null);
@@ -34,9 +44,25 @@ export default function CheckForm({
   const [mobile, setMobile] = useState(false);
   const [origin, setOrigin] = useState('');
 
+  const billInputRef = useRef(null);
+  const pendingCaretRef = useRef(null);
+
   useEffect(() => {
     if (!initial.currency) setCurrency(currencyForLocale(navigator.language));
   }, [initial.currency]);
+
+  useEffect(() => {
+    if (!initial.wallet) {
+      let storage = null;
+      try {
+        storage = typeof window !== 'undefined' ? window.localStorage : null;
+      } catch {
+        storage = null;
+      }
+      const lastWallet = readLastCheckedWallet(storage);
+      if (lastWallet) setWallet(current => current || lastWallet);
+    }
+  }, [initial.wallet]);
 
   useEffect(() => {
     setMobile(isMobileBrowser());
@@ -45,6 +71,16 @@ export default function CheckForm({
     }
     return subscribeWallets(setWallets);
   }, []);
+
+  useEffect(() => {
+    const pos = pendingCaretRef.current;
+    if (pos == null) return;
+    pendingCaretRef.current = null;
+    const el = billInputRef.current;
+    if (el && typeof el.setSelectionRange === 'function') {
+      el.setSelectionRange(pos, pos);
+    }
+  }, [bill]);
 
   async function handleConnect(chosen) {
     setConnecting(true);
@@ -71,30 +107,66 @@ export default function CheckForm({
       setWalletMsg('No Solana wallet found in this browser. Paste an address below.');
       return;
     }
+    if (wallets.length === 1) {
+      return handleConnect(wallets[0]);
+    }
     setPickerOpen(open => !open);
+  }
+
+  function onBillChange(event) {
+    const raw = event.target.value;
+    const formatted = formatBillInput(raw);
+    const caret = event.target.selectionStart;
+    if (typeof caret === 'number' && formatted !== raw) {
+      const nonCommaBefore = raw.slice(0, caret).replace(/,/g, '').length;
+      let nextPos = 0;
+      let seen = 0;
+      while (nextPos < formatted.length && seen < nonCommaBefore) {
+        if (formatted[nextPos] !== ',') seen++;
+        nextPos++;
+      }
+      pendingCaretRef.current = nextPos;
+    }
+    setBill(formatted);
+  }
+
+  function submitCheck() {
+    if (isPending) return;
+    const targetPath = buildCheckSubmission({ currency, bill, dueDate, wallet });
+    const currentLocation = typeof window !== 'undefined' && typeof window.location?.pathname === 'string'
+      ? `${window.location.pathname}${window.location.search || ''}`
+      : currentPath;
+    const nav = resolveCheckNavigation(targetPath, currentLocation);
+    startTransition(() => {
+      if (nav.action === 'refresh') {
+        router.refresh();
+      } else {
+        router.push(nav.path);
+      }
+    });
   }
 
   function onSubmit(event) {
     event.preventDefault();
-    const params = new URLSearchParams();
-    params.set('c', currency);
-    params.set('b', bill.trim());
-    params.set('d', dueDate.trim());
-    params.set('w', wallet.trim());
-    router.push(`/check?${params.toString()}`);
+    submitCheck();
   }
 
   const browseLinks = mobile && wallets.length === 0 && origin
     ? buildWalletBrowseLinks(
-      `${origin}${buildCheckPath({ currency, bill: bill.trim(), dueDate: dueDate.trim(), wallet: wallet.trim() })}`,
+      `${origin}${buildCheckPath({ currency, bill: stripBillFormatting(bill), dueDate: dueDate.trim(), wallet: wallet.trim() })}`,
       origin,
     )
     : null;
 
   return (
     <form className="form-stack" method="GET" action="/check" onSubmit={onSubmit} noValidate>
-      {formError ? (
-        <p className="bad status-msg base" role="alert">{formError}</p>
+      {!isPending && formError ? (
+        <div className="inline-actions">
+          <p className="bad status-msg base" role="alert">{formError}</p>
+          <button type="button" className="btn-secondary" onClick={submitCheck}>
+            Try again
+          </button>
+        </div>
       ) : null}
 
       <div className="field">
@@ -112,7 +184,7 @@ export default function CheckForm({
             </option>
           ))}
         </select>
-        {errors.currency ? (
+        {!isPending && errors.currency ? (
           <p className="bad field-error" role="alert">{errors.currency}</p>
         ) : null}
       </div>
@@ -120,6 +192,7 @@ export default function CheckForm({
       <div className="field">
         <label className="field-label" htmlFor="field-bill">Bill amount ({currency})</label>
         <input
+          ref={billInputRef}
           id="field-bill"
           name="b"
           type="text"
@@ -127,9 +200,9 @@ export default function CheckForm({
           autoComplete="off"
           className="field-input"
           value={bill}
-          onChange={e => setBill(e.target.value)}
+          onChange={onBillChange}
         />
-        {errors.bill ? (
+        {!isPending && errors.bill ? (
           <p className="bad field-error" role="alert">{errors.bill}</p>
         ) : null}
       </div>
@@ -146,7 +219,7 @@ export default function CheckForm({
           value={dueDate}
           onChange={e => setDueDate(e.target.value)}
         />
-        {errors.dueDate ? (
+        {!isPending && errors.dueDate ? (
           <p className="bad field-error" role="alert">{errors.dueDate}</p>
         ) : null}
       </div>
@@ -210,13 +283,15 @@ export default function CheckForm({
             if (e.target.value.trim() !== connectedWallet?.address) setConnectedWallet(null);
           }}
         />
-        {errors.wallet ? (
+        {!isPending && errors.wallet ? (
           <p className="bad field-error" role="alert">{errors.wallet}</p>
         ) : null}
       </div>
 
       <div className="inline-actions">
-        <button type="submit" className="btn-primary">Check if covered</button>
+        <button type="submit" className="btn-primary" disabled={isPending}>
+          {isPending ? 'Checking your wallet\u2026' : 'Check if covered'}
+        </button>
       </div>
     </form>
   );

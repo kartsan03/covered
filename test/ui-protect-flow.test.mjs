@@ -72,6 +72,11 @@ function flow(overrides = {}, answerOverride = null) {
     if (Array.isArray(node)) return node.map(text).join('');
     return text(node.props?.children);
   }
+  function nodes(node, predicate) {
+    if (!node) return [];
+    if (Array.isArray(node)) return node.flatMap(child => nodes(child, predicate));
+    return [...(predicate(node) ? [node] : []), ...nodes(node.props?.children, predicate)];
+  }
   return {
     text() {
       cursor = 0;
@@ -80,6 +85,10 @@ function flow(overrides = {}, answerOverride = null) {
     button(label) {
       cursor = 0;
       return button(module.exports.default({ answer }), label);
+    },
+    find(predicate) {
+      cursor = 0;
+      return nodes(module.exports.default({ answer }), predicate)[0];
     },
   };
 }
@@ -133,4 +142,62 @@ test('a refreshed quote must be shown before a second signing click', async () =
   assert.equal(quotes, 2);
   await ui.button('Sign in wallet').props.onClick();
   assert.deepEqual(sent, ['refreshed']);
+});
+
+test('swap review states custody, zero fee, price movement, base-size risk warning, unified rounding and wallet swap hint', async () => {
+  const arsAnswer = structuredClone(example);
+  arsAnswer.inputs.currency = 'ARS';
+  arsAnswer.inputs.bill = 3000000;
+  arsAnswer.protect.after = { verdict: 'short', worstStretch: 1984431.65, shortBy: 1015568.35, spare: 0 };
+  arsAnswer.protect.limitReason = 'All your SOL, keeping 0.02 for fees, gets you to ARS 1,984,431. The rest of the gap sits in other tokens; you can sell some of them yourself.';
+  const ui = flow({
+    fetchProtectQuote: async () => ({
+      quote: { transaction: 'tx', solIn: 16.6678, solMax: 16.7511, outAmount: '1206.830000', priceImpactPct: 0.04 },
+      quotedAt: Date.now(),
+    }),
+  }, arsAnswer);
+
+  // Before opening quote: unified rounding + wallet swap hint
+  const before = ui.text();
+  assert.match(before, /gets you to ARS 1,984,432\./);
+  assert.doesNotMatch(before, /1,984,431/);
+  assert.match(before, /To sell other tokens, use the swap screen in your wallet app\./);
+
+  await ui.button().props.onClick();
+  const review = ui.text();
+  assert.match(review, /The USDC stays in your wallet\. Covered charges no fee\./);
+  assert.match(review, /Price moves 0\.04% because of your swap\./);
+  assert.doesNotMatch(review, /Price impact/);
+  assert.match(review, /Turning USDC into Argentine pesos costs extra, and USDC's issuer can freeze tokens\. History, not a forecast\./);
+  assert.match(review, /gets you to ARS 1,984,432\./);
+  assert.doesNotMatch(review, /1,984,431/);
+  assert.match(review, /To sell other tokens, use the swap screen in your wallet app\./);
+
+  const riskNode = ui.find(node => node.type === 'p' && String(node.props?.children || '').startsWith('Turning USDC into'));
+  assert.ok(riskNode);
+  assert.match(riskNode.props.className, /\bbase\b/);
+  assert.doesNotMatch(riskNode.props.className, /\bmeta\b/);
+
+  // EUR bill uses EURC and euros
+  const eurAnswer = structuredClone(example);
+  eurAnswer.inputs.currency = 'EUR';
+  eurAnswer.protect.target = 'EURC';
+  eurAnswer.protect.limitReason = null;
+  const eurUi = flow({
+    fetchProtectQuote: async () => ({
+      quote: { transaction: 'tx', solIn: 6.25, solMax: 6.28, outAmount: '500.000000', priceImpactPct: 0.02 },
+      quotedAt: Date.now(),
+    }),
+  }, eurAnswer);
+  await eurUi.button().props.onClick();
+  const eurReview = eurUi.text();
+  assert.match(eurReview, /The EURC stays in your wallet\. Covered charges no fee\./);
+  assert.match(eurReview, /Turning EURC into euros costs extra, and EURC's issuer can freeze tokens\. History, not a forecast\./);
+
+  // No-SOL state also includes wallet swap guidance
+  const noSolAnswer = structuredClone(example);
+  noSolAnswer.protect.possible = false;
+  noSolAnswer.protect.limitReason = 'There is no SOL available to swap after keeping 0.02 for fees. You can sell some of your other tokens yourself.';
+  const noSolUi = flow({}, noSolAnswer);
+  assert.match(noSolUi.text(), /To sell other tokens, use the swap screen in your wallet app\./);
 });

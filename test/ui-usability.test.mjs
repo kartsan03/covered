@@ -11,6 +11,7 @@ import * as checkInput from '../lib/ui/check-input.mjs';
 import * as base58 from '../lib/ui/base58.mjs';
 import * as currencies from '../lib/currencies.mjs';
 import * as walletClient from '../lib/client/wallet.mjs';
+import * as lastCheck from '../lib/client/last-check.mjs';
 import * as copyLink from '../lib/client/copy-link.mjs';
 import * as ical from '../lib/ui/ical.mjs';
 import * as cardQuery from '../lib/ui/card-query.mjs';
@@ -24,6 +25,7 @@ const shared = {
   '../../lib/ui/base58.mjs': base58,
   '../../lib/currencies.mjs': currencies,
   '../../lib/client/wallet.mjs': walletClient,
+  '../../lib/client/last-check.mjs': lastCheck,
   '../../lib/client/copy-link.mjs': copyLink,
   '../../lib/ui/ical.mjs': ical,
   '../../lib/ui/card-query.mjs': cardQuery,
@@ -56,12 +58,28 @@ function load(file, imports = {}, globals = {}) {
 function mountable(file, props, imports = {}, globals = {}) {
   const slots = [];
   const effects = [];
+  const transitions = [];
   let cursor = 0;
   const hooks = {
     useState(initial) {
       const i = cursor++;
-      if (!(i in slots)) slots[i] = initial;
+      if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial;
       return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }];
+    },
+    useRef(initial) {
+      const i = cursor++;
+      if (!(i in slots)) slots[i] = { current: initial };
+      return slots[i];
+    },
+    useTransition() {
+      const i = cursor++;
+      if (!(i in slots)) slots[i] = false;
+      const startTransition = fn => {
+        slots[i] = true;
+        transitions.push(() => { slots[i] = false; });
+        fn();
+      };
+      return [slots[i], startTransition];
     },
     useEffect(effect, deps) {
       const i = cursor++;
@@ -85,6 +103,7 @@ function mountable(file, props, imports = {}, globals = {}) {
     render,
     html: () => renderToStaticMarkup(render()),
     mount: () => { for (const effect of effects.splice(0)) effect(); },
+    finishTransitions: () => { for (const done of transitions.splice(0)) done(); },
     find: predicate => nodes(render(), predicate)[0],
     all: predicate => nodes(render(), predicate),
   };
@@ -94,7 +113,7 @@ const ACCOUNT = 'HWYA7D1111111111111111111111111111111113QE';
 const formProps = { initial: {}, minDate: '2026-12-02', maxDate: '2027-12-02' };
 const browser = { window: { location: { origin: 'https://covered.example' } }, navigator: { language: 'en-PH' } };
 const formImports = {
-  'next/navigation': { useRouter: () => ({ push() {} }) },
+  'next/navigation': { useRouter: () => ({ push() {}, refresh() {} }) },
   '../../lib/client/wallet.mjs': { ...walletClient, isMobileBrowser: () => false, subscribeWallets: () => () => {} },
 };
 
@@ -112,26 +131,171 @@ test('form hydrates with ARS then applies locale currency without replacing an e
   assert.equal(explicit.find(node => node.props?.id === 'field-currency').props.value, 'EUR');
 });
 
-test('connecting Phantom shows the named wallet, another-wallet action and one explicit check button', async () => {
+test('connecting a single detected wallet connects directly and multiple wallets show the picker', async () => {
   const phantom = { name: 'Phantom' };
+  const solflare = { name: 'Solflare' };
   const ui = mountable('check/CheckForm.jsx', formProps, {
     ...formImports,
     '../../lib/client/wallet.mjs': {
       ...formImports['../../lib/client/wallet.mjs'],
       subscribeWallets: callback => { callback([phantom]); return () => {}; },
-      connectWallet: async () => ({ wallet: phantom, address: ACCOUNT }),
+      connectWallet: async chosen => ({ wallet: chosen, address: ACCOUNT }),
     },
   }, browser);
   ui.render();
   ui.mount();
   assert.match(ui.html(), /Your wallet \(Phantom, Solflare or another Solana wallet\)/);
-  ui.find(node => node.type === 'button' && node.props.children === 'Connect wallet').props.onClick();
-  await ui.find(node => node.type === 'button' && node.props.children === 'Phantom').props.onClick();
+  // Single detected wallet connects directly on the first tap (no picker button).
+  await ui.find(node => node.type === 'button' && node.props.children === 'Connect wallet').props.onClick();
+  assert.equal(ui.find(node => node.type === 'button' && node.props.children === 'Phantom'), undefined);
   assert.match(ui.html(), /Connected: Phantom · <span class="code">HWYA…3QE/);
   assert.ok(ui.find(node => node.type === 'button' && node.props.children === 'Use another wallet'));
   assert.equal(ui.all(node => node.type === 'button' && node.props.type === 'submit').length, 1);
   ui.find(node => node.props?.id === 'field-wallet').props.onChange({ target: { value: 'another address' } });
   assert.doesNotMatch(ui.html(), /Connected:/);
+
+  // Two detected wallets still open the picker so the user chooses one.
+  const multi = mountable('check/CheckForm.jsx', formProps, {
+    ...formImports,
+    '../../lib/client/wallet.mjs': {
+      ...formImports['../../lib/client/wallet.mjs'],
+      subscribeWallets: callback => { callback([phantom, solflare]); return () => {}; },
+      connectWallet: async chosen => ({ wallet: chosen, address: ACCOUNT }),
+    },
+  }, browser);
+  multi.render();
+  multi.mount();
+  multi.find(node => node.type === 'button' && node.props.children === 'Connect wallet').props.onClick();
+  assert.ok(multi.find(node => node.type === 'button' && node.props.children === 'Solflare'));
+  await multi.find(node => node.type === 'button' && node.props.children === 'Phantom').props.onClick();
+  assert.match(multi.html(), /Connected: Phantom · <span class="code">HWYA…3QE/);
+});
+
+test('unchanged submit and try again after an error refresh the route and show checking state', () => {
+  const pushed = [];
+  let refreshed = 0;
+  const search = `?c=ARS&b=3000000&d=2026-12-23&w=${ACCOUNT}`;
+  const errorProps = {
+    initial: { currency: 'ARS', bill: '3000000', dueDate: '2026-12-23', wallet: ACCOUNT },
+    minDate: '2026-12-02',
+    maxDate: '2027-12-02',
+    formError: 'Price data is unavailable. Please try again.',
+    currentPath: `/check${search}`,
+  };
+  const ui = mountable('check/CheckForm.jsx', errorProps, {
+    ...formImports,
+    'next/navigation': { useRouter: () => ({ push: p => pushed.push(p), refresh: () => { refreshed++; } }) },
+  }, {
+    ...browser,
+    window: { location: { origin: 'https://covered.example', pathname: '/check', search } },
+  });
+
+  // Initial error state shows formatted bill, error banner, Try again button and enabled submit.
+  assert.equal(ui.find(node => node.props?.id === 'field-bill').props.value, '3,000,000');
+  assert.match(ui.html(), /Price data is unavailable\. Please try again\./);
+  assert.ok(ui.find(node => node.type === 'button' && node.props.children === 'Try again'));
+  const submitBefore = ui.find(node => node.type === 'button' && node.props.type === 'submit');
+  assert.equal(submitBefore.props.children, 'Check if covered');
+  assert.equal(submitBefore.props.disabled, false);
+
+  // Submitting unchanged inputs refreshes instead of pushing the same URL, disables with checking copy, hides old error.
+  ui.find(node => node.type === 'form').props.onSubmit({ preventDefault() {} });
+  assert.equal(refreshed, 1);
+  assert.deepEqual(pushed, []);
+  const submitPending = ui.find(node => node.type === 'button' && node.props.type === 'submit');
+  assert.equal(submitPending.props.children, 'Checking your wallet\u2026');
+  assert.equal(submitPending.props.disabled, true);
+  assert.doesNotMatch(ui.html(), /Price data is unavailable/);
+  assert.equal(ui.find(node => node.type === 'button' && node.props.children === 'Try again'), undefined);
+
+  // When the retry finishes (even with the same error), the form is usable again and Try again works.
+  ui.finishTransitions();
+  assert.equal(ui.find(node => node.type === 'button' && node.props.type === 'submit').props.disabled, false);
+  ui.find(node => node.type === 'button' && node.props.children === 'Try again').props.onClick();
+  assert.equal(refreshed, 2);
+  assert.equal(ui.find(node => node.type === 'button' && node.props.type === 'submit').props.children, 'Checking your wallet\u2026');
+
+  // Changing an input navigates via push with a plain numeric bill amount.
+  ui.finishTransitions();
+  ui.find(node => node.props?.id === 'field-bill').props.onChange({ target: { value: '2500000' } });
+  assert.equal(ui.find(node => node.props?.id === 'field-bill').props.value, '2,500,000');
+  ui.find(node => node.type === 'form').props.onSubmit({ preventDefault() {} });
+  assert.equal(refreshed, 2);
+  assert.deepEqual(pushed, [`/check?c=ARS&b=2500000&d=2026-12-23&w=${ACCOUNT}`]);
+});
+
+test('check page passes currentPath on error so an unchanged retry can refresh and succeed', async () => {
+  const validWallet = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+  let calls = 0;
+  let capturedFormProps = null;
+  class FakeCheckError extends Error {
+    constructor(code, message) {
+      super(message);
+      this.name = 'CheckError';
+      this.code = code;
+    }
+  }
+  const CheckPage = load('check/page.jsx', {
+    'next/link': 'a',
+    '../../lib/server/check.mjs': {
+      CheckError: FakeCheckError,
+      runCheck: async () => {
+        calls++;
+        if (calls === 1) throw new FakeCheckError('UPSTREAM_DOWN', 'Price data is unavailable. Please try again.');
+        return example;
+      },
+    },
+    '../_components/AnswerView.jsx': () => React.createElement('div', { 'data-view': 'answer' }),
+    '../_components/CheckResultShell.jsx': ({ children }) => React.createElement('div', { 'data-shell': 'result' }, children),
+    '../_components/Footer.jsx': () => null,
+    './CheckForm.jsx': props => {
+      capturedFormProps = props;
+      return React.createElement('form', { 'data-view': 'form' });
+    },
+  });
+
+  const searchParams = Promise.resolve({ c: 'ARS', b: '3000000', d: '2026-12-23', w: validWallet });
+  const firstHtml = renderToStaticMarkup(await CheckPage({ searchParams }));
+  assert.match(firstHtml, /data-view="form"/);
+  assert.equal(capturedFormProps.formError, 'Price data is unavailable. Please try again.');
+  assert.equal(capturedFormProps.currentPath, `/check?c=ARS&b=3000000&d=2026-12-23&w=${validWallet}`);
+
+  const retryHtml = renderToStaticMarkup(await CheckPage({ searchParams }));
+  assert.match(retryHtml, /data-view="answer"/);
+  assert.equal(calls, 2);
+});
+
+test('form prefills last checked wallet after mount without changing hydration HTML', () => {
+  const entries = new Map();
+  const mockStorage = {
+    get length() { return entries.size; },
+    key: i => [...entries.keys()][i] ?? null,
+    getItem: k => entries.get(k) ?? null,
+    setItem: (k, v) => { entries.set(k, String(v)); },
+  };
+  const savedWallet = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+  const checked = structuredClone(example);
+  checked.asOf = '2026-12-06T12:00:00Z';
+  lastCheck.recordAndReadPrevious(`/check?c=ARS&b=3000000&d=2026-12-23&w=${savedWallet}`, checked, mockStorage);
+
+  const clientGlobals = {
+    window: { location: { origin: 'https://covered.example' }, localStorage: mockStorage },
+    navigator: { language: 'es-AR' },
+  };
+  const server = mountable('check/CheckForm.jsx', formProps, formImports);
+  const client = mountable('check/CheckForm.jsx', formProps, formImports, clientGlobals);
+  assert.equal(server.html(), client.html());
+  assert.equal(client.find(node => node.props?.id === 'field-wallet').props.value, '');
+
+  client.mount();
+  assert.equal(client.find(node => node.props?.id === 'field-wallet').props.value, savedWallet);
+
+  // Explicit initial wallet from query params is never replaced.
+  const other = 'So11111111111111111111111111111111111111112';
+  const explicit = mountable('check/CheckForm.jsx', { ...formProps, initial: { wallet: other } }, formImports, clientGlobals);
+  explicit.render();
+  explicit.mount();
+  assert.equal(explicit.find(node => node.props?.id === 'field-wallet').props.value, other);
 });
 
 test('as-of time keeps UTC through hydration and switches to local time after mount', () => {
@@ -205,6 +369,37 @@ test('sample verdict identifies the example and uses an own-wallet button with t
   assert.doesNotMatch(html, />Move ARS/);
   assert.match(html, /class="scope-line base">Before the fees to turn crypto into ARS\./);
   assert.match(html, /what selling everything now would bring; lower when a token&#x27;s market is thin/);
+  assert.doesNotMatch(html, /Money beyond the bill/);
+});
+
+test('short answer shows holding amounts, could sell now, duplicate short mints and hides savings comparison', () => {
+  const Answer = answerComponent();
+  const answer = structuredClone(example);
+  answer.inputs.bill = 3000000;
+  answer.holdings = [
+    { mint: 'So11111111111111111111111111111111111111112', symbol: 'SOL', name: 'Solana', amount: 16.8446, valueLocal: 2281426, couldSellLocal: 2281426, impactPct: 0, counted: true, reason: null, worstRatio: 0.55 },
+    { mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', symbol: 'BONK', name: 'Bonk', amount: 1250000, valueLocal: 22000, couldSellLocal: 21500, impactPct: 0, counted: true, reason: null, worstRatio: 0.57 },
+    { mint: '7xK2aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa9pQw', symbol: 'ABR', name: 'ABR', amount: 12400, valueLocal: 826018, couldSellLocal: 410000, impactPct: 50, counted: false, reason: 'new: under 30 days of prices, counted as zero', worstRatio: null },
+    { mint: 'AbCdbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbwXyZ', symbol: 'ABR', name: 'ABR', amount: 5200, valueLocal: 289763, couldSellLocal: 0, impactPct: null, counted: false, reason: 'new: under 30 days of prices, counted as zero', worstRatio: null },
+  ];
+  answer.protect.after = { verdict: 'short', worstStretch: 1984431.65, shortBy: 1015568.35, spare: 0 };
+  answer.protect.limitReason = 'All your SOL, keeping 0.02 for fees, gets you to ARS 1,984,431. The rest of the gap sits in other tokens; you can sell some of them yourself.';
+
+  const html = renderToStaticMarkup(React.createElement(Answer, { answer, mode: 'sample' }));
+  assert.match(html, />16\.84 SOL</);
+  assert.match(html, />1,250,000 BONK</);
+  assert.match(html, /could sell now ARS 2,281,426/);
+  assert.match(html, /could sell now ARS 21,500/);
+  assert.match(html, /could sell now ARS 410,000/);
+  assert.match(html, /could sell now ARS 0/);
+  assert.match(html, /class="meta code token-sub">7xK2…9pQw<\/span>/);
+  assert.match(html, /class="meta code token-sub">AbCd…wXyZ<\/span>/);
+  assert.doesNotMatch(html, /So11…1112/);
+  assert.match(html, /new: under 30 days of prices, counted as zero/);
+  assert.match(html, /gets you to ARS 1,984,432\./);
+  assert.doesNotMatch(html, /1,984,431/);
+  assert.match(html, /To sell other tokens, use the swap screen in your wallet app\./);
+  assert.doesNotMatch(html, /Money beyond the bill/);
 });
 
 test('covered answer explains currency changes and puts check-in actions next to nothing-to-do copy', () => {

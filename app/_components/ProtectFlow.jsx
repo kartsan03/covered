@@ -23,6 +23,9 @@ import { shortHash } from '../../lib/ui/base58.mjs';
 import {
   formatProtectButtonLabel,
   formatProtectExplanation,
+  formatProtectLimitReason,
+  formatSwapCustodyLine,
+  formatSwapRiskLine,
   formatTargetExplain,
 } from '../../lib/ui/format.mjs';
 import { useSwapResult } from './SwapResultContext.jsx';
@@ -67,6 +70,7 @@ export default function ProtectFlow({ answer, checkedWallet }) {
 
   const target = protect.target;
   const targetExplain = formatTargetExplain(target);
+  const limitReasonText = formatProtectLimitReason(answer);
 
   async function loadQuoteForSession(active) {
     setSession(active);
@@ -281,7 +285,12 @@ export default function ProtectFlow({ answer, checkedWallet }) {
           {phase !== 'quoted' ? (
             <>
               <p className="meta">{formatProtectExplanation(answer)}</p>
-              {protect.limitReason ? <p className="meta">{protect.limitReason}</p> : null}
+              {limitReasonText ? (
+                <>
+                  <p className="meta">{limitReasonText}</p>
+                  <p className="meta">To sell other tokens, use the swap screen in your wallet app.</p>
+                </>
+              ) : null}
             </>
           ) : null}
 
@@ -308,7 +317,14 @@ export default function ProtectFlow({ answer, checkedWallet }) {
           {phase === 'quoted' && quote ? (
             <div className="quote-box">
               <p className="base">{formatQuoteSummary(quote, target, answer)}</p>
-              {protect.limitReason ? <p className="meta">{protect.limitReason}</p> : null}
+              <p className="base">{formatSwapCustodyLine(target)}</p>
+              <p className="base secondary">{formatSwapRiskLine(target, currency)}</p>
+              {limitReasonText ? (
+                <>
+                  <p className="meta">{limitReasonText}</p>
+                  <p className="meta">To sell other tokens, use the swap screen in your wallet app.</p>
+                </>
+              ) : null}
               {message ? <p className="meta bad status-msg">{message}</p> : null}
               <div className="inline-actions">
                 <button type="button" className="btn-primary" onClick={onSign}>
@@ -387,9 +403,12 @@ export default function ProtectFlow({ answer, checkedWallet }) {
           ) : null}
         </>
       ) : (
-        <p className="meta">
-          {protect.limitReason || `No SOL available to swap. Sell some of your other tokens into ${target} (${targetExplain}) yourself.`}
-        </p>
+        <>
+          <p className="meta">
+            {limitReasonText || `No SOL available to swap. Sell some of your other tokens into ${target} (${targetExplain}) yourself.`}
+          </p>
+          <p className="meta">To sell other tokens, use the swap screen in your wallet app.</p>
+        </>
       )}
     </div>
   );

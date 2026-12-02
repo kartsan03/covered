@@ -5,16 +5,20 @@ import { buildCardPath } from '../../lib/ui/card-query.mjs';
 import { buildCheckPath } from '../../lib/ui/check-input.mjs';
 import { shortHash } from '../../lib/ui/base58.mjs';
 import {
+  duplicateHoldingSymbols,
   formatDate,
   formatDateRange,
+  formatHoldingAmount,
+  formatHoldingDuplicateMint,
+  formatHoldingQuantity,
   formatMoney,
   formatProtectExplanation,
+  formatProtectLimitReason,
   formatRateLine,
   formatRatioChangePct,
   formatSampleLabel,
   formatSignedPct,
   formatStablecoinExplanation,
-  formatTokenAmount,
 } from '../../lib/ui/format.mjs';
 import CopyLinkButton from './CopyLinkButton.jsx';
 import Footer from './Footer.jsx';
@@ -154,6 +158,8 @@ export default function AnswerDisplay({
     n => n && n.trim() !== 'History, not a forecast. Not financial advice.',
   );
   const protect = answer.protect;
+  const limitReasonText = formatProtectLimitReason(answer);
+  const duplicateSymbols = duplicateHoldingSymbols(answer.holdings);
   const checkInTools = (
     <>
       <CopyLinkButton path={isSample ? sampleCheckPath : checkPath} />
@@ -291,7 +297,12 @@ export default function AnswerDisplay({
                 <p className="meta">{formatProtectExplanation(answer)}</p>
               </>
             ) : null}
-            {protect.limitReason ? <p className="meta">{protect.limitReason}</p> : null}
+            {limitReasonText ? (
+              <>
+                <p className="meta">{limitReasonText}</p>
+                <p className="meta">To sell other tokens, use the swap screen in your wallet app.</p>
+              </>
+            ) : null}
           </section>
         ) : (
           <ProtectFlow answer={answer} checkedWallet={wallet} />
@@ -322,15 +333,19 @@ export default function AnswerDisplay({
             <tbody>
               {(answer.holdings || []).map(row => {
                 const uncounted = !row.counted;
+                const shortMint = formatHoldingDuplicateMint(row, duplicateSymbols);
                 return (
                   <tr key={row.mint}>
                     <td>
                       <span>{row.symbol}</span>
+                      {shortMint ? (
+                        <span className="meta code token-sub">{shortMint}</span>
+                      ) : null}
                       {row.name && row.name !== row.symbol ? (
                         <span className="meta token-sub">{row.name}</span>
                       ) : null}
                     </td>
-                    <td className="num">{formatTokenAmount(row.amount, row.symbol)}</td>
+                    <td className="num">{formatHoldingAmount(row.amount)}</td>
                     <td className="num">{formatMoney(row.valueLocal, currency)}</td>
                     <td className="num">{formatMoney(row.couldSellLocal, currency)}</td>
                     <td className="num">
@@ -350,18 +365,25 @@ export default function AnswerDisplay({
         <ul className="holdings-mobile">
           {(answer.holdings || []).map(row => {
             const uncounted = !row.counted;
+            const shortMint = formatHoldingDuplicateMint(row, duplicateSymbols);
             return (
               <li key={row.mint} className="holding-row">
                 <div className="holding-line-1">
-                  <span className="holding-token">{row.symbol}</span>
+                  <span className="holding-token">
+                    {formatHoldingQuantity(row.amount, row.symbol)}
+                    {shortMint ? <span className="meta code token-sub">{shortMint}</span> : null}
+                  </span>
                   <span className="money-nowrap">{formatMoney(row.valueLocal, currency)}</span>
                 </div>
                 <div className="holding-line-2 meta">
                   {uncounted ? (
-                    <span className="bad holding-note">{row.reason || 'Not counted'}</span>
+                    <>
+                      <span>could sell now {formatMoney(row.couldSellLocal, currency)}</span>
+                      <span className="bad holding-note">{row.reason || 'Not counted'}</span>
+                    </>
                   ) : (
                     <span>
-                      could sell {formatMoney(row.couldSellLocal, currency)} {'\u00b7'} worst {answer.inputs.window} days {formatRatioChangePct(row.worstRatio)}
+                      could sell now {formatMoney(row.couldSellLocal, currency)} {'\u00b7'} worst {answer.inputs.window} days {formatRatioChangePct(row.worstRatio)}
                     </span>
                   )}
                 </div>
@@ -376,7 +398,7 @@ export default function AnswerDisplay({
         ) : null}
       </section>
 
-      {answer.savings?.rows?.length > 0 ? (
+      {!isShort && answer.savings?.rows?.length > 0 ? (
         <section className="section" aria-label="Historical savings comparison">
           <p className="base secondary section-title">
             Money beyond the bill, for comparison only, not a suggestion. PAXG is a token backed by gold. History, not a forecast.
