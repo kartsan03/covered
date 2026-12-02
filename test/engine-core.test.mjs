@@ -122,6 +122,12 @@ for (const status of [429, 500, 502, 503]) test(`client retries ${status} exactl
     getApiKey: () => SECRET, cache: new Map(), retryWait: async () => { waits++; } });
   await client.get('/test'); assert.equal(calls, 2); assert.equal(waits, 1);
 });
+for (const name of ['TimeoutError', 'TypeError']) test(`client retries a ${name} once`, async () => {
+  let calls = 0, waits = 0;
+  const client = createClient({ fetchImpl: async () => { if (++calls === 1) throw new DOMException('slow', name); return ok({ source }); },
+    getApiKey: () => SECRET, cache: new Map(), retryWait: async () => { waits++; } });
+  await client.get('/test'); assert.equal(calls, 2); assert.equal(waits, 1);
+});
 for (const status of [400, 401, 403, 404]) test(`client does not retry ${status} and hides upstream`, async () => {
   const client = createClient({ fetchImpl: async () => new Response(SECRET, { status }), getApiKey: () => SECRET, cache: new Map() });
   await assert.rejects(client.get('/test'), error503); assert.equal(client.stats.calls, 1);
@@ -678,12 +684,14 @@ test('offline adapter cannot reach any other origin', async () => withOffline(as
   await assert.rejects(f.fetchImpl('https://example.test/coins/synthetic'), /Unrecorded origin/);
 }));
 
-test('client uses exactly 10000 milliseconds for each attempt timeout', async () => {
+test('client waits 6 s on the first attempt and 8 s on the retry', async () => {
   const saved = AbortSignal.timeout, durations = [];
   AbortSignal.timeout = ms => { durations.push(ms); return new AbortController().signal; };
   try {
-    const c = createClient({ fetchImpl: async () => ok({ source }), getApiKey: () => SECRET, cache: new Map() });
-    await c.get('/test'); assert.deepEqual(durations, [10000]);
+    let calls = 0;
+    const c = createClient({ fetchImpl: async () => { if (++calls === 1) throw new DOMException('slow', 'TimeoutError'); return ok({ source }); },
+      getApiKey: () => SECRET, cache: new Map(), retryWait: async () => {} });
+    await c.get('/test'); assert.deepEqual(durations, [6000, 8000]);
   } finally { AbortSignal.timeout = saved; }
 });
 test('a successful upstream body that echoes the key is rejected before caching', async () => {

@@ -699,7 +699,6 @@ td.bad {
   display: block;
   height: 18px;
   width: auto;
-  filter: grayscale(1);
 }
 
 /* Form on /check */
