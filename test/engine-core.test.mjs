@@ -563,6 +563,17 @@ test('protect allows a live quote 1% more SOL but never the SOL kept for fees', 
   assert.ok(all.protect.solLimit >= all.protect.solEstimate);
 });
 
+test('a token whose history does not load counts as zero instead of failing the check', async () => {
+  const balances = structuredClone(balanceFixture.body);
+  const rows = balances.data.attributes.balances;
+  rows.push({ ...rows[1], address: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN', symbol: 'JUP', name: 'Jupiter', coingecko_coin_id: 'jupiter-exchange-solana' });
+  const f = fake({ balances, handler: path => path.includes('/coins/jupiter-exchange-solana/') ? new Response('slow', { status: 500 }) : undefined });
+  const a = await runCheck(input(), f.deps);
+  const jup = a.holdings.find(h => h.symbol === 'JUP');
+  assert.equal(jup.counted, false); assert.match(jup.reason, /did not load/);
+  assert.ok(a.holdings.find(h => h.symbol === 'SOL').counted);
+});
+
 // Whole-check integration, cache accounting, schema and credential safety.
 test('second identical wallet check makes zero calls, fresh refetches only balances', async () => {
   const f = fake(); const a = await runCheck(input(), f.deps); const first = { ...f.client.stats };
@@ -684,14 +695,14 @@ test('offline adapter cannot reach any other origin', async () => withOffline(as
   await assert.rejects(f.fetchImpl('https://example.test/coins/synthetic'), /Unrecorded origin/);
 }));
 
-test('client waits 6 s on the first attempt and 8 s on the retry', async () => {
+test('client waits 10 s on the first attempt and 8 s on the retry', async () => {
   const saved = AbortSignal.timeout, durations = [];
   AbortSignal.timeout = ms => { durations.push(ms); return new AbortController().signal; };
   try {
     let calls = 0;
     const c = createClient({ fetchImpl: async () => { if (++calls === 1) throw new DOMException('slow', 'TimeoutError'); return ok({ source }); },
       getApiKey: () => SECRET, cache: new Map(), retryWait: async () => {} });
-    await c.get('/test'); assert.deepEqual(durations, [6000, 8000]);
+    await c.get('/test'); assert.deepEqual(durations, [10000, 8000]);
   } finally { AbortSignal.timeout = saved; }
 });
 test('a successful upstream body that echoes the key is rejected before caching', async () => {
