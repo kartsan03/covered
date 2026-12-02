@@ -1,0 +1,23 @@
+{
+  "source": "synthetic: invented test values, not market data",
+  "fetched_at": "2026-06-01T12:00:00.000Z",
+  "url": "CG/onchain/simple/networks/solana/token_price/So11111111111111111111111111111111111111112,EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v,HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr?include_total_reserve_in_usd=true",
+  "status": 200,
+  "body": {
+    "data": {
+      "type": "simple_token_price",
+      "attributes": {
+        "token_prices": {
+          "So11111111111111111111111111111111111111112": "100",
+          "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "1",
+          "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr": "1.1"
+        },
+        "total_reserve_in_usd": {
+          "So11111111111111111111111111111111111111112": "1000000000",
+          "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "1000000000",
+          "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr": "1000000000"
+        }
+      }
+    }
+  }
+}

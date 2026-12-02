@@ -1,0 +1,31 @@
+{
+  "source": "synthetic: invented test values, not market data",
+  "fetched_at": "2026-06-01T12:00:00.000Z",
+  "url": "CG/onchain/networks/solana/tokens/synthetic/ohlcv/day?limit=1000&currency=usd",
+  "status": 200,
+  "body": {
+    "data": {
+      "type": "ohlcv_request_response",
+      "attributes": {
+        "ohlcv_list": [
+          [
+            1780272000,
+            1,
+            9,
+            0.5,
+            2,
+            100
+          ],
+          [
+            1780099200,
+            1,
+            9,
+            0.5,
+            4,
+            100
+          ]
+        ]
+      }
+    }
+  }
+}
