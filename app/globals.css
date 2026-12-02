@@ -208,6 +208,10 @@ select {
   padding: 6px 14px;
 }
 
+.money-nowrap {
+  white-space: nowrap;
+}
+
 .spare-line {
   color: var(--ink);
   font-weight: 400;
@@ -521,17 +525,68 @@ td.num {
   text-align: right;
 }
 
-tr.bad td {
+td.bad {
   color: var(--accent-ink);
-  border-bottom-color: var(--accent-ink);
+  border-bottom-color: var(--bg);
 }
 
 .token-sub {
   margin-left: 6px;
 }
 
-tr.bad .meta {
-  color: var(--accent-ink);
+.holdings-mobile {
+  display: none;
+}
+
+@media (max-width: 479px) {
+  .holdings-desktop {
+    display: none;
+  }
+
+  .holdings-mobile {
+    display: block;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .holding-row {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .holding-line-1 {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    font-size: var(--fs-base);
+    font-weight: 400;
+  }
+
+  .holding-token {
+    font-weight: 500;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .holding-line-2 {
+    line-height: 1.4;
+  }
+
+  .holding-note {
+    display: inline-block;
+    padding: 2px 6px;
+    font-size: var(--fs-meta);
+    font-weight: 400;
+  }
+
+  th,
+  td {
+    padding: 8px 6px;
+  }
 }
 
 .not-checked {
@@ -581,6 +636,7 @@ tr.bad .meta {
   display: block;
   height: 18px;
   width: auto;
+  filter: grayscale(1);
 }
 
 /* Form on /check */
