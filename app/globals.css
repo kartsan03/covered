@@ -618,6 +618,10 @@ td.bad {
     gap: 4px;
   }
 
+  .holding-row:last-child {
+    border-bottom: none;
+  }
+
   .holding-line-1 {
     display: flex;
     justify-content: space-between;
@@ -643,9 +647,12 @@ td.bad {
 
   .holding-note {
     display: inline-block;
-    padding: 2px 6px;
     font-size: var(--fs-meta);
     font-weight: 400;
+  }
+
+  .holding-note.bad {
+    padding: 2px 6px;
   }
 
   th,

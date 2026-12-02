@@ -9,6 +9,7 @@ import {
   formatAsOf,
   formatHoldingAmount,
   formatHoldingDuplicateMint,
+  isNotableUncounted,
   formatHoldingQuantity,
   formatLocalAsOf,
   formatDate,
@@ -654,4 +655,10 @@ test('readLastCheckedWallet returns the most recent valid wallet from last-check
   // Storage throwing in private mode degrades cleanly
   const broken = { get length() { throw new Error('Denied'); } };
   assert.equal(readLastCheckedWallet(broken), '');
+});
+
+test('only a zero-counted token worth 5% of the bill or more is flagged', () => {
+  assert.equal(isNotableUncounted({ counted: false, couldSellLocal: 0.6 }, 3_000_000), false);
+  assert.equal(isNotableUncounted({ counted: false, couldSellLocal: 150_000 }, 3_000_000), true);
+  assert.equal(isNotableUncounted({ counted: true, couldSellLocal: 2_000_000 }, 3_000_000), false);
 });

@@ -10,6 +10,7 @@ import {
   formatDateRange,
   formatHoldingAmount,
   formatHoldingDuplicateMint,
+  isNotableUncounted,
   formatHoldingQuantity,
   formatMoney,
   formatProtectExplanation,
@@ -351,7 +352,7 @@ export default function AnswerDisplay({
                     <td className="num">
                       {uncounted ? '\u2014' : formatRatioChangePct(row.worstRatio)}
                     </td>
-                    <td className={uncounted ? 'cell-wrap bad' : 'cell-wrap'}>
+                    <td className={isNotableUncounted(row, answer.inputs.bill) ? 'cell-wrap bad' : 'cell-wrap'}>
                       {uncounted
                         ? (row.reason || 'Not counted')
                         : (row.impactPct >= 1 ? `${row.impactPct.toFixed(1)}% pool impact` : '')}
@@ -379,7 +380,7 @@ export default function AnswerDisplay({
                   {uncounted ? (
                     <>
                       <span>could sell now {formatMoney(row.couldSellLocal, currency)}</span>
-                      <span className="bad holding-note">{row.reason || 'Not counted'}</span>
+                      <span className={isNotableUncounted(row, answer.inputs.bill) ? 'bad holding-note' : 'holding-note'}>{row.reason || 'Not counted'}</span>
                     </>
                   ) : (
                     <span>
