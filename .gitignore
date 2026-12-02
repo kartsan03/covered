@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.env
+.env.*
+!.env.example
+.vercel/
+# Raw API responses stay local (CoinGecko terms: publish derived results only)
+data/raw/
+data/cache/
+*.log
