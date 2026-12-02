@@ -5,7 +5,7 @@ Every number in the README, where it comes from, and the command that shows it.
 | Claim (README) | Source | Check |
 |---|---|---|
 | First sample: ARS 29,426 short, worst 21 days leave ARS 420,574 of ARS 647,903, 16 Jan to 6 Feb 2026 | `data/samples.json`, first entry (`shortBy`, `funnel`) | `node -e "const [a]=require('./data/samples.json');console.log(a.shortBy,a.funnel)"` |
-| SOL fell 44.9%, JUP 31.9%, USDC 5.7% in pesos in that stretch | `holdings[].worstRatio` of the same entry | same file; each is that token's own worst 21-day change |
+| On its own worst 21 days, in pesos: SOL −44.9%, JUP −31.9%, USDC −5.7% (not the shared stretch) | `holdings[].worstRatio` of the same entry | same file; each is that token's own worst 21-day change |
 | ARS 1,740 per dollar on Bitso and Binance, 7.62% above the reference | `rate` of the same entry | `node -e "const [a]=require('./data/samples.json');console.log(a.rate)"` |
 | Swap about 0.69 SOL for 49.52 USDC leaves ARS 459,003 | `protect` of the same entry | same file, `protect.after` |
 | The README quotes these numbers exactly | `test/readme-claims.test.mjs` | `npm test` |
