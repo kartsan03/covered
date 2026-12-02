@@ -68,6 +68,7 @@ if (Array.isArray(list) && list.length) {
   const oldest = Math.min(...list.map(row => row[0]));
   await save('ohlcv_JUP_day_p2', `${CG}/onchain/networks/solana/tokens/${MINTS.JUP}/ohlcv/day?limit=1000&currency=usd&before_timestamp=${oldest - 1}`);
 }
+await save('onchain_token_price_samples', `${CG}/onchain/simple/networks/solana/token_price/${Object.values(MINTS).join(',')}?include_total_reserve_in_usd=true`);
 await save('top_holders_JUP', `${CG}/onchain/networks/solana/tokens/${MINTS.JUP}/top_holders`);
 for (const [i, wallet] of process.argv.slice(2).entries()) {
   await save(`balances_${i}`, `${CG}/onchain/wallets/${wallet}/balances?networks=solana&per_page=100`);
