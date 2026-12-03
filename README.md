@@ -6,20 +6,22 @@ EURC with one swap you sign in your own wallet, then checks again.
 
 **Live app:** _link added at publish_ · **Video (3 min):** _link added at publish_
 
-<img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 29,426 short"> <img src="docs/check-form-phone.png" width="260" alt="The check form on a phone"> <img src="docs/share-card.png" width="420" alt="The share card for a check">
+<img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 56,613 short"> <img src="docs/check-form-phone.png" width="260" alt="The check form on a phone"> <img src="docs/share-card.png" width="420" alt="The share card for a check">
 
-## What it found on 2 Dec 2026
+## What it found on 3 Dec 2026
 
 The landing page opens on a ready answer, no wallet needed. Its first sample holds 3.5 SOL, 250 JUP and 60 USDC and
 has a bill of ARS 450,000 due in 21 days:
 
-- **ARS 29,426 short.** The worst 21 days of the past year (16 Jan to 6 Feb 2026) would leave ARS 420,574 of the
-  ARS 647,903 the wallet shows today. On its own worst 21 days, in pesos, SOL fell 44.9%, JUP 31.9%, and even
+- **ARS 56,613 short.** The worst 21 days of the past year (16 Jan to 6 Feb 2026) would leave ARS 393,387 of the
+  ARS 600,528 the wallet shows today. On its own worst 21 days, in pesos, SOL fell 44.9%, JUP 31.9%, and even
   USDC lost 5.7% when the peso got stronger for a few weeks. Covered replays all of them on the same dates, because
   they can fall together.
-- **The local rate matters.** Bitso and Binance paid ARS 1,740 per dollar, 7.62% more than CoinGecko's reference
-  rate. Covered uses the local exchanges' rate where fresh ones exist and says which one it used.
-- **The fix:** swap about 0.69 SOL for 49.52 USDC. After that, the same worst 21 days would leave ARS 459,003,
+- **How often:** 15 of the past year's 344 stretches of 21 days would have left this wallet short. The stretches
+  start one day apart, so neighbouring ones share most of their days.
+- **The local rate matters.** Bitso and Binance paid a median ARS 1,761 per dollar, 9.00% more than CoinGecko's
+  reference rate. Covered uses the local exchanges' rate where fresh ones exist and says which one it used.
+- **The fix:** swap about 1.29 SOL for 83.79 USDC. After that, the same worst 21 days would leave ARS 459,007,
   above the bill.
 
 The other two samples (TRY and PHP) and every number above come from `data/samples.json`; `CLAIMS.md` says how to
@@ -53,13 +55,15 @@ flowchart LR
   P --> C[Check again: now covered]
 ```
 
-1. **Wallet shows:** every holding at today's price, in your currency.
+1. **Wallet shows:** every holding at today's price, in your currency (any of the 44 fiat currencies CoinGecko
+   quotes).
 2. **Could sell for now:** each holding capped by what its pools can absorb. Selling value V into a pool with total
    reserve R returns V × (R/2) / (R/2 + V). The same rule applies to every token.
 3. **Worst stretch:** the whole wallet is replayed over every window of the past 365 days that is as long as the time
    to the due date (7 to 30 days), with each token's daily price times the dollar's daily price in your currency. The
    worst window's change is applied to what you could sell for now. Tokens with under 30 days of prices count as
-   zero. A day with no trades is never filled in; that token enters that window at its own worst change.
+   zero. A day with no trades is never filled in; that token enters that window at its own worst change. The answer
+   also counts how many of those windows would have left you short.
 4. **Protect:** the smallest USDC (or EURC) amount whose swap makes the re-run replay reach the bill plus 2%, keeping
    0.02 SOL for fees. Jupiter quotes the exact output, builds the transaction, and your wallet signs and sends it.
 5. **Come back weekly:** the check-in link keeps your inputs in the URL, a `.ics` file adds a weekly reminder, and
@@ -77,6 +81,12 @@ flowchart LR
 | `/coins/tether/tickers`, `/coins/usd-coin/tickers` | Local exchange rates (Bitso, Binance, BtcTurk, Coins.ph, Indodax, ...) |
 | `/simple/price` | The reference rate the local rate is compared with |
 | `/coins/pax-gold/market_chart` (3 years) | The gold row of the savings table |
+
+Two of these are only on CoinGecko's Analyst plan and above: wallet token balances (every holding with its
+CoinGecko id, price and pool reserve in one call) and token OHLCV by address (a year of daily prices for tokens
+CoinGecko does not list, from their GeckoTerminal pools). Without them, unlisted long-tail tokens would have no
+history to replay. The history in your currency is CoinGecko's too: USDC's daily price in each of the 44 fiat
+currencies it quotes, so the replay moves your tokens and your currency on the same dates.
 
 Price histories are fetched once per coin per day, prices and exchange rates every 5 minutes, balances every 60
 seconds, so a repeat check the same day costs only a few calls. One server instance never sends more than 120 calls a

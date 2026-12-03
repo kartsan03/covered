@@ -4,10 +4,12 @@ Every number in the README, where it comes from, and the command that shows it.
 
 | Claim (README) | Source | Check |
 |---|---|---|
-| First sample: ARS 29,426 short, worst 21 days leave ARS 420,574 of ARS 647,903, 16 Jan to 6 Feb 2026 | `data/samples.json`, first entry (`shortBy`, `funnel`) | `node -e "const [a]=require('./data/samples.json');console.log(a.shortBy,a.funnel)"` |
+| First sample: ARS 56,613 short, worst 21 days leave ARS 393,387 of ARS 600,528, 16 Jan to 6 Feb 2026 | `data/samples.json`, first entry (`shortBy`, `funnel`) | `node -e "const [a]=require('./data/samples.json');console.log(a.shortBy,a.funnel)"` |
 | On its own worst 21 days, in pesos: SOL −44.9%, JUP −31.9%, USDC −5.7% (not the shared stretch) | `holdings[].worstRatio` of the same entry | same file; each is that token's own worst 21-day change |
-| ARS 1,740 per dollar on Bitso and Binance, 7.62% above the reference | `rate` of the same entry | `node -e "const [a]=require('./data/samples.json');console.log(a.rate)"` |
-| Swap about 0.69 SOL for 49.52 USDC leaves ARS 459,003 | `protect` of the same entry | same file, `protect.after` |
+| Median ARS 1,761 per dollar on Bitso and Binance, 9.00% above the reference | `rate` of the same entry | `node -e "const [a]=require('./data/samples.json');console.log(a.rate)"` |
+| Swap about 1.29 SOL for 83.79 USDC leaves ARS 459,007 | `protect` of the same entry | same file, `protect.after` |
+| Short in 15 of the past year's 344 stretches of 21 days | `funnel.shortStretches`, `funnel.windowsChecked` of the same entry | `node -e "const [a]=require('./data/samples.json');console.log(a.funnel.shortStretches,a.funnel.windowsChecked)"` |
+| 44 bill currencies; a full year of daily USDC prices in each | `lib/currencies.mjs`; CoinGecko `/simple/supported_vs_currencies` and `/coins/usd-coin/market_chart` (probe 3 Dec 2026: 365 of 365 days for all 44) | `node --input-type=module -e "import {CURRENCIES} from './lib/currencies.mjs';console.log(CURRENCIES.length)"` |
 | The README quotes these numbers exactly | `test/readme-claims.test.mjs` | `npm test` |
 | The replay matches a hand computation | `test/engine-core.test.mjs`, "joint replay: hand-computed 3 assets with a gap day" | `npm test` |
 | No key in client code | `test/ui-ical-card-security.test.mjs` (client file scan) and the key sentinel tests in `test/engine-core.test.mjs` | `npm test` |

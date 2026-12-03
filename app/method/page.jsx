@@ -62,7 +62,7 @@ export default function MethodPage() {
           <div className="method-row">
             <p className="method-term">How often</p>
             <p className="method-def">
-              We compare every stretch of the length used in your check in the past 365 days with your bill. All your holdings follow the same dates. The count shows how many stretches would leave you short. History, not a forecast.
+              We compare every stretch of the length used in your check in the past 365 days with your bill. All your holdings follow the same dates. The stretches start one day apart, so neighbouring ones share most of their days. The count shows how many stretches would leave you short. History, not a forecast.
             </p>
           </div>
           <div className="method-row">

@@ -1,26 +1,141 @@
 {
   "_meta": {
     "source": "Derived from CoinGecko daily prices",
-    "asOf": "2026-12-02T16:21:12.038Z",
+    "asOf": "2026-12-03T11:37:25.342Z",
     "goldUsdProxy": false
+  },
+  "AED": {
+    "currency": "AED",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": -0.023882276759601417,
+        "change3y": -0.10939256427024979,
+        "worst30d": -0.29102678028509743
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -13.791356431864488,
+        "change3y": 79.24633326677264,
+        "worst30d": -16.02720779798562
+      },
+      {
+        "asset": "Cash in AED",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
   },
   "ARS": {
     "currency": "ARS",
     "rows": [
       {
         "asset": "USDC",
-        "change1y": 10.98010758932455,
-        "change3y": 345.1998202314393,
+        "change1y": 11.180647412842482,
+        "change3y": 344.58101519654275,
         "worst30d": -4.3389915238057135
       },
       {
         "asset": "Gold (PAXG)",
-        "change1y": -6.125115660562286,
-        "change3y": 665.8287853291508,
+        "change1y": -4.129775962882542,
+        "change3y": 697.7678668664855,
         "worst30d": -15.952437750583993
       },
       {
         "asset": "Cash in ARS",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "AUD": {
+    "currency": "AUD",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": -0.5142275529245621,
+        "change3y": -1.3495687994161898,
+        "worst30d": -5.760849040471139
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -14.214177422525909,
+        "change3y": 77.02092841179137,
+        "worst30d": -12.797346241773354
+      },
+      {
+        "asset": "Cash in AUD",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "BDT": {
+    "currency": "BDT",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 2.1093224949336298,
+        "change3y": 13.438730751233742,
+        "worst30d": -1.0212743657736612
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -11.951910232024709,
+        "change3y": 103.55744208160931,
+        "worst30d": -15.892112138874936
+      },
+      {
+        "asset": "Cash in BDT",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "BHD": {
+    "currency": "BHD",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 0.02859788745628311,
+        "change3y": -0.03502084281867823,
+        "worst30d": -0.7729156878353627
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -13.746103186646364,
+        "change3y": 79.37978783984158,
+        "worst30d": -15.801950859173475
+      },
+      {
+        "asset": "Cash in BHD",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "BMD": {
+    "currency": "BMD",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": -0.03477025277021095,
+        "change3y": -0.12299089357871162,
+        "worst30d": -0.29102678028510853
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -13.800745050511154,
+        "change3y": 79.22193206700352,
+        "worst30d": -16.027207797985632
+      },
+      {
+        "asset": "Cash in BMD",
         "change1y": 0,
         "change3y": 0,
         "worst30d": 0
@@ -32,18 +147,156 @@
     "rows": [
       {
         "asset": "USDC",
-        "change1y": 4.95029334351722,
-        "change3y": 12.898756698849635,
+        "change1y": 5.287799013709593,
+        "change3y": 13.272721101101004,
         "worst30d": -6.950286500950709
       },
       {
         "asset": "Gold (PAXG)",
-        "change1y": -11.225562283015423,
-        "change3y": 94.20744074627912,
+        "change1y": -9.211134179334001,
+        "change3y": 103.25954999908956,
         "worst30d": -14.207067796205875
       },
       {
         "asset": "Cash in BRL",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "CAD": {
+    "currency": "CAD",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 1.965521556856431,
+        "change3y": 4.588588784294267,
+        "worst30d": -2.6101298464910716
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -12.07590868383277,
+        "change3y": 87.67651456312413,
+        "worst30d": -14.439711567731727
+      },
+      {
+        "asset": "Cash in CAD",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "CHF": {
+    "currency": "CHF",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 6.035783707512232,
+        "change3y": -3.173191544887899,
+        "worst30d": -4.407021165377412
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -8.566152684443828,
+        "change3y": 73.7485717930972,
+        "worst30d": -12.684507507733844
+      },
+      {
+        "asset": "Cash in CHF",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "CLP": {
+    "currency": "CLP",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 11.340743035550815,
+        "change3y": 16.345349665844044,
+        "worst30d": -6.084718831614955
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -3.991726728833611,
+        "change3y": 108.77315551075188,
+        "worst30d": -13.055467830479516
+      },
+      {
+        "asset": "Cash in CLP",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "CNY": {
+    "currency": "CNY",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": -5.730855217415298,
+        "change3y": -6.905280726414897,
+        "worst30d": -1.5675986925834717
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -18.712435658564775,
+        "change3y": 67.05161280579983,
+        "worst30d": -15.36235074853105
+      },
+      {
+        "asset": "Cash in CNY",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "CZK": {
+    "currency": "CZK",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 8.498858951415599,
+        "change3y": -0.7019953342870533,
+        "worst30d": -3.496649655001083
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -6.442261693087548,
+        "change3y": 78.18295126984576,
+        "worst30d": -13.453545116026921
+      },
+      {
+        "asset": "Cash in CZK",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "DKK": {
+    "currency": "DKK",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 7.615461324924322,
+        "change3y": -0.3593625184147742,
+        "worst30d": -2.998881434007472
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -7.204008726733557,
+        "change3y": 78.79778060644269,
+        "worst30d": -13.637297396007142
+      },
+      {
+        "asset": "Cash in DKK",
         "change1y": 0,
         "change3y": 0,
         "worst30d": 0
@@ -55,18 +308,110 @@
     "rows": [
       {
         "asset": "USDC",
-        "change1y": 7.092463423437367,
-        "change3y": -0.3692944424497746,
+        "change1y": 7.548962169553897,
+        "change3y": -0.5939298872825516,
         "worst30d": -3.0076800874529575
       },
       {
         "asset": "Gold (PAXG)",
-        "change1y": -9.413562161047151,
-        "change3y": 71.3838567566357,
+        "change1y": -7.261350441069602,
+        "change3y": 78.37686675024618,
         "worst30d": -13.616010851556071
       },
       {
         "asset": "Cash in EUR",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "GBP": {
+    "currency": "GBP",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 2.5103484942747833,
+        "change3y": -3.368411948882555,
+        "worst30d": -2.8289569699151196
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -11.606108572327756,
+        "change3y": 73.3982631655577,
+        "worst30d": -14.441962854083833
+      },
+      {
+        "asset": "Cash in GBP",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "GEL": {
+    "currency": "GEL",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": -4.107427760990701,
+        "change3y": -3.3724084292650502,
+        "worst30d": -1.7471026174048387
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -17.3125665484533,
+        "change3y": 78.86535928137342,
+        "worst30d": -15.712702958277713
+      },
+      {
+        "asset": "Cash in GEL",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "HKD": {
+    "currency": "HKD",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 0.6328290794317848,
+        "change3y": 0.08675317590460807,
+        "worst30d": -0.2530799474383394
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -13.22507923964773,
+        "change3y": 79.59830234189175,
+        "worst30d": -15.898259062148067
+      },
+      {
+        "asset": "Cash in HKD",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "HUF": {
+    "currency": "HUF",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 4.098854844971522,
+        "change3y": -3.4544484687526245,
+        "worst30d": -10.483248302219062
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -10.23635166526291,
+        "change3y": 73.24387697140355,
+        "worst30d": -15.365407252859143
+      },
+      {
+        "asset": "Cash in HUF",
         "change1y": 0,
         "change3y": 0,
         "worst30d": 0
@@ -78,18 +423,41 @@
     "rows": [
       {
         "asset": "USDC",
-        "change1y": 11.031967662677866,
-        "change3y": 18.95718281479151,
+        "change1y": 10.813019504439914,
+        "change3y": 18.861787024718566,
         "worst30d": -1.8956702871842812
       },
       {
         "asset": "Gold (PAXG)",
-        "change1y": -6.081248714551634,
-        "change3y": 104.62909166016803,
+        "change1y": -4.446778703566201,
+        "change3y": 113.28871689387792,
         "worst30d": -15.187492191039375
       },
       {
         "asset": "Cash in IDR",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "ILS": {
+    "currency": "ILS",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 0.9249478795813726,
+        "change3y": -12.366576472949353,
+        "worst30d": -7.739964602032745
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -12.973187426931398,
+        "change3y": 57.25172007733119,
+        "worst30d": -15.94218268246711
+      },
+      {
+        "asset": "Cash in ILS",
         "change1y": 0,
         "change3y": 0,
         "worst30d": 0
@@ -101,18 +469,133 @@
     "rows": [
       {
         "asset": "USDC",
-        "change1y": 2.884664287733285,
-        "change3y": 10.70266448601156,
+        "change1y": 3.0866643685044215,
+        "change3y": 11.470026884897312,
         "worst30d": -3.0814553656213772
       },
       {
         "asset": "Gold (PAXG)",
-        "change1y": -12.972818551836628,
-        "change3y": 90.42974238388022,
+        "change1y": -11.109155790847902,
+        "change3y": 100.02474808376797,
         "worst30d": -15.858390953719503
       },
       {
         "asset": "Cash in INR",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "JPY": {
+    "currency": "JPY",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 3.507643101071456,
+        "change3y": 8.98523898173269,
+        "worst30d": -3.991355889072856
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -10.746149041515007,
+        "change3y": 95.5659793163996,
+        "worst30d": -14.131981715519348
+      },
+      {
+        "asset": "Cash in JPY",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "KRW": {
+    "currency": "KRW",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": -9.603175748415914,
+        "change3y": 0.792062123336712,
+        "worst30d": -8.264261153981023
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -22.05150810947476,
+        "change3y": 80.86392726792691,
+        "worst30d": -13.109860981393762
+      },
+      {
+        "asset": "Cash in KRW",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "KWD": {
+    "currency": "KWD",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 1.3578226925464287,
+        "change3y": 0.5699953705176508,
+        "worst30d": -0.9699902944200867
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -12.599922778229654,
+        "change3y": 80.46544484595456,
+        "worst30d": -15.657242591411825
+      },
+      {
+        "asset": "Cash in KWD",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "LKR": {
+    "currency": "LKR",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 7.855329174402725,
+        "change3y": 1.4128327806852692,
+        "worst30d": -3.4948196208584026
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -6.997172510144489,
+        "change3y": 81.9778544627427,
+        "worst30d": -14.674765152271373
+      },
+      {
+        "asset": "Cash in LKR",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "MMK": {
+    "currency": "MMK",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": -0.02286792984935726,
+        "change3y": -0.11911137993305676,
+        "worst30d": -0.29102678028510853
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -13.790481768262497,
+        "change3y": 79.22889356832677,
+        "worst30d": -16.030806803318352
+      },
+      {
+        "asset": "Cash in MMK",
         "change1y": 0,
         "change3y": 0,
         "worst30d": 0
@@ -124,18 +607,41 @@
     "rows": [
       {
         "asset": "USDC",
-        "change1y": 7.615045602768666,
-        "change3y": 12.400578303569688,
+        "change1y": 6.925417222071717,
+        "change3y": 12.45607111519984,
         "worst30d": -4.660001718132245
       },
       {
         "asset": "Gold (PAXG)",
-        "change1y": -8.971524910334539,
-        "change3y": 93.3504786856562,
+        "change1y": -7.799028492091842,
+        "change3y": 101.79413178517657,
         "worst30d": -13.624490695076396
       },
       {
         "asset": "Cash in MXN",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "MYR": {
+    "currency": "MYR",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 0.7635001844127354,
+        "change3y": -10.807657533969806,
+        "worst30d": -4.066676726452389
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -13.112402542747548,
+        "change3y": 60.04908522351873,
+        "worst30d": -13.680451464672828
+      },
+      {
+        "asset": "Cash in MYR",
         "change1y": 0,
         "change3y": 0,
         "worst30d": 0
@@ -147,18 +653,64 @@
     "rows": [
       {
         "asset": "USDC",
-        "change1y": -6.197875439344369,
-        "change3y": 69.96014920644984,
+        "change1y": -6.3818237503933,
+        "change3y": 69.74709254519979,
         "worst30d": -5.506712756674115
       },
       {
         "asset": "Gold (PAXG)",
-        "change1y": -20.655477948265045,
-        "change3y": 192.3639424505433,
+        "change1y": -19.27376085813819,
+        "change3y": 204.59864748544265,
         "worst30d": -15.171573778257585
       },
       {
         "asset": "Cash in NGN",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "NOK": {
+    "currency": "NOK",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": -2.484624399032098,
+        "change3y": -10.27166198864956,
+        "worst30d": -5.9489832834345275
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -15.913235590238461,
+        "change3y": 61.01088972758877,
+        "worst30d": -14.00780573253777
+      },
+      {
+        "asset": "Cash in NOK",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "NZD": {
+    "currency": "NZD",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 6.281233656967711,
+        "change3y": 12.84303362369772,
+        "worst30d": -5.325840827836137
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -8.354503065631846,
+        "change3y": 102.4885074881634,
+        "worst30d": -12.242291826086483
+      },
+      {
+        "asset": "Cash in NZD",
         "change1y": 0,
         "change3y": 0,
         "worst30d": 0
@@ -170,18 +722,156 @@
     "rows": [
       {
         "asset": "USDC",
-        "change1y": 9.299326407117903,
-        "change3y": 15.309833747147628,
+        "change1y": 8.538401121328597,
+        "change3y": 15.651207670544288,
         "worst30d": -2.743635003925071
       },
       {
         "asset": "Gold (PAXG)",
-        "change1y": -7.546840170538605,
-        "change3y": 98.35495411740563,
+        "change1y": -6.408164781649384,
+        "change3y": 107.52756885733189,
         "worst30d": -14.436778729800137
       },
       {
         "asset": "Cash in PHP",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "PKR": {
+    "currency": "PKR",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": -1.9469101627158536,
+        "change3y": -2.989168604070125,
+        "worst30d": -1.012039597230041
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -15.44956870662908,
+        "change3y": 74.07878739820082,
+        "worst30d": -16.296982526186298
+      },
+      {
+        "asset": "Cash in PKR",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "PLN": {
+    "currency": "PLN",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 12.707923655537634,
+        "change3y": 1.8818587922823315,
+        "worst30d": -3.8063467611594737
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -2.8128173108065924,
+        "change3y": 82.81948707409315,
+        "worst30d": -12.690111738134568
+      },
+      {
+        "asset": "Cash in PLN",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "RUB": {
+    "currency": "RUB",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 7.7151423305277245,
+        "change3y": -8.14191708641948,
+        "worst30d": -11.518942706517365
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -7.118054556094878,
+        "change3y": 64.83255999587662,
+        "worst30d": -16.325689978083002
+      },
+      {
+        "asset": "Cash in RUB",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "SAR": {
+    "currency": "SAR",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 0.0649813035498159,
+        "change3y": 0.06161652661680339,
+        "worst30d": -1.6492379832478532
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -13.714730044527768,
+        "change3y": 79.55319647727528,
+        "worst30d": -15.99371104698617
+      },
+      {
+        "asset": "Cash in SAR",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "SEK": {
+    "currency": "SEK",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 10.047006836334681,
+        "change3y": -1.6593243304308003,
+        "worst30d": -4.568929553034417
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -5.107305583157229,
+        "change3y": 76.46509493986866,
+        "worst30d": -11.986678909072523
+      },
+      {
+        "asset": "Cash in SEK",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "SGD": {
+    "currency": "SGD",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": -0.027816472325381536,
+        "change3y": -3.6439090332406443,
+        "worst30d": -2.0337809071882984
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -13.794748858685823,
+        "change3y": 72.90390395136784,
+        "worst30d": -14.314067778579398
+      },
+      {
+        "asset": "Cash in SGD",
         "change1y": 0,
         "change3y": 0,
         "worst30d": 0
@@ -193,14 +883,14 @@
     "rows": [
       {
         "asset": "USDC",
-        "change1y": 5.9909329344593365,
-        "change3y": -3.8570586416772468,
+        "change1y": 6.603891517756422,
+        "change3y": -3.6422304204057676,
         "worst30d": -3.5633769304001195
       },
       {
         "asset": "Gold (PAXG)",
-        "change1y": -10.34531515259971,
-        "change3y": 65.3842356902563,
+        "change1y": -8.076277653917096,
+        "change3y": 72.90691609838899,
         "worst30d": -13.743668414368981
       },
       {
@@ -216,18 +906,110 @@
     "rows": [
       {
         "asset": "USDC",
-        "change1y": 19.704016144960647,
-        "change3y": 75.50742124028751,
+        "change1y": 19.83706044089748,
+        "change3y": 75.76468198998609,
         "worst30d": 0.855750500358532
       },
       {
         "asset": "Gold (PAXG)",
-        "change1y": 1.254187932101991,
-        "change3y": 201.9063106423269,
+        "change1y": 3.3345829491127077,
+        "change3y": 215.39676825747586,
         "worst30d": -14.994717504663734
       },
       {
         "asset": "Cash in TRY",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "TWD": {
+    "currency": "TWD",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 5.2242537247639165,
+        "change3y": 4.459542636525504,
+        "worst30d": -2.3539802333260917
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -9.265928797187794,
+        "change3y": 87.44495076144601,
+        "worst30d": -14.389096593638051
+      },
+      {
+        "asset": "Cash in TWD",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "UAH": {
+    "currency": "UAH",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 7.334733134953897,
+        "change3y": 23.275483144356567,
+        "worst30d": -2.356830197864457
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -7.446078503194419,
+        "change3y": 121.20876929828354,
+        "worst30d": -14.839703717353137
+      },
+      {
+        "asset": "Cash in UAH",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "VND": {
+    "currency": "VND",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": -0.587957094503655,
+        "change3y": 7.91862211517087,
+        "worst30d": -1.572473612188996
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -14.277753843727126,
+        "change3y": 93.65201395729699,
+        "worst30d": -15.059965038891587
+      },
+      {
+        "asset": "Cash in VND",
+        "change1y": 0,
+        "change3y": 0,
+        "worst30d": 0
+      }
+    ]
+  },
+  "ZAR": {
+    "currency": "ZAR",
+    "rows": [
+      {
+        "asset": "USDC",
+        "change1y": 1.8690369431922926,
+        "change3y": -8.579957593852194,
+        "worst30d": -5.30454678708675
+      },
+      {
+        "asset": "Gold (PAXG)",
+        "change1y": -12.159106630088356,
+        "change3y": 64.0465285881675,
+        "worst30d": -13.977124963696719
+      },
+      {
+        "asset": "Cash in ZAR",
         "change1y": 0,
         "change3y": 0,
         "worst30d": 0

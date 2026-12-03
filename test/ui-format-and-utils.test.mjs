@@ -216,11 +216,13 @@ test('protect copy builders explain the move size and post-move worst stretch fo
   // Covered after move (ARS sample shape)
   assert.equal(
     formatProtectButtonLabel(samples[0].protect, 'ARS'),
-    'Review swap: ARS 86,179 into USDC',
+    `Review swap: ${formatMoney(samples[0].protect.localAmount, 'ARS')} into USDC`,
   );
+  // Numbers come from data/samples.json, so a data rebuild does not break the copy test.
+  const after = formatMoney(samples[0].protect.after.worstStretch, 'ARS');
   assert.equal(
     formatProtectExplanation(samples[0]),
-    'Swaps up to about 0.6893 SOL for 49.52 USDC, a coin that tracks the US dollar. After the move, the worst 21 days would still leave ARS 459,003, above your ARS 450,000 bill.',
+    `Swaps up to about ${formatSol(samples[0].protect.solEstimate)} SOL for ${Number(samples[0].protect.outAmount).toFixed(2)} USDC, a coin that tracks the US dollar. After the move, the worst 21 days would still leave ${after}, above your ARS 450,000 bill.`,
   );
 
   // EUR targets EURC
@@ -454,7 +456,7 @@ test('client protect flow formats quote, enforces 30s staleness, signs bytes, an
   );
   assert.equal(
     formatQuoteSummary({ solIn: 0.6893, solMax: 0.6927, outAmount: '49.520000', priceImpactPct: 0.01 }, 'USDC', samples[0]),
-    'Swaps about 0.6893 SOL (at most 0.6927) for 49.52 USDC, a coin that tracks the US dollar. Price moves 0.01% because of your swap. Network fee: a few cents, plus about 0.002 SOL the first time this wallet holds USDC. After the move, the worst 21 days would still leave ARS 459,003, above your ARS 450,000 bill.',
+    `Swaps about 0.6893 SOL (at most 0.6927) for 49.52 USDC, a coin that tracks the US dollar. Price moves 0.01% because of your swap. Network fee: a few cents, plus about 0.002 SOL the first time this wallet holds USDC. After the move, the worst 21 days would still leave ${formatMoney(samples[0].protect.after.worstStretch, 'ARS')}, above your ARS 450,000 bill.`,
   );
   assert.equal(isQuoteStale(1000, 30_999), false);
   assert.equal(isQuoteStale(1000, 31_001), true);
