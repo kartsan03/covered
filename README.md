@@ -6,7 +6,7 @@ EURC with one swap you sign in your own wallet, then checks again.
 
 **Live app:** _link added at publish_ · **Video (3 min):** _link added at publish_
 
-<img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 56,613 short"> <img src="docs/check-form-phone.png" width="260" alt="The check form on a phone"> <img src="docs/share-card.png" width="420" alt="The share card for a check">
+<img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 44,992 short"> <img src="docs/check-form-phone.png" width="260" alt="The check form on a phone"> <img src="docs/share-card.png" width="420" alt="The share card for a check">
 
 ## What it found on 3 Dec 2026
 
@@ -14,15 +14,16 @@ The landing page opens on a ready answer, no wallet needed. Its first sample hol
 has a bill of ARS 450,000 due in 21 days. Covered looks at every 21-day stretch of the past year and asks: if the
 same thing happened to these tokens and the peso before the bill is due, what would be left?
 
-- **ARS 56,613 short.** The worst 21 days of the past year (16 Jan to 6 Feb 2026) would leave ARS 393,387 of the
-  ARS 600,528 the wallet shows today. On its own worst 21 days, in pesos, SOL fell 44.9%, JUP 31.9%, and even
+- **ARS 44,992 short.** The worst 21 days of the past year (16 Jan to 6 Feb 2026) would leave ARS 405,008 of the
+  ARS 620,460 the wallet shows today. On its own worst 21 days, in pesos, SOL fell 44.9%, JUP 31.9%, and even
   USDC lost 5.7% when the peso got stronger for a few weeks. Covered replays all of them on the same dates, because
   they can fall together.
-- **How often:** 15 of the past year's 344 stretches of 21 days would have left this wallet short. The stretches
-  start one day apart, so neighbouring ones share most of their days.
-- **The local rate matters.** Bitso and Binance paid a median ARS 1,761 per dollar, 9.00% more than CoinGecko's
+- **How often:** 11 of the past year's 344 stretches of 21 days would have left this wallet short, all starting
+  between 15 and 29 Jan 2026. The answer draws all 344 as a strip, lit where the bill would have been missed. The
+  stretches start one day apart, so neighbouring ones share most of their days.
+- **The local rate matters.** Bitso and Binance paid a median ARS 1,750 per dollar, 8.17% more than CoinGecko's
   reference rate. Covered uses the local exchanges' rate where fresh ones exist and says which one it used.
-- **The fix:** swap about 1.29 SOL for 83.79 USDC. After that, the same worst 21 days would leave ARS 459,007,
+- **The fix:** swap about 1.02 SOL for 69.10 USDC. After that, the same worst 21 days would leave ARS 459,002,
   above the bill.
 
 The other two samples (TRY and PHP) and every number above come from `data/samples.json`; `CLAIMS.md` says how to

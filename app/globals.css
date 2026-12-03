@@ -240,6 +240,40 @@ select {
   color: var(--ink-2);
 }
 
+/* The past year's stretches: grey where the bill was covered, accent where it would have been missed. */
+.stretch-strip-wrap {
+  margin-top: 12px;
+}
+
+.stretch-strip {
+  display: flex;
+  width: 100%;
+  height: 24px;
+  overflow: hidden;
+}
+
+.stretch-strip span {
+  flex: 1 1 0;
+  min-width: 0;
+  background: var(--line);
+}
+
+.stretch-strip span.bad {
+  background: var(--accent);
+}
+
+.stretch-strip-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: var(--ink-2);
+}
+
+.stretch-strip-caption {
+  margin-top: 4px;
+  color: var(--ink-2);
+}
+
 .before-line {
   margin-bottom: 12px;
   display: flex;

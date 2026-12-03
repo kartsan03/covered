@@ -21,6 +21,7 @@ import {
   formatSignedPct,
   formatStablecoinExplanation,
   formatStretchCount,
+  stretchStrip,
 } from '../../lib/ui/format.mjs';
 import CopyLinkButton from './CopyLinkButton.jsx';
 import Footer from './Footer.jsx';
@@ -159,6 +160,7 @@ export default function AnswerDisplay({
   const worstPctLabel = formatRatioChangePct(answer.funnel?.worstRatio);
   const rateLine = formatRateLine(answer.rate);
   const stretchCountLine = formatStretchCount(answer.verdict, answer.funnel?.shortStretches, answer.funnel?.windowsChecked, answer.inputs.window);
+  const strip = stretchCountLine ? stretchStrip(answer) : null;
   const extraNotes = (answer.notes || []).filter(
     n => n && n.trim() !== 'History, not a forecast. Not financial advice.',
   );
@@ -261,6 +263,16 @@ export default function AnswerDisplay({
         </p>
 
         {stretchCountLine ? <p className="scope-line meta">{stretchCountLine}</p> : null}
+
+        {strip ? (
+          <div className="stretch-strip-wrap">
+            <div className="stretch-strip" role="img" aria-label={stretchCountLine}>
+              {strip.cells.map((short, i) => <span key={i} className={short ? 'bad' : undefined} />)}
+            </div>
+            <div className="stretch-strip-axis meta"><span>{strip.startLabel}</span><span>{strip.endLabel}</span></div>
+            <p className="meta stretch-strip-caption">{strip.caption}</p>
+          </div>
+        ) : null}
 
         {!isSample && wallet ? (
           <p className="meta" style={{ marginTop: 6 }}>

@@ -685,6 +685,7 @@ test('every field of the example answer is present with the same type', async ()
   // The example's nullable reason/ratio union varies between counted and uncounted rows.
   const sampleShape = structuredClone(example); sampleShape.holdings = [example.holdings[0]];
   sampleShape.funnel.shortStretches = 0;
+  Object.assign(sampleShape.funnel, { shortMap: '', firstStart: '', lastStart: '' });
   shape(actual, sampleShape);
 });
 test('sentinel key never appears in answers, thrown errors, or console output', async () => {
@@ -983,4 +984,25 @@ test('token accounts are read with one jsonParsed call per token program; an err
   assert.deepEqual(limited, { checked: false, locked: new Map() });
   const thrown = await loadLockedMints('Wallet111', { fetchImpl: async () => { throw new TypeError('network'); }, rpcUrl: 'https://rpc.test' });
   assert.equal(thrown.checked, false);
+});
+
+test('the stretch map has one mark per stretch, matches the count, and is dated from the first to the last stretch', async () => {
+  const { stretchStrip } = await import('../lib/ui/format.mjs');
+  const f = fake();
+  const a = await runCheck(input(), f.deps);
+  const { shortMap, shortStretches, windowsChecked, firstStart, lastStart, worstWindow } = a.funnel;
+  assert.match(shortMap, /^[01]+$/); assert.equal(shortMap.length, windowsChecked);
+  assert.equal([...shortMap].filter(c => c === '1').length, shortStretches);
+  assert.equal(Date.parse(lastStart) - Date.parse(firstStart), (windowsChecked - 1) * DAY);
+  const worstIndex = (Date.parse(worstWindow.start) - Date.parse(firstStart)) / DAY;
+  assert.equal(shortMap[worstIndex], a.verdict === 'short' ? '1' : '0');
+  const covered = await runCheck(input({ bill: 1 }), f.deps);
+  assert.equal(covered.verdict, 'covered'); assert.ok(!covered.funnel.shortMap.includes('1'));
+  const strip = stretchStrip(a);
+  assert.equal(strip.cells.length, windowsChecked); assert.equal(strip.cells.filter(Boolean).length, shortStretches);
+  assert.match(strip.caption, /^Each mark is one \d+-day stretch of the past year, replayed in ARS with CoinGecko prices\.$/);
+  for (const broken of [{ shortMap: '012' }, { shortMap: shortMap + '0' }, { shortStretches: shortStretches + 1 }, { firstStart: 'x' }]) {
+    assert.equal(stretchStrip({ ...a, funnel: { ...a.funnel, ...broken } }), null, JSON.stringify(Object.keys(broken)));
+  }
+  assert.equal(stretchStrip({ ...a, funnel: { ...a.funnel, shortMap: undefined } }), null);
 });
