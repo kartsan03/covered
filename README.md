@@ -31,7 +31,7 @@ check each one.
 
 ```bash
 npm ci && npm run build && npm start      # http://localhost:3000, the three samples work without a key
-npm test                                   # 290 tests, no network
+npm test                                   # 345 tests, no network
 ```
 
 To check any wallet, add a CoinGecko API key: copy `.env.example` to `.env.local` and set `COINGECKO_API_KEY`
@@ -107,6 +107,7 @@ minute.
 
 | Listing item | Where |
 |---|---|
+| Track and listing idea | Consumer. Closest to the listing's "weekly wallet digest": connect a wallet and come back weekly, in plain words; instead of PnL, the note answers one question: will this wallet still pay my bill |
 | Usefulness: a real problem for a specific user | People paid in crypto who pay rent or tuition in pesos, lira or naira; the answer is the first thing on screen |
 | CoinGecko data at work | Every number on the answer comes from the endpoints above |
 | Runs end to end from the README | One command above; the samples need no key |
@@ -117,8 +118,10 @@ minute.
 | Attribution | Footer of every page, the share card and the Blink |
 | Built from 1 Dec | Everything here was built from 2 Dec 2026 |
 
-## Limits
+## What is real, and the limits
 
+- Real: every own check reads live CoinGecko data; the swap is a mainnet Jupiter transaction that your wallet
+  signs, and the app follows it on Solana and checks again.
 - History, not a forecast. Not financial advice. The past year's worst stretch can be beaten.
 - Cashing out USDC to pay the bill costs a fee at your exchange; Covered does not count it.
 - USDC, EURC and PAXG issuers can freeze tokens.
