@@ -97,6 +97,9 @@ minute.
 
 - **Wallet:** connects any wallet-standard wallet (Phantom, Solflare) read-only, or takes a pasted address.
   On a phone without a wallet, "Open in Phantom" and "Open in Solflare" reopen the page in the wallet's browser.
+- **Token accounts:** the check reads the wallet's token accounts from Solana (`getTokenAccountsByOwner`, both
+  token programs). A frozen account or a Token-2022 token marked non-transferable stays in "Wallet shows" but counts
+  as zero, because it cannot be sold to pay the bill.
 - **Swap:** the server asks Jupiter for an exact-output SOL to USDC/EURC quote, checks the mints, mode, amount,
   slippage (0.5%) and that there is no platform fee, and returns the unsigned transaction. The wallet signs and sends
   it (`solana:signAndSendTransaction`). The app follows the signature on Solana (`getSignatureStatuses`), re-reads the
@@ -112,7 +115,7 @@ minute.
 | Usefulness: a real problem for a specific user | People paid in crypto who pay rent or tuition in pesos, lira or naira; the answer is the first thing on screen |
 | CoinGecko data at work | Every number on the answer comes from the endpoints above |
 | Runs end to end from the README | One command above; the samples need no key |
-| Solana integration | Wallet connect, Jupiter swap signed in the user's wallet, signature follow-up, Blink |
+| Solana integration | Wallet connect, token accounts read on Solana (frozen tokens count as zero), Jupiter swap signed in the user's wallet, signature follow-up, Blink |
 | Design and demo | One question per screen, the number first; 3-minute video |
 | New to crypto, without help | Plain words, explained where they appear; one number first, details folded below it |
 | README with setup, `.env.example`, CoinGecko and Solana sections, screenshots | This file, `.env.example`, `docs/`; every number checked in `CLAIMS.md` |
@@ -129,6 +132,8 @@ minute.
 - Pool reserves change by the minute, so "could sell for now" is an estimate; the swap quote is the real price.
 - Only SOL is swapped. For other tokens the app says how much is left to cover and leaves selling to you.
 - The Blink turns a local amount into USDC or EURC at the dollar or euro rate, assuming each coin is worth one dollar or euro (off by under 0.1% today).
+- If Solana does not answer within 4 seconds, frozen tokens are not checked and the answer says so. Transfer fees
+  and paused Token-2022 mints are not modelled.
 - When CoinGecko is slow, a token whose prices do not load in time counts as zero for that check; checking again a minute later usually loads it.
 - The three samples are made-up holdings priced live, not someone's wallet.
 

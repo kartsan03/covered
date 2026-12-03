@@ -910,3 +910,77 @@ test('the recorded ARS premium survives normalization (Binance 1736.1 vs referen
   const r = selectRate('ARS', [ticker(1736.1, { converted_last: { usd: 1.074 } })], { 'usd-coin': { usd: 1, ars: 1616.9 }, tether: { usd: 0.9992 } }, NOW);
   approx(r.usdToLocal, 1736.1 / 0.9992); assert.ok(r.gapPct > 7 && r.gapPct < 8);
 });
+
+// Frozen or non-transferable token accounts, read from Solana: they stay in "Wallet shows" but cannot pay the bill.
+const { lockedFromAccounts, loadLockedMints, TOKEN_PROGRAM_IDS, FROZEN_REASON, NON_TRANSFERABLE_REASON, LOCK_CHECK_NOTE } =
+  await import('../lib/server/token-accounts.mjs');
+const tokenAccount = (mint, uiAmountString, extra = {}) => ({ pubkey: 'x', account: { data: { parsed: { info: {
+  mint, owner: SOL.nativeAddress, state: 'initialized', tokenAmount: { uiAmountString }, ...extra } } } } });
+
+test('token accounts: frozen and non-transferable accounts that hold tokens are locked, others are not', () => {
+  const locked = lockedFromAccounts([
+    tokenAccount('MintFrozen', '5', { state: 'frozen' }),
+    tokenAccount('MintFrozen', '2', { state: 'frozen' }),
+    tokenAccount('MintSoulbound', '1', { extensions: [{ extension: 'immutableOwner' }, { extension: 'nonTransferableAccount' }] }),
+    tokenAccount('MintEmptyFrozen', '0', { state: 'frozen' }),
+    tokenAccount('MintNormal', '9', { extensions: [{ extension: 'transferHookAccount' }] }),
+    { account: { data: { parsed: null } } },
+  ]);
+  assert.deepEqual([...locked.keys()].sort(), ['MintFrozen', 'MintSoulbound']);
+  assert.deepEqual(locked.get('MintFrozen'), { amount: 7, reason: FROZEN_REASON });
+  assert.deepEqual(locked.get('MintSoulbound'), { amount: 1, reason: NON_TRANSFERABLE_REASON });
+});
+
+test('a locked holding keeps its value in "Wallet shows" and counts only what can move', () => {
+  const base = { symbol: 'T', name: 'T', coinId: 't', priceUsd: 2, reserveUsd: 1e12 };
+  const [full, part, free] = prepareHoldings([
+    { ...base, mint: 'A', amount: 10, lockedAmount: 10, lockReason: FROZEN_REASON },
+    { ...base, mint: 'B', amount: 10, lockedAmount: 4, lockReason: FROZEN_REASON },
+    { ...base, mint: 'C', amount: 10 },
+  ]);
+  assert.equal(full.valueUsd, 20); assert.equal(full.couldSellUsd, 0); assert.equal(full.counted, false); assert.equal(full.reason, FROZEN_REASON);
+  assert.equal(part.valueUsd, 20); approx(part.couldSellUsd, 12, 1e-6); assert.equal(part.reason, null);
+  approx(free.couldSellUsd, 20, 1e-6);
+});
+
+test('a frozen USDC account counts as zero, and no swap into it is offered', async () => {
+  const f = fake();
+  const before = await runCheck(input(), f.deps);
+  const frozen = await runCheck(input(), { ...f.deps,
+    loadLockedMints: async () => ({ checked: true, locked: new Map([[TARGETS.USDC.mint, { amount: 100, reason: FROZEN_REASON }]]) }) });
+  const usdc = frozen.holdings.find(h => h.mint === TARGETS.USDC.mint);
+  assert.equal(usdc.reason, FROZEN_REASON); assert.equal(usdc.counted, false); assert.equal(usdc.couldSellLocal, 0);
+  approx(frozen.funnel.walletShows, before.funnel.walletShows, 1e-6);
+  assert.ok(frozen.funnel.couldSellNow < before.funnel.couldSellNow);
+  assert.equal(frozen.verdict, 'short'); assert.equal(frozen.protect, null);
+  assert.ok(frozen.notes.some(n => n.includes('USDC in this wallet is frozen')));
+});
+
+test('when Solana does not answer, nothing is left out and the answer says so', async () => {
+  const f = fake();
+  const before = await runCheck(input(), f.deps);
+  const unknown = await runCheck(input(), { ...f.deps, loadLockedMints: async () => ({ checked: false, locked: new Map() }) });
+  approx(unknown.funnel.couldSellNow, before.funnel.couldSellNow, 1e-6);
+  assert.ok(unknown.notes.includes(LOCK_CHECK_NOTE)); assert.ok(!before.notes.includes(LOCK_CHECK_NOTE));
+  assert.equal(unknown.protect.possible, before.protect.possible);
+});
+
+test('token accounts are read with one jsonParsed call per token program; an error means unchecked', async () => {
+  const calls = [];
+  const rpc = async (url, init) => {
+    calls.push({ url, body: JSON.parse(init.body), method: init.method });
+    return ok({ jsonrpc: '2.0', id: 1, result: { value: [tokenAccount('MintFrozen', '3', { state: 'frozen' })] } });
+  };
+  const result = await loadLockedMints('Wallet111', { fetchImpl: rpc, rpcUrl: 'https://rpc.test' });
+  assert.equal(result.checked, true); assert.equal(result.locked.get('MintFrozen').amount, 6);
+  assert.deepEqual(calls.map(c => c.body.params[1].programId).sort(), [...TOKEN_PROGRAM_IDS].sort());
+  for (const c of calls) {
+    assert.equal(c.method, 'POST'); assert.equal(c.url, 'https://rpc.test');
+    assert.equal(c.body.method, 'getTokenAccountsByOwner'); assert.equal(c.body.params[0], 'Wallet111');
+    assert.equal(c.body.params[2].encoding, 'jsonParsed');
+  }
+  const limited = await loadLockedMints('Wallet111', { fetchImpl: async () => new Response('busy', { status: 429 }), rpcUrl: 'https://rpc.test' });
+  assert.deepEqual(limited, { checked: false, locked: new Map() });
+  const thrown = await loadLockedMints('Wallet111', { fetchImpl: async () => { throw new TypeError('network'); }, rpcUrl: 'https://rpc.test' });
+  assert.equal(thrown.checked, false);
+});

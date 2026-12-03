@@ -50,7 +50,7 @@ export default function MethodPage() {
           <div className="method-row">
             <p className="method-term">Could sell for now</p>
             <p className="method-def">
-              What selling everything now would bring. We lower a token&apos;s value when there are few buyers and selling it all would push the price down.
+              What selling everything now would bring. We lower a token&apos;s value when there are few buyers and selling it all would push the price down. Tokens frozen in your wallet, or made so they cannot be transferred, count as zero: they cannot be sold.
             </p>
           </div>
           <div className="method-row">
