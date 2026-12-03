@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOL, TARGETS } from '../lib/currencies.mjs';
+import { CURRENCIES, SOL, TARGETS } from '../lib/currencies.mjs';
 import { ACTION_HEADERS } from '../lib/server/action-headers.mjs';
 import { CheckError } from '../lib/server/check.mjs';
 import {
@@ -394,7 +394,10 @@ test('/api/actions/protect GET, OPTIONS and actions.json have spec CORS headers,
   const [curParam, amtParam] = action.parameters;
   assert.equal(curParam.type, 'select');
   assert.equal(curParam.name, 'currency');
-  assert.equal(curParam.options.length, 10);
+  assert.equal(curParam.options.length, 44);
+  assert.deepEqual(curParam.options.map(option => option.value), CURRENCIES.map(c => c.code));
+  assert.deepEqual(curParam.options.filter(option => option.selected).map(option => option.value), ['ARS']);
+  assert.deepEqual(curParam.options.map(option => option.label), CURRENCIES.map(c => `${c.code} — ${c.name}`));
   assert.equal(amtParam.type, 'number');
   assert.equal(amtParam.name, 'amount');
 });

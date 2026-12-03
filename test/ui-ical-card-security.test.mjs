@@ -2,9 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { runInNewContext } from 'node:vm';
+import { createElement as h } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import sharp from 'sharp';
 import example from '../data/fixtures/answer-example.json' with { type: 'json' };
 import { buildReminderIcs, escapeIcalText, foldIcalLine, formatReminderMessage } from '../lib/ui/ical.mjs';
 import { buildCardPath, parseCardQuery } from '../lib/ui/card-query.mjs';
+import { formatDate, formatMoney, formatStretchCount } from '../lib/ui/format.mjs';
 import * as reminderRoute from '../app/api/reminder.ics/route.js';
 import * as cardRoute from '../app/card/route.js';
 
@@ -137,6 +142,11 @@ test('card query validation bounds inputs, ignores wallets, and /card renders va
     '/card?c=ARS&b=450000&d=2026-12-23&short=62000',
     '/card?c=ARS&b=450000&d=2026-12-23&spare=12000',
     '/card?c=ARS&b=450000&d=2026-12-23&spare=2000&before=62000',
+    '/card?c=ARS&b=450000&d=2026-12-23&short=62000&n=1&m=344',
+    '/card?c=ARS&b=450000&d=2026-12-23&spare=2000&before=62000&n=0&m=344',
+    '/card?c=VND&b=26000000&d=2026-12-23&short=26000000&n=78&m=344',
+    '/card?c=VND&b=26000000&d=2026-12-23&short=26000000&before=26000000&n=78&m=344',
+    '/card?c=KWD&b=1234.567&d=2026-12-23&short=0.001&n=1&m=344',
   ]) {
     const res = await cardRoute.GET(new Request(`${ORIGIN}${path}`));
     assert.equal(res.status, 200, path);
@@ -148,6 +158,89 @@ test('card query validation bounds inputs, ignores wallets, and /card renders va
 
   const invalidCard = await cardRoute.GET(new Request(`${ORIGIN}/card?c=INVALID&b=100&d=2026-12-23&short=10`));
   assert.equal(invalidCard.status, 400);
+});
+
+test('card counts round-trip from answers and invalid optional counts are ignored', () => {
+  const answer = structuredClone(example);
+  Object.assign(answer.funnel, { shortStretches: 7, windowsChecked: 344 });
+  const query = buildCardPath(answer).split('?')[1];
+  assert.match(query, /n=7&m=344$/);
+  const parsed = parseCardQuery(query);
+  assert.equal(parsed.card.shortStretches, 7);
+  assert.equal(parsed.card.windowsChecked, 344);
+  const base = 'c=ARS&b=450000&d=2026-12-23&short=62000';
+  for (const suffix of ['n=0&m=0', 'n=0&m=365', 'n=365&m=365']) {
+    const result = parseCardQuery(`${base}&${suffix}`);
+    assert.equal(result.ok, true);
+    assert.equal(result.card.windowsChecked, Number(new URLSearchParams(suffix).get('m')));
+  }
+  for (const suffix of ['n=1', 'm=344', 'n=-1&m=344', 'n=345&m=344', 'n=0&m=366', 'n=1.5&m=344',
+    'n=NaN&m=344', 'n=1e2&m=344', 'n=&m=344', 'n=1&n=2&m=344', 'n=1&m=344&m=344', `n=${'9'.repeat(30)}&m=344`]) {
+    const result = parseCardQuery(`${base}&${suffix}`);
+    assert.equal(result.ok, true, suffix);
+    assert.equal(result.card.shortStretches, undefined, suffix);
+    assert.equal(result.card.windowsChecked, undefined, suffix);
+  }
+});
+
+test('share cards show the exact count below the scope and retain both attribution lines', () => {
+  const source = readFileSync(new URL('../app/card/route.js', import.meta.url), 'utf8');
+  const buildTree = runInNewContext(`(${source.slice(source.indexOf('function buildCardTree'), source.indexOf('export async function GET')).trim()})`,
+    { h, formatDate, formatMoney, formatStretchCount });
+  for (const [verdict, count, text] of [
+    ['short', 1, 'Short in 1 of the past year&#x27;s 344 stretches of 21 days.'],
+    ['covered', 0, 'Covered in all 344 stretches of 21 days in the past year.'],
+  ]) {
+    const card = parseCardQuery(`c=ARS&b=450000&d=2026-12-23&${verdict === 'short' ? 'short=62000' : 'spare=2000'}&n=${count}&m=344`).card;
+    for (const beforeShort of [null, 62000]) {
+      const html = renderToStaticMarkup(buildTree({ ...card, beforeShort }));
+      assert.ok(html.includes(text));
+      assert.ok(html.indexOf('if the worst stretch') < html.indexOf(text));
+      assert.ok(html.indexOf(text) < html.indexOf('Data provided by CoinGecko'));
+      assert.ok(html.includes('History, not a forecast.'));
+      assert.ok(html.includes('On-chain data provided by GeckoTerminal'));
+    }
+    for (const counts of [{ shortStretches: undefined }, { windowsChecked: 0 }]) {
+      assert.ok(!renderToStaticMarkup(buildTree({ ...card, ...counts })).includes(text));
+    }
+  }
+});
+
+test('large bill cards keep the header and both attribution lines visible with space below context', async () => {
+  for (const query of [
+    'c=VND&b=26000000&d=2026-12-23&short=26000000&before=26000000&n=78&m=344',
+    'c=ARS&b=450000&d=2026-12-23&spare=2000&before=62000&n=0&m=344',
+  ]) {
+    const response = await cardRoute.GET(new Request(`${ORIGIN}/card?${query}`));
+    const { data, info } = await sharp(Buffer.from(await response.arrayBuffer())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    function ink(left, top, width, height) {
+      let pixels = 0;
+      for (let y = top; y < top + height; y++) for (let x = left; x < left + width; x++) {
+        const i = (y * info.width + x) * info.channels;
+        if (data[i] > 140 && data[i + 1] > 140 && data[i + 2] > 140) pixels++;
+      }
+      return pixels;
+    }
+    assert.ok(ink(56, 44, 100, 36) > 100, 'Brand is visible');
+    assert.ok(ink(56, 520, 1088, 30) > 500, 'CoinGecko attribution and history caveat are visible');
+    assert.ok(ink(56, 558, 600, 28) > 500, 'GeckoTerminal attribution is visible');
+    assert.equal(ink(56, 490, 1088, 12), 0, 'Context stays above the footer');
+  }
+});
+
+test('KWD and BHD bills retain three decimals in share cards and calendar reminders', () => {
+  for (const currency of ['KWD', 'BHD']) {
+    const answer = structuredClone(example);
+    answer.inputs.currency = currency; answer.inputs.bill = 1234.567; answer.shortBy = 0.001;
+    const path = buildCardPath(answer, { beforeShort: 0.001 });
+    assert.match(path, /b=1234.567/); assert.match(path, /short=0.001&before=0.001/);
+    const parsed = parseCardQuery(path.split('?')[1]);
+    assert.equal(parsed.ok, true); assert.equal(parsed.card.shortBy, 0.001);
+    const reminder = buildReminderIcs({ currency, bill: '1234.567', dueDate: '2026-12-23', origin: ORIGIN,
+      now: () => Date.parse('2026-12-02T15:00:00Z') });
+    assert.equal(reminder.ok, true);
+    assert.match(reminder.body.replace(/\r\n /g, ''), new RegExp(`${currency} 1[\\\\],234\\.567`));
+  }
 });
 
 function walkFiles(dir) {

@@ -60,6 +60,12 @@ export default function MethodPage() {
             </p>
           </div>
           <div className="method-row">
+            <p className="method-term">How often</p>
+            <p className="method-def">
+              We compare every stretch of the length used in your check in the past 365 days with your bill. All your holdings follow the same dates. The count shows how many stretches would leave you short. History, not a forecast.
+            </p>
+          </div>
+          <div className="method-row">
             <p className="method-term">Exchange rate</p>
             <p className="method-def">
               We use recent local exchange prices for USDT or USDC, tokens that track the US dollar, from CoinGecko. We take the middle rate after leaving out unusually high or low prices. If none are available, we use CoinGecko&apos;s overall rate.

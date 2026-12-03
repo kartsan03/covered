@@ -16,6 +16,8 @@ import { maxOutput, solForOutput, sizeProtect, KEEP_SOL, MARGIN } from '../lib/e
 import { changes, buildSavings } from '../lib/engine/savings.mjs';
 import { createFixtureFetch } from '../scripts/fixture-fetch.mjs';
 import { SAMPLES, sampleInput } from '../lib/samples.mjs';
+import { buildCheckSubmission, validateCheckParams } from '../lib/ui/check-input.mjs';
+import { formatMoney } from '../lib/ui/format.mjs';
 
 const source = 'synthetic: invented values, not market data';
 const NOW = Date.parse('2026-06-01T12:00:00Z');
@@ -76,6 +78,24 @@ function fake(options = {}) {
 }
 
 // Address and UTC date validation.
+test('currency table has 44 unique sorted codes and the measured local exchange filters', () => {
+  const codes = CURRENCIES.map(c => c.code);
+  assert.equal(codes.length, 44);
+  assert.equal(new Set(codes).size, 44);
+  assert.deepEqual(codes, [...codes].sort());
+  assert.equal(codes.join(' '), 'AED ARS AUD BDT BHD BMD BRL CAD CHF CLP CNY CZK DKK EUR GBP GEL HKD HUF IDR ILS INR JPY KRW KWD LKR MMK MXN MYR NGN NOK NZD PHP PKR PLN RUB SAR SEK SGD THB TRY TWD UAH VND ZAR');
+  for (const c of CURRENCIES) {
+    assert.equal(c.vs, c.code.toLowerCase());
+    assert.equal(c.target, c.code === 'EUR' ? 'EURC' : 'USDC');
+    assert.ok(c.name.length > 0);
+  }
+  assert.deepEqual(CURRENCIES.find(c => c.code === 'KRW').exchanges, ['upbit', 'korbit', 'coinone']);
+  assert.deepEqual(CURRENCIES.find(c => c.code === 'UAH').exchanges, ['whitebit']);
+  assert.deepEqual(CURRENCIES.find(c => c.code === 'NGN').exchanges, ['luno']);
+  const original = new Set(['ARS', 'BRL', 'EUR', 'IDR', 'INR', 'MXN', 'NGN', 'PHP', 'THB', 'TRY']);
+  for (const c of CURRENCIES.filter(c => !original.has(c.code) && !['KRW', 'UAH'].includes(c.code))) assert.deepEqual(c.exchanges, []);
+});
+
 for (const [name, value, valid] of [
   ['native zero bytes', SOL.nativeAddress, true], ['wrapped SOL', SOL.mint, true], ['USDC', TARGETS.USDC.mint, true],
   ['EURC', TARGETS.EURC.mint, true], ['short string', '111', false], ['too many zero bytes', '1'.repeat(33), false],
@@ -271,8 +291,19 @@ test('every eligible ticker contributes to the requested median', () => {
   assert.equal(selectRate('ARS', [a, a, b], reference, NOW).usdToLocal, 100);
 });
 test('missing reference produces a plain data error', () => assert.throws(() => selectRate('ARS', [], {}, NOW), error503));
-test('NGN rate fetch skips ticker endpoints with an empty exchange filter', async () => {
-  const f = fake(); await getRate('NGN', f.deps); assert.equal(f.requests.length, 1); assert.equal(f.requests[0].path, '/simple/price');
+test('GBP rate fetch skips ticker endpoints with an empty exchange filter', async () => {
+  const f = fake(); await getRate('GBP', f.deps); assert.equal(f.requests.length, 1); assert.equal(f.requests[0].path, '/simple/price');
+});
+test('KRW and NGN use fresh local stablecoin tickers from their configured exchanges', async () => {
+  const prices = { 'usd-coin': { usd: 1, krw: 1325, ngn: 1355 }, tether: { usd: 1 } };
+  const krw = selectRate('KRW', ['upbit', 'korbit', 'coinone'].map((id, i) => ticker([1374, 1371, 1370][i], {
+    target: 'KRW', market: { identifier: id, name: id }, base: i === 1 ? 'USDC' : 'USDT',
+  })), prices, NOW);
+  assert.equal(krw.source, 'local'); assert.equal(krw.usdToLocal, 1371); assert.equal(krw.exchanges.length, 3);
+  const ngn = selectRate('NGN', [ticker(1438, { target: 'NGN', market: { identifier: 'luno', name: 'Luno' } })], prices, NOW);
+  assert.equal(ngn.source, 'local'); assert.equal(ngn.usdToLocal, 1438); assert.equal(ngn.exchanges[0].id, 'luno');
+  const f = fake(); await getRate('NGN', f.deps);
+  assert.deepEqual(f.requests.filter(r => r.path.endsWith('/tickers')).map(r => r.query.exchange_ids), ['luno', 'luno']);
 });
 test('rate fetch uses each currency exchange list and pages past 100', async () => {
   const requested = [];
@@ -459,6 +490,34 @@ test('uncounted holdings contribute zero in the replay without overstating the r
   approx(r.worstRatio, 0.5);
 });
 
+test('shortStretches counts the joint windows with the same gap rule and local bill value', () => {
+  const { holdings, fx } = jointFixture();
+  const result = evaluate(holdings.map(h => ({ ...h, valueUsd: h.couldSellUsd })), fx, { bill: 192, window: 7 }, 2, NOW);
+  assert.equal(result.verdict, 'short');
+  assert.equal(result.funnel.windowsChecked, 358);
+  // Six joint .9 windows, plus the .95 window that uses C's own worst ratio for its gap.
+  assert.equal(result.funnel.shortStretches, 7);
+  assert.ok(result.funnel.shortStretches >= 1);
+});
+
+test('covered verdict has zero shortStretches, including exact bill equality', () => {
+  const { holdings, fx } = jointFixture();
+  for (const bill of [89, 90]) {
+    const result = evaluate(holdings.map(h => ({ ...h, valueUsd: h.couldSellUsd })), fx, { bill, window: 7 }, 1, NOW);
+    assert.equal(result.verdict, 'covered');
+    assert.equal(result.funnel.shortStretches, 0);
+  }
+});
+
+test('empty replays have zero shortStretches and uncounted value leaves every checked window short', () => {
+  const empty = evaluate([], series(() => 1), { bill: 1, window: 30 }, 1, NOW);
+  assert.equal(empty.funnel.windowsChecked, 0);
+  assert.equal(empty.funnel.shortStretches, 0);
+  const result = evaluate([{ mint: 'a', counted: false, valueUsd: 50, couldSellUsd: 50 }], series(() => 1), { bill: 1, window: 30 }, 1, NOW);
+  assert.equal(result.funnel.shortStretches, 335);
+  assert.equal(result.funnel.shortStretches, result.funnel.windowsChecked);
+});
+
 // Protect's sale-cap inverse, full replay, cent boundary and SOL reserve.
 const sol = { mint: SOL.mint, amount: 10, priceUsd: 100, reserveUsd: 1e9 };
 const target = { ...TARGETS.USDC, priceUsd: 1, reserveUsd: 1e9, historyUsable: true };
@@ -625,6 +684,7 @@ test('every field of the example answer is present with the same type', async ()
   }
   // The example's nullable reason/ratio union varies between counted and uncounted rows.
   const sampleShape = structuredClone(example); sampleShape.holdings = [example.holdings[0]];
+  sampleShape.funnel.shortStretches = 0;
   shape(actual, sampleShape);
 });
 test('sentinel key never appears in answers, thrown errors, or console output', async () => {
@@ -665,11 +725,15 @@ test('getSamples reads independent derived answers in display order', () => {
   const a = getSamples(); assert.deepEqual(a.map(s => s.inputs.sampleId), ['ars', 'try', 'php']);
   a[0].inputs.bill = -1; assert.equal(getSamples()[0].inputs.bill, 450000);
 });
-for (const c of CURRENCIES) test(`derived savings for ${c.code} has USDC, gold and cash`, () => {
+const savedSavings = JSON.parse(await readFile(new URL('../data/savings.json', import.meta.url), 'utf8'));
+for (const c of CURRENCIES.filter(c => savedSavings[c.code])) test(`derived savings for ${c.code} has USDC, gold and cash`, () => {
   const table = getSavings(c.code); assert.equal(table.currency, c.code); assert.equal(table.rows.length, 3);
   assert.deepEqual(table.rows.map(r => r.asset), ['USDC', 'Gold (PAXG)', `Cash in ${c.code}`]);
   assert.ok(table.rows.every(r => ['change1y', 'change3y', 'worst30d'].every(k => Number.isFinite(r[k]))));
   assert.deepEqual(table.rows[2], { asset: `Cash in ${c.code}`, change1y: 0, change3y: 0, worst30d: 0 });
+});
+test('currencies awaiting a savings rebuild return no comparison', () => {
+  for (const c of CURRENCIES.filter(c => !savedSavings[c.code])) assert.equal(getSavings(c.code), null);
 });
 test('savings arithmetic uses one-year endpoints and worst calendar 30 days', () => {
   const prices = series(i => i < 730 ? 1 : 2, 1095); const r = changes(prices, NOW);
@@ -677,6 +741,61 @@ test('savings arithmetic uses one-year endpoints and worst calendar 30 days', ()
 });
 test('savings worst 30 days preserves a decline', () => {
   const prices = series(i => i < 1000 ? 2 : 1, 1095); const r = changes(prices, NOW); assert.equal(r.worst30d, -50);
+});
+test('GEL savings accepts eight missing days without filling a missing 30-day endpoint', () => {
+  const prices = series(i => i === 900 ? 10 : 1, 1095);
+  const dates = [...prices.keys()];
+  for (const i of [10, 20, 30, 40, 50, 60, 70, 930]) prices.delete(dates[i]);
+  assert.equal(prices.size, 1087);
+  assert.deepEqual(changes(prices, NOW), { change1y: 0, change3y: 0, worst30d: 0 });
+  assert.equal(prices.has(dates[930]), false);
+  assert.throws(() => changes(series(() => 1, 365), NOW), error503);
+  prices.delete(dates[729]);
+  assert.throws(() => changes(prices, NOW), error503);
+  const lateStart = series(i => i < 8 ? 2 : 1, 1095);
+  for (const date of [...lateStart.keys()].slice(0, 8)) lateStart.delete(date);
+  assert.deepEqual(changes(lateStart, NOW), { change1y: 0, change3y: 0, worst30d: 0 });
+});
+test('savings builder covers all 44 currencies including GEL with eight historical gaps', async () => {
+  const client = { get: async (path, q) => {
+    const values = series(() => 1, 1095);
+    if (q.vs_currency === 'gel') for (const date of [...values.keys()].slice(100, 108)) values.delete(date);
+    return chart(values);
+  } };
+  const tables = await buildSavings(client, NOW);
+  assert.equal(Object.keys(tables).length, 45);
+  for (const c of CURRENCIES) {
+    assert.equal(tables[c.code].currency, c.code);
+    assert.equal(tables[c.code].rows.length, 3);
+    assert.deepEqual(tables[c.code].rows[0], { asset: 'USDC', change1y: 0, change3y: 0, worst30d: 0 });
+  }
+});
+test('VND 26,000,000 bill runs from formatted form submission through the check engine', async () => {
+  const path = buildCheckSubmission({ currency: 'VND', bill: '26,000,000', dueDate: '2026-06-22', wallet: SOL.nativeAddress });
+  const parsed = validateCheckParams(Object.fromEntries(new URL(path, 'https://covered.example').searchParams), { now: () => NOW });
+  assert.equal(parsed.ok, true); assert.equal(parsed.input.bill, 26_000_000);
+  const f = fake({ handler: async (path, u) => {
+    if (path === '/simple/price') return ok({ 'usd-coin': { usd: 1, vnd: 26000 }, tether: { usd: 1 } });
+    if (path === '/coins/usd-coin/market_chart' && u.searchParams.get('vs_currency') === 'vnd') return ok(chart(series(() => 26000)));
+  } });
+  const answer = await runCheck(parsed.input, f.deps);
+  assert.equal(answer.inputs.currency, 'VND'); assert.equal(answer.inputs.bill, 26_000_000);
+  assert.equal(answer.rate.usdToLocal, 26000);
+  assert.equal(answer.verdict, 'short'); assert.ok(answer.funnel.shortStretches > 0);
+  if (!savedSavings.VND) {
+    assert.equal(answer.savings, null);
+    assert.ok(answer.notes.every(note => !note.includes('savings table')));
+  }
+});
+
+test('partial KWD swap explanations retain minor units in both the amount reached and remaining gap', async () => {
+  const f = fake({ handler: async (path, u) => {
+    if (path === '/simple/price') return ok({ 'usd-coin': { usd: 1, kwd: 0.31 }, tether: { usd: 1 } });
+    if (path === '/coins/usd-coin/market_chart' && u.searchParams.get('vs_currency') === 'kwd') return ok(chart(series(() => 0.31)));
+  } });
+  const answer = await runCheck(stated({ currency: 'KWD', bill: 1.234, holdings: [{ mint: SOL.mint, amount: 0.03 }] }), f.deps);
+  assert.equal(answer.protect.after.verdict, 'short');
+  assert.ok(answer.protect.limitReason.includes(`gets you to ${formatMoney(answer.protect.after.worstStretch, 'KWD')}. That leaves ${formatMoney(answer.protect.after.shortBy, 'KWD')} to cover;`));
 });
 test('committed synthetic JSON fixtures declare their source', async () => {
   for (const f of (await readdir(new URL('../data/fixtures/', import.meta.url))).filter(f => f.startsWith('synthetic-') && f.endsWith('.json'))) {

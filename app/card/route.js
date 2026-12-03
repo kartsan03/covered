@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og.js';
 import { parseCardQuery } from '../../lib/ui/card-query.mjs';
-import { formatDate, formatMoney } from '../../lib/ui/format.mjs';
+import { formatDate, formatMoney, formatStretchCount } from '../../lib/ui/format.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -28,6 +28,10 @@ function loadFonts() {
 }
 
 function buildCardTree(card) {
+  const shortLine = `${formatMoney(card.shortBy, card.currency)} short`;
+  const shortFontSize = shortLine.length > 17 ? 44 : 120;
+  // The replay checks 365 - D calendar windows, so m also preserves the original D.
+  const stretchCountLine = formatStretchCount(card.verdict, card.shortStretches, card.windowsChecked, 365 - card.windowsChecked);
   const headerRight = card.mode === 'answer'
     ? `Bill ${formatMoney(card.bill, card.currency)} \u00b7 due ${formatDate(card.dueDate)}`
     : 'Bill protection on Solana';
@@ -66,12 +70,12 @@ function buildCardTree(card) {
           background: '#f2ff66',
           color: '#191314',
           padding: '6px 20px',
-          fontSize: 120,
+          fontSize: shortFontSize,
           fontWeight: 500,
           lineHeight: 1,
           letterSpacing: '-0.02em',
         },
-      }, `${formatMoney(card.shortBy, card.currency)} short`)
+      }, shortLine)
       : h('div', {
         style: {
           display: 'flex',
@@ -83,17 +87,19 @@ function buildCardTree(card) {
         },
       }, 'Now covered');
 
-    center = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 24 } },
-      h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } },
+    center = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
+      h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 12 } },
         h('div', { style: { display: 'flex', fontSize: 24, fontWeight: 400, color: '#b2b2b2' } }, 'Before'),
-        h('div', { style: { display: 'flex', fontSize: 44, fontWeight: 500, color: '#b2b2b2' } },
+        h('div', { style: { display: 'flex', fontSize: 30, fontWeight: 500, color: '#b2b2b2' } },
           `${formatMoney(card.beforeShort, card.currency)} short`),
       ),
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
-        h('div', { style: { display: 'flex', fontSize: 24, fontWeight: 400, color: '#b2b2b2' } }, 'Now'),
+        card.verdict === 'short'
+          ? h('div', { style: { display: 'flex', fontSize: 24, fontWeight: 400, color: '#b2b2b2' } }, 'Now')
+          : null,
         nowLine,
         card.verdict === 'covered' && card.spare > 0
-          ? h('div', { style: { display: 'flex', fontSize: 44, fontWeight: 400, color: '#ffffff' } },
+          ? h('div', { style: { display: 'flex', fontSize: 30, fontWeight: 400, color: '#ffffff' } },
             `${formatMoney(card.spare, card.currency)} to spare`)
           : null,
       ),
@@ -109,14 +115,12 @@ function buildCardTree(card) {
           background: '#f2ff66',
           color: '#191314',
           padding: '8px 22px',
-          fontSize: 120,
+          fontSize: shortFontSize,
           fontWeight: 500,
           lineHeight: 1,
           letterSpacing: '-0.02em',
         },
-      }, `${formatMoney(card.shortBy, card.currency)} short`),
-      h('div', { style: { display: 'flex', fontSize: 30, fontWeight: 400, color: '#b2b2b2' } },
-        `if the worst stretch of the past year came back before ${formatDate(card.dueDate)}`),
+      }, shortLine),
     );
   } else {
     center = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 20 } },
@@ -134,8 +138,6 @@ function buildCardTree(card) {
         ? h('div', { style: { display: 'flex', fontSize: 44, fontWeight: 400, color: '#ffffff' } },
           `${formatMoney(card.spare, card.currency)} to spare`)
         : null,
-      h('div', { style: { display: 'flex', fontSize: 30, fontWeight: 400, color: '#b2b2b2' } },
-        `if the worst stretch of the past year came back before ${formatDate(card.dueDate)}`),
     );
   }
 
@@ -155,6 +157,7 @@ function buildCardTree(card) {
     h('div', {
       style: {
         display: 'flex',
+        flexShrink: 0,
         justifyContent: 'space-between',
         alignItems: 'center',
         borderBottom: '1px solid rgba(255,255,255,0.2)',
@@ -167,11 +170,21 @@ function buildCardTree(card) {
       h('div', { style: { display: 'flex', color: '#ffffff', fontWeight: 500 } }, 'Covered'),
       h('div', { style: { display: 'flex' } }, headerRight),
     ),
-    h('div', { style: { display: 'flex', flexDirection: 'column', justifyContent: 'center', flex: 1 } }, center),
+    h('div', { style: { display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12, flex: 1 } },
+      center,
+      card.mode === 'answer'
+        ? h('div', { style: { display: 'flex', fontSize: 30, fontWeight: 400, color: '#b2b2b2' } },
+          `if the worst stretch of the past year came back before ${formatDate(card.dueDate)}`)
+        : null,
+      stretchCountLine
+        ? h('div', { style: { display: 'flex', fontSize: 24, fontWeight: 400, color: '#b2b2b2' } }, stretchCountLine)
+        : null,
+    ),
     h('div', {
       style: {
         display: 'flex',
         flexDirection: 'column',
+        flexShrink: 0,
         gap: 6,
         borderTop: '1px solid rgba(255,255,255,0.2)',
         paddingTop: 14,

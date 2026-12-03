@@ -131,6 +131,18 @@ test('form hydrates with ARS then applies locale currency without replacing an e
   assert.equal(explicit.find(node => node.props?.id === 'field-currency').props.value, 'EUR');
 });
 
+test('currency select lists 44 readable options and applies Vietnamese locale after mount', () => {
+  const client = mountable('check/CheckForm.jsx', formProps, formImports, { ...browser, navigator: { language: 'vi-VN' } });
+  const server = mountable('check/CheckForm.jsx', formProps, formImports);
+  assert.equal(server.html(), client.html());
+  const html = client.html();
+  assert.equal((html.match(/<option /g) || []).length, 44);
+  assert.match(html, /VND — Vietnamese dong/);
+  assert.match(html, /KRW — South Korean won/);
+  client.mount();
+  assert.equal(client.find(node => node.props?.id === 'field-currency').props.value, 'VND');
+});
+
 test('connecting a single detected wallet connects directly and multiple wallets show the picker', async () => {
   const phantom = { name: 'Phantom' };
   const solflare = { name: 'Solflare' };
@@ -396,6 +408,40 @@ test('sample verdict identifies the example and uses an own-wallet button with t
   assert.doesNotMatch(html, /Money beyond the bill/);
 });
 
+test('answer shows historical stretch counts as meta below the worst-stretch line', () => {
+  const Answer = answerComponent();
+  const answer = structuredClone(example);
+  Object.assign(answer.funnel, { shortStretches: 1, windowsChecked: 344 });
+  let html = renderToStaticMarkup(React.createElement(Answer, { answer }));
+  assert.match(html, /class="scope-line meta">Short in 1 of the past year&#x27;s 344 stretches of 21 days\.<\/p>/);
+  assert.ok(html.indexOf('if the worst 21 days') < html.indexOf('Short in 1 of'));
+  assert.match(html, /n=1&amp;m=344/);
+  Object.assign(answer, { verdict: 'covered', spare: 0, shortBy: 0, protect: null });
+  answer.funnel.shortStretches = 0;
+  html = renderToStaticMarkup(React.createElement(Answer, { answer }));
+  assert.match(html, /class="scope-line meta">Covered in all 344 stretches of 21 days in the past year\.<\/p>/);
+  for (const funnel of [{ ...answer.funnel, shortStretches: undefined }, { ...answer.funnel, windowsChecked: 0 }]) {
+    html = renderToStaticMarkup(React.createElement(Answer, { answer: { ...answer, funnel } }));
+    assert.doesNotMatch(html, /Covered in all|Short in \d+ of/);
+  }
+});
+
+test('large VND answer uses the wrapping primary type and hides an unavailable savings note', () => {
+  const Answer = answerComponent();
+  const answer = structuredClone(example);
+  answer.inputs.currency = 'VND'; answer.inputs.bill = 26_000_000;
+  answer.shortBy = 26_000_000; answer.savings = null;
+  let html = renderToStaticMarkup(React.createElement(Answer, { answer }));
+  assert.match(html, /<h1 class="pri"><span class="money-nowrap">VND 26,000,000<\/span> short<\/h1>/);
+  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  assert.match(css, /\.hero-metric \.money-nowrap\s*\{\s*white-space: normal;/);
+  assert.match(css, /\.shell\s*\{[^}]*overflow-wrap: anywhere;/);
+  Object.assign(answer, { verdict: 'covered', spare: 26_000_000, shortBy: 0, protect: null });
+  html = renderToStaticMarkup(React.createElement(Answer, { answer }));
+  assert.match(html, /VND 26,000,000<\/span> <span class="sec">to spare/);
+  assert.doesNotMatch(html, /Historical savings comparison|Compare with gold and cash/);
+});
+
 test('short answer shows holding amounts, could sell now, duplicate short mints and hides savings comparison', () => {
   const Answer = answerComponent();
   const answer = structuredClone(example);
@@ -462,6 +508,8 @@ test('method leads with Limits and explains the numbers without the walkthrough 
   assert.match(html, /when there are few buyers and selling it all would push the price down/);
   assert.match(html, /CoinGecko&#x27;s overall rate/);
   assert.doesNotMatch(html, /reference currency rate/);
+  assert.match(html, /every stretch of the length used in your check in the past 365 days with your bill\. All your holdings follow the same dates\./);
+  assert.match(html, /The count shows how many stretches would leave you short\. History, not a forecast\./);
 });
 
 test('sample timestamp stays absolute through mount and own checks keep local time', () => {

@@ -33,6 +33,7 @@ import {
   formatSwapRiskLine,
   formatTargetExplain,
   formatTokenAmount,
+  formatStretchCount,
 } from '../lib/ui/format.mjs';
 import {
   buildCheckPath,
@@ -272,6 +273,9 @@ test('locale currency uses supported regions and falls back without guessing a l
     'es-AR': 'ARS', 'en-PH': 'PHP', 'tr-TR': 'TRY', 'id-ID': 'IDR',
     'pt-BR': 'BRL', 'es-MX': 'MXN', 'th-TH': 'THB', 'en-NG': 'NGN', 'hi-IN': 'INR',
     'en-PH-u-ca-gregory': 'PHP', 'tr-Latn-TR': 'TRY',
+    'en-GB': 'GBP', 'fr-CA': 'CAD', 'de-CH': 'CHF', 'ko-KR': 'KRW', 'uk-UA': 'UAH',
+    'vi-VN': 'VND', 'ar-KW': 'KWD', 'en-AU': 'AUD', 'ja-JP': 'JPY', 'ka-GE': 'GEL',
+    'pl-PL': 'PLN', 'cs-CZ': 'CZK', 'hu-HU': 'HUF', 'zh-Hant-TW': 'TWD',
   };
   for (const [locale, currency] of Object.entries(expected)) {
     assert.equal(currencyForLocale(locale), currency, locale);
@@ -279,9 +283,49 @@ test('locale currency uses supported regions and falls back without guessing a l
   for (const region of ['AT', 'BE', 'BG', 'HR', 'CY', 'EE', 'FI', 'FR', 'DE', 'GR', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PT', 'SK', 'SI', 'ES']) {
     assert.equal(currencyForLocale(`en-${region}`), 'EUR', region);
   }
-  for (const locale of ['en-US', 'en-GB', 'fr-CA', 'de-CH', 'es', 'fr', '', undefined, 'not_a_locale']) {
+  for (const locale of ['en-US', 'en-ZZ', 'es', 'fr', '', undefined, 'not_a_locale']) {
     assert.equal(currencyForLocale(locale), 'ARS', String(locale));
   }
+});
+
+test('new currency regions all select their matching bill currency', () => {
+  const expected = { AE: 'AED', AU: 'AUD', BD: 'BDT', BH: 'BHD', BM: 'BMD', CA: 'CAD', CH: 'CHF', CL: 'CLP',
+    CN: 'CNY', CZ: 'CZK', DK: 'DKK', GB: 'GBP', GE: 'GEL', HK: 'HKD', HU: 'HUF', IL: 'ILS', JP: 'JPY',
+    KR: 'KRW', KW: 'KWD', LK: 'LKR', MM: 'MMK', MY: 'MYR', NO: 'NOK', NZ: 'NZD', PK: 'PKR', PL: 'PLN',
+    RU: 'RUB', SA: 'SAR', SE: 'SEK', SG: 'SGD', TW: 'TWD', UA: 'UAH', VN: 'VND', ZA: 'ZAR' };
+  for (const [region, currency] of Object.entries(expected)) assert.equal(currencyForLocale(`en-${region}`), currency, region);
+});
+
+test('money formatting respects KWD and BHD minor units and JPY, KRW, VND whole units', () => {
+  assert.equal(formatMoney(1.234, 'KWD'), 'KWD 1.234');
+  assert.equal(formatMoney(1234.567, 'KWD'), 'KWD 1,234.567');
+  assert.equal(formatMoney(0.001, 'KWD'), 'KWD 0.001');
+  assert.equal(formatMoney(0.377065, 'BHD'), 'BHD 0.377');
+  assert.equal(formatMoney(450.5, 'JPY'), 'JPY 451');
+  assert.equal(formatMoney(450.5, 'KRW'), 'KRW 451');
+  assert.equal(formatMoney(26_000_000, 'VND'), 'VND 26,000,000');
+  assert.equal(formatMoney(100.75, 'VND'), 'VND 101');
+});
+
+test('bill parsing keeps three-decimal currencies and realistic VND, IDR and KRW amounts within MAX_BILL', () => {
+  const now = () => Date.parse('2026-12-02T15:00:00Z');
+  for (const [c, b, expected] of [['KWD', '1,234.567', 1234.567], ['BHD', '0.001', 0.001],
+    ['VND', '26,000,000', 26_000_000], ['IDR', '26,000,000', 26_000_000], ['KRW', '3,000,000', 3_000_000],
+    ['VND', '1,000,000,000,000', 1e12]]) {
+    const result = validateCheckParams({ c, b, d: '2026-12-23', w: ACCOUNT }, { now });
+    assert.equal(result.ok, true, c); assert.equal(result.input.bill, expected);
+  }
+  for (const [c, b] of [['KWD', '1.2345'], ['VND', '1000000000001'], ['VND', '2.6e7']]) {
+    assert.equal(validateCheckParams({ c, b, d: '2026-12-23', w: ACCOUNT }, { now }).field, 'bill');
+  }
+});
+
+test('stretch count sentences handle singular counts, covered checks and older saved answers', () => {
+  assert.equal(formatStretchCount('short', 1, 344, 21), "Short in 1 of the past year's 344 stretches of 21 days.");
+  assert.equal(formatStretchCount('short', 78, 335, 30), "Short in 78 of the past year's 335 stretches of 30 days.");
+  assert.equal(formatStretchCount('covered', 0, 344, 21), 'Covered in all 344 stretches of 21 days in the past year.');
+  assert.equal(formatStretchCount('short', undefined, 344, 21), '');
+  assert.equal(formatStretchCount('short', 0, 0, 21), '');
 });
 
 test('local as-of formatting follows date rollovers and daylight saving time', () => {

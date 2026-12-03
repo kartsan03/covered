@@ -20,6 +20,7 @@ import {
   formatSampleLabel,
   formatSignedPct,
   formatStablecoinExplanation,
+  formatStretchCount,
 } from '../../lib/ui/format.mjs';
 import CopyLinkButton from './CopyLinkButton.jsx';
 import Footer from './Footer.jsx';
@@ -157,6 +158,7 @@ export default function AnswerDisplay({
   );
   const worstPctLabel = formatRatioChangePct(answer.funnel?.worstRatio);
   const rateLine = formatRateLine(answer.rate);
+  const stretchCountLine = formatStretchCount(answer.verdict, answer.funnel?.shortStretches, answer.funnel?.windowsChecked, answer.inputs.window);
   const extraNotes = (answer.notes || []).filter(
     n => n && n.trim() !== 'History, not a forecast. Not financial advice.',
   );
@@ -257,6 +259,8 @@ export default function AnswerDisplay({
         <p className="scope-line base">
           if the worst {answer.inputs.window} days of the past year came back before {formatDate(answer.inputs.dueDate)} {'\u00b7'} bill {formatMoney(answer.inputs.bill, currency)}
         </p>
+
+        {stretchCountLine ? <p className="scope-line meta">{stretchCountLine}</p> : null}
 
         {!isSample && wallet ? (
           <p className="meta" style={{ marginTop: 6 }}>
