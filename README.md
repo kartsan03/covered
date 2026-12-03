@@ -11,7 +11,8 @@ EURC with one swap you sign in your own wallet, then checks again.
 ## What it found on 3 Dec 2026
 
 The landing page opens on a ready answer, no wallet needed. Its first sample holds 3.5 SOL, 250 JUP and 60 USDC and
-has a bill of ARS 450,000 due in 21 days:
+has a bill of ARS 450,000 due in 21 days. Covered looks at every 21-day stretch of the past year and asks: if the
+same thing happened to these tokens and the peso before the bill is due, what would be left?
 
 - **ARS 56,613 short.** The worst 21 days of the past year (16 Jan to 6 Feb 2026) would leave ARS 393,387 of the
   ARS 600,528 the wallet shows today. On its own worst 21 days, in pesos, SOL fell 44.9%, JUP 31.9%, and even
@@ -113,10 +114,10 @@ minute.
 | Runs end to end from the README | One command above; the samples need no key |
 | Solana integration | Wallet connect, Jupiter swap signed in the user's wallet, signature follow-up, Blink |
 | Design and demo | One question per screen, the number first; 3-minute video |
-| New to crypto, without help | Plain words, explained where they appear; tested with newcomer walkthroughs |
+| New to crypto, without help | Plain words, explained where they appear; one number first, details folded below it |
 | README with setup, `.env.example`, CoinGecko and Solana sections, screenshots | This file, `.env.example`, `docs/`; every number checked in `CLAIMS.md` |
 | Attribution | Footer of every page, the share card and the Blink |
-| Built from 1 Dec | Everything here was built from 2 Dec 2026 |
+| Built from 1 Dec | All of it was built on or after 2 Dec 2026 |
 
 ## What is real, and the limits
 
