@@ -25,7 +25,7 @@ export default function HomeLanding({ cohort, samples = [], minDate, maxDate }) 
         <div className="hd-right">
           {meta ? (
             <span>
-              Measured {measuredDate} {'\u00b7'} {meta.walletsKept} Solana wallets
+              Measured {measuredDate} {'\u00b7'} {meta.walletsKept} wallets trading on busy Solana pools
             </span>
           ) : (
             <Link href="/method">Method</Link>
@@ -37,7 +37,7 @@ export default function HomeLanding({ cohort, samples = [], minDate, maxDate }) 
         <section className="hero-metric" aria-label="Measured real-wallet finding">
           <h1 className="pri">{formatCohortPct(picked.row.pctShort)}</h1>
           <p className="scope-line base">
-            of {meta.walletsKept} real Solana wallets would have missed a bill
+            of {meta.walletsKept} wallets trading on Solana's busiest pools would have missed a bill
             {picked.fallbackToUsd ? ' in US dollars' : ''} they held {meta.holdingsToBill} times over, if the past year&apos;s worst {meta.windowDays} days came back.
           </p>
           <p className="cohort-sub meta">

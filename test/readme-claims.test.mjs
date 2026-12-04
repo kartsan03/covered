@@ -50,8 +50,8 @@ test('README quotes the real-wallet cohort exactly as data/cohort.json has it', 
 
   const dateLabel = `${day(meta.date)} ${meta.date.slice(0, 4)}`;
   const claims = [
-    `## ${meta.walletsKept} real wallets, one bill`,
-    `On ${dateLabel}, **${formatCohortPct(usd.pctShort)} of ${meta.walletsKept} real Solana wallets (${usd.walletsShort} of ${usd.walletsChecked}, in US dollars)**`,
+    `## ${meta.walletsKept} trading wallets, one bill`,
+    `On ${dateLabel}, **${formatCohortPct(usd.pctShort)} of ${meta.walletsKept} wallets trading on Solana's busiest pools (${usd.walletsShort} of ${usd.walletsChecked}, in US dollars)**`,
     `held ${meta.holdingsToBill} times over`,
     `worst ${meta.windowDays} days`,
     `median worst ${meta.windowDays}-day fall: ${usd.medianWorstFallPct.toFixed(1)}%`,

@@ -649,10 +649,10 @@ test('home landing shows measured cohort finding, updates with currency, falls b
   const arsPct = cohortUi.formatCohortPct(cohort.ARS.pctShort);
   const ars2 = cohortUi.formatCohortPct(cohortUi.sensitivityPct(cohort.ARS, 2));
   const ars125 = cohortUi.formatCohortPct(cohortUi.sensitivityPct(cohort.ARS, 1.25));
-  assert.match(initialHtml, new RegExp(`Measured ${expectedDate} · ${meta.walletsKept} Solana wallets`));
+  assert.match(initialHtml, new RegExp(`Measured ${expectedDate} · ${meta.walletsKept} wallets trading on busy Solana pools`));
   assert.match(initialHtml, new RegExp(`<h1 class="pri">${arsPct}</h1>`));
   assert.doesNotMatch(initialHtml, /<h1 class="[^"]*\bbad\b/);
-  assert.match(initialHtml, new RegExp(`of ${meta.walletsKept} real Solana wallets would have missed a bill they held ${meta.holdingsToBill} times over, if the past year&#x27;s worst ${meta.windowDays} days came back\\.`));
+  assert.match(initialHtml, new RegExp(`of ${meta.walletsKept} wallets trading on Solana(?:&#x27;|')s busiest pools would have missed a bill they held ${meta.holdingsToBill} times over, if the past year&#x27;s worst ${meta.windowDays} days came back\\.`));
   assert.match(initialHtml, new RegExp(`Held 2 times over: ${ars2}\\. Held 1\\.25 times over: ${ars125}\\.`));
   assert.match(initialHtml, /href="\/method#real-wallets">How we measured<\/a>/);
   assert.match(initialHtml, /Or open an example wallet:/);
@@ -683,7 +683,7 @@ test('home landing shows measured cohort finding, updates with currency, falls b
     maxDate: '2027-12-04',
   }, landingStubImports);
   const noCohortHtml = noCohortUi.html();
-  assert.doesNotMatch(noCohortHtml, /real Solana wallets would have missed/);
+  assert.doesNotMatch(noCohortHtml, /wallets trading on Solana(?:&#x27;|')s busiest pools would have missed/);
   assert.doesNotMatch(noCohortHtml, /How we measured/);
   assert.match(noCohortHtml, /data-bill-card="1"/);
 

@@ -6,9 +6,9 @@ Will the crypto in your Solana wallet pay your next bill, if the past year's wor
 
 <img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 59,888 short"> <img src="docs/check-form-phone.png" width="260" alt="The bill card check form on a phone">
 
-## 150 real wallets, one bill
+## 150 trading wallets, one bill
 
-On 4 Dec 2026, **63% of 150 real Solana wallets (95 of 150, in US dollars)** would have missed a bill they held 1.5 times over, due in 21 days, if the past year's worst 21 days came back (median worst 21-day fall: 44.8%). Held 2 times over: **11% (17 of 150)** still missed it. Held 1.25 times over: **79% (119 of 150)** missed it. The six measured currencies (ARS, TRY, PHP, NGN, USD, EUR) all land between 62% and 67%; the home page shows the one for the bill card's currency (US dollars for the others).
+On 4 Dec 2026, **63% of 150 wallets trading on Solana's busiest pools (95 of 150, in US dollars)** would have missed a bill they held 1.5 times over, due in 21 days, if the past year's worst 21 days came back (median worst 21-day fall: 44.8%). Held 2 times over: **11% (17 of 150)** still missed it. Held 1.25 times over: **79% (119 of 150)** missed it. The six measured currencies (ARS, TRY, PHP, NGN, USD, EUR) all land between 62% and 67%; the home page shows the one for the bill card's currency (US dollars for the others).
 
 How the wallets were picked: recent trades on the 20 busiest Solana pools on CoinGecko (6,000 trades), leaving out trades CoinGecko flags as anomalous and 197 addresses that traded 3 or more times in those lists (likely automated). From 1,082 remaining addresses, 922 were checked in a shuffled order to keep 150 wallets worth $100 to $25,000 with at least 90% of sale value in tokens with 30 or more days of CoinGecko prices. Of the others, 628 held under $100, 44 held over $25,000, 99 had too little price history and 1 did not load. Sale values here use CoinGecko's pool-reserve estimate, not Jupiter quotes. Wallet addresses are never published, and wallets that traded today on busy pools are not all Solana users.
 
