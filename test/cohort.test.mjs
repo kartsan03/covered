@@ -178,3 +178,35 @@ test('getCohort returns a validated clone of data/cohort.json and null when miss
   assert.equal(sensitivityPct(valid.USD, 2), valid.USD.sensitivity.find(s => s.holdingsToBill === 2).pctShort);
   assert.equal(sensitivityPct(valid.USD, 1.25), valid.USD.sensitivity.find(s => s.holdingsToBill === 1.25).pctShort);
 });
+
+test('a call budget stops new wallets once spent and is recorded', async () => {
+  const wallets=new Map([[10,[balance(10)]],[11,[balance(10)]],[12,[balance(10)]],[13,[balance(10)]]]);
+  const {client}=clientFor(wallets);
+  const full=await buildCohort({client,now:NOW,wallets:100,candidates:100,progress:()=>{}});
+  assert.equal(full.cohort._meta.candidatesTried,4); assert.equal(full.cohort._meta.callBudget,undefined);
+  const capped=await buildCohort({client:clientFor(wallets).client,now:NOW,wallets:100,candidates:100,progress:()=>{},callBudget:1});
+  assert.equal(capped.cohort._meta.candidatesTried,0); assert.equal(capped.cohort._meta.stoppedForBudget,true);
+  assert.ok(capped.cohort._meta.calls>=1);
+});
+
+test('the daily job writes dated copies and puts the checkout data back', async () => {
+  const { gatherDaily, parseDailyArgs } = await import('../scripts/daily-gather.mjs');
+  const dataDir=new URL('../data/',import.meta.url);
+  const before=await Promise.all(['samples.json','savings.json'].map(n=>readFile(new URL(n,dataDir),'utf8')));
+  const out=await mkdtemp(join(tmpdir(),'covered-daily-'));
+  try {
+    const { writeFile } = await import('node:fs/promises');
+    const derive=async()=>{ await writeFile(new URL('samples.json',dataDir),'[{"changed":true}]\n'); await writeFile(new URL('savings.json',dataDir),'{}\n');
+      return { calls: 84, samples:[{verdict:'short',shortBy:10.4,funnel:{shortDrops:[{}]}}] }; };
+    let budget;
+    const cohort=async opts=>{ budget=opts.callBudget; return { cohort:{ _meta:{walletsKept:3,candidatesTried:9,calls:20,stoppedForBudget:false},
+      USD:{walletsShort:2,walletsChecked:3,pctShort:66.67,sensitivity:[{holdingsToBill:2,pctShort:0}]} } }; };
+    const {dir,line}=await gatherDaily({out,budget:1500,now:Date.parse('2026-12-05T03:10:00Z'),derive,cohort});
+    assert.equal(budget,1416); assert.match(dir,/2026-12-05$/);
+    assert.equal(await readFile(join(dir,'samples.json'),'utf8'),'[{"changed":true}]\n');
+    const after=await Promise.all(['samples.json','savings.json'].map(n=>readFile(new URL(n,dataDir),'utf8')));
+    assert.deepEqual(after,before);
+    assert.match(await readFile(join(out,'daily.log'),'utf8'),/^2026-12-05 .* sampleARS=short:10 drops=1 wallets=3\/9 usdShort=2\/3\(66.67%\) x2=0% calls=104 budgetStop=false\n$/);
+    assert.throws(()=>parseDailyArgs([]),/Usage/); assert.equal(parseDailyArgs(['--out','x','--budget','900']).budget,900);
+  } finally { await rm(out,{recursive:true,force:true}); }
+});

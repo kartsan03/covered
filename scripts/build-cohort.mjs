@@ -89,7 +89,12 @@ function pacedClient() {
 }
 
 export async function buildCohort({ client = pacedClient(), now = Date.now(), wallets = 150, candidates = 400,
-  seed = COHORT_SEED, progress = text => process.stderr.write(`${text}\n`), outputDir } = {}) {
+  seed = COHORT_SEED, progress = text => process.stderr.write(`${text}\n`), outputDir, callBudget = Infinity } = {}) {
+  // Count every CoinGecko call; once the budget is spent, no new wallet is started (the daily job stays under its cap).
+  let calls = 0;
+  const paced = client;
+  client = { get: (...args) => { calls++; return paced.get(...args); } };
+  let stoppedForBudget = false;
   if (![wallets, candidates].every(n => Number.isSafeInteger(n) && n > 0)) throw new Error('Wallet and candidate limits must be positive integers.');
   const selection = await selectWallets(client, { candidates, seed });
   const histories = new Map();
@@ -110,6 +115,7 @@ export async function buildCohort({ client = pacedClient(), now = Date.now(), wa
   let candidatesTried = 0, failedWallets = 0;
   const dropped = { underMinimum: 0, overMaximum: 0, shortHistory: 0 };
   for (const address of selection.addresses) {
+    if (calls >= callBudget) { stoppedForBudget = true; break; }
     candidatesTried++;
     try {
       const loaded = await loadBalances(address, client);
@@ -137,6 +143,7 @@ export async function buildCohort({ client = pacedClient(), now = Date.now(), wa
   const date = new Date(now).toISOString().slice(0, 10);
   const cohort = { _meta: { date, asOf: new Date(now).toISOString(), poolsUsed: selection.poolsUsed, tradesRead: selection.tradesRead,
     candidatesFound: selection.candidatesFound, candidatesTried, walletsKept: rows.length, failedWallets, dropped,
+    calls, ...(Number.isFinite(callBudget) ? { callBudget, stoppedForBudget } : {}),
     highFrequencyDropped: selection.highFrequencyDropped,
     filters: { walletShowsUsd: { min: 100, max: 25000 }, minimumHistoryDays: 30, minimumHistorySaleShare: 0.9,
       maximumTradesPerAddress: 2, anomalousTrades: 'excluded', equalSymbolPools: 'excluded', nonAsciiLetterPools: 'excluded',
