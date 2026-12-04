@@ -1,0 +1,158 @@
+{
+  "_meta": {
+    "date": "2026-12-04",
+    "asOf": "2026-12-04T16:29:48.285Z",
+    "poolsUsed": 20,
+    "tradesRead": 6000,
+    "candidatesFound": 1096,
+    "candidatesTried": 400,
+    "walletsKept": 70,
+    "failedWallets": 1,
+    "highFrequencyDropped": 198,
+    "filters": {
+      "walletShowsUsd": {
+        "min": 100,
+        "max": 25000
+      },
+      "minimumHistoryDays": 30,
+      "minimumHistorySaleShare": 0.9,
+      "maximumTradesPerAddress": 2,
+      "anomalousTrades": "excluded",
+      "equalSymbolPools": "excluded",
+      "nonAsciiLetterPools": "excluded",
+      "requestedWallets": 150,
+      "maximumCandidates": 400,
+      "poolSort": "h24_volume_usd_desc",
+      "poolPages": [
+        1,
+        2
+      ]
+    },
+    "seed": "covered-cohort-v1",
+    "holdingsToBill": 1.5,
+    "windowDays": 21,
+    "historyNote": "CoinGecko keeps about half a year (183 days) of on-chain daily prices; older stretches use that token's own worst 21 days.",
+    "saleValueNote": "Sale values use CoinGecko's pool-reserve estimate, without Jupiter quotes.",
+    "source": "Derived from CoinGecko and GeckoTerminal data"
+  },
+  "ARS": {
+    "walletsShort": 47,
+    "walletsChecked": 70,
+    "pctShort": 67.14,
+    "medianWorstFallPct": 44.92,
+    "sensitivity": [
+      {
+        "holdingsToBill": 1.25,
+        "walletsShort": 54,
+        "walletsChecked": 70,
+        "pctShort": 77.14
+      },
+      {
+        "holdingsToBill": 2,
+        "walletsShort": 6,
+        "walletsChecked": 70,
+        "pctShort": 8.57
+      }
+    ]
+  },
+  "TRY": {
+    "walletsShort": 46,
+    "walletsChecked": 70,
+    "pctShort": 65.71,
+    "medianWorstFallPct": 44.5,
+    "sensitivity": [
+      {
+        "holdingsToBill": 1.25,
+        "walletsShort": 54,
+        "walletsChecked": 70,
+        "pctShort": 77.14
+      },
+      {
+        "holdingsToBill": 2,
+        "walletsShort": 6,
+        "walletsChecked": 70,
+        "pctShort": 8.57
+      }
+    ]
+  },
+  "PHP": {
+    "walletsShort": 47,
+    "walletsChecked": 70,
+    "pctShort": 67.14,
+    "medianWorstFallPct": 45.54,
+    "sensitivity": [
+      {
+        "holdingsToBill": 1.25,
+        "walletsShort": 54,
+        "walletsChecked": 70,
+        "pctShort": 77.14
+      },
+      {
+        "holdingsToBill": 2,
+        "walletsShort": 7,
+        "walletsChecked": 70,
+        "pctShort": 10
+      }
+    ]
+  },
+  "NGN": {
+    "walletsShort": 48,
+    "walletsChecked": 70,
+    "pctShort": 68.57,
+    "medianWorstFallPct": 47.09,
+    "sensitivity": [
+      {
+        "holdingsToBill": 1.25,
+        "walletsShort": 57,
+        "walletsChecked": 70,
+        "pctShort": 81.43
+      },
+      {
+        "holdingsToBill": 2,
+        "walletsShort": 7,
+        "walletsChecked": 70,
+        "pctShort": 10
+      }
+    ]
+  },
+  "USD": {
+    "walletsShort": 47,
+    "walletsChecked": 70,
+    "pctShort": 67.14,
+    "medianWorstFallPct": 44.93,
+    "sensitivity": [
+      {
+        "holdingsToBill": 1.25,
+        "walletsShort": 54,
+        "walletsChecked": 70,
+        "pctShort": 77.14
+      },
+      {
+        "holdingsToBill": 2,
+        "walletsShort": 6,
+        "walletsChecked": 70,
+        "pctShort": 8.57
+      }
+    ]
+  },
+  "EUR": {
+    "walletsShort": 47,
+    "walletsChecked": 70,
+    "pctShort": 67.14,
+    "medianWorstFallPct": 45.72,
+    "sensitivity": [
+      {
+        "holdingsToBill": 1.25,
+        "walletsShort": 55,
+        "walletsChecked": 70,
+        "pctShort": 78.57
+      },
+      {
+        "holdingsToBill": 2,
+        "walletsShort": 7,
+        "walletsChecked": 70,
+        "pctShort": 10
+      }
+    ]
+  }
+}

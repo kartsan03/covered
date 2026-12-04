@@ -23,12 +23,13 @@ import { shortHash } from '../../lib/ui/base58.mjs';
 import { formatDueDateHint } from '../../lib/ui/format.mjs';
 
 export default function CheckForm({
-  initial,
+  initial = {},
   minDate,
   maxDate,
   errors = {},
   formError = '',
   currentPath = '',
+  onCurrencyChange,
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -54,7 +55,11 @@ export default function CheckForm({
   }, []);
 
   useEffect(() => {
-    if (!initial.currency) setCurrency(currencyForLocale(navigator.language));
+    if (!initial.currency) {
+      const detected = currencyForLocale(navigator.language);
+      setCurrency(detected);
+      onCurrencyChange?.(detected);
+    }
   }, [initial.currency]);
 
   useEffect(() => {
@@ -119,6 +124,12 @@ export default function CheckForm({
     setPickerOpen(open => !open);
   }
 
+  function onCurrencySelect(event) {
+    const next = event.target.value;
+    setCurrency(next);
+    onCurrencyChange?.(next);
+  }
+
   function onBillChange(event) {
     const raw = event.target.value;
     const formatted = formatBillInput(raw);
@@ -166,56 +177,63 @@ export default function CheckForm({
   const dueDateHint = nowMs == null ? '' : formatDueDateHint(dueDate, nowMs);
 
   return (
-    <form className="form-stack" method="GET" action="/check" onSubmit={onSubmit} noValidate>
+    <form className="bill-card" method="GET" action="/check" onSubmit={onSubmit} noValidate>
       {!isPending && formError ? (
-        <div className="inline-actions">
-          <p className="bad status-msg base" role="alert">{formError}</p>
-          <button type="button" className="btn-secondary" onClick={submitCheck}>
-            Try again
-          </button>
+        <div className="bill-row">
+          <div className="inline-actions">
+            <p className="bad status-msg base" role="alert">{formError}</p>
+            <button type="button" className="btn-secondary" onClick={submitCheck}>
+              Try again
+            </button>
+          </div>
         </div>
       ) : null}
 
-      <div className="field">
-        <label className="field-label" htmlFor="field-currency">Bill currency</label>
-        <select
-          id="field-currency"
-          name="c"
-          className="field-input"
-          value={currency}
-          onChange={e => setCurrency(e.target.value)}
-        >
-          {CURRENCIES.map(c => (
-            <option key={c.code} value={c.code}>
-              {c.code} {'\u2014'} {c.name}
-            </option>
-          ))}
-        </select>
+      <div className="bill-row">
+        <p className="bill-row-label meta">Bill</p>
+        <div className="bill-money-inputs">
+          <div className="field">
+            <label className="field-label" htmlFor="field-currency">Currency</label>
+            <select
+              id="field-currency"
+              name="c"
+              className="field-input"
+              value={currency}
+              onChange={onCurrencySelect}
+            >
+              {CURRENCIES.map(c => (
+                <option key={c.code} value={c.code}>
+                  {c.code} {'\u2014'} {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field">
+            <label className="field-label" htmlFor="field-bill">Amount ({currency})</label>
+            <input
+              ref={billInputRef}
+              id="field-bill"
+              name="b"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              className="field-input"
+              value={bill}
+              onChange={onBillChange}
+            />
+          </div>
+        </div>
         {!isPending && errors.currency ? (
           <p className="bad field-error" role="alert">{errors.currency}</p>
         ) : null}
-      </div>
-
-      <div className="field">
-        <label className="field-label" htmlFor="field-bill">Bill amount ({currency})</label>
-        <input
-          ref={billInputRef}
-          id="field-bill"
-          name="b"
-          type="text"
-          inputMode="decimal"
-          autoComplete="off"
-          className="field-input"
-          value={bill}
-          onChange={onBillChange}
-        />
         {!isPending && errors.bill ? (
           <p className="bad field-error" role="alert">{errors.bill}</p>
         ) : null}
       </div>
 
-      <div className="field">
-        <label className="field-label" htmlFor="field-due">Due date</label>
+      <div className="bill-row">
+        <label className="bill-row-label meta" htmlFor="field-due">Due</label>
         <input
           id="field-due"
           name="d"
@@ -233,16 +251,15 @@ export default function CheckForm({
         ) : null}
       </div>
 
-      <div className="field">
-        <label className="field-label" htmlFor="field-wallet">Your wallet (Phantom, Solflare or another Solana wallet)</label>
-
-        {browseLinks ? (
-          <div className="wallet-controls">
-            <a className="btn-secondary" href={browseLinks.phantom}>Open in Phantom</a>
-            <a className="btn-secondary" href={browseLinks.solflare}>Open in Solflare</a>
-          </div>
-        ) : (
-          <div className="wallet-controls">
+      <div className="bill-row">
+        <div className="bill-row-head">
+          <label className="bill-row-label meta" htmlFor="field-wallet">Paid from</label>
+          {browseLinks ? (
+            <div className="wallet-controls">
+              <a className="btn-secondary" href={browseLinks.phantom}>Open in Phantom</a>
+              <a className="btn-secondary" href={browseLinks.solflare}>Open in Solflare</a>
+            </div>
+          ) : (
             <button
               type="button"
               className="btn-secondary"
@@ -251,8 +268,8 @@ export default function CheckForm({
             >
               {connecting ? 'Connecting…' : connectedWallet ? 'Use another wallet' : 'Connect wallet'}
             </button>
-          </div>
-        )}
+          )}
+        </div>
 
         {connectedWallet ? (
           <p className="base" role="status">
@@ -292,17 +309,21 @@ export default function CheckForm({
             if (e.target.value.trim() !== connectedWallet?.address) setConnectedWallet(null);
           }}
         />
+        <p className="meta">Phantom, Solflare or another Solana wallet</p>
         {!isPending && errors.wallet ? (
           <p className="bad field-error" role="alert">{errors.wallet}</p>
         ) : null}
       </div>
 
-      <div className="inline-actions">
-        <button type="submit" className="btn-primary" disabled={isPending}>
-          {isPending ? 'Checking your wallet\u2026' : 'Check if covered'}
+      <div className="bill-row bill-action">
+        <button type="submit" className="btn-primary bill-submit" disabled={isPending}>
+          {isPending ? 'Checking your wallet\u2026' : 'Check this bill'}
         </button>
+        <p className="base secondary">
+          We only read balances. Nothing moves unless you approve a swap later.
+        </p>
+        {isPending ? <p className="meta" role="status">This can take up to 30 seconds the first time.</p> : null}
       </div>
-      {isPending ? <p className="meta" role="status">This can take up to 30 seconds the first time.</p> : null}
     </form>
   );
 }

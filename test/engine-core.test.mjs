@@ -1061,3 +1061,11 @@ test('stated checks protect with the token causing the largest joint loss and ke
   const poor=await runCheck({...payload,holdings:[{mint:SOL.mint,amount:0.019},{mint:jup.mint,amount:1000}]},f.deps);
   assert.equal(poor.protect.possible,false);
 });
+
+test('strip runs merge equal neighbours and keep every cell', async () => {
+  const { stripRuns } = await import('../lib/ui/format.mjs');
+  const runs = stripRuns({ cells: [false, false, true, true, false], filled: [true, false, false, false, false] });
+  assert.deepEqual(runs, [{ x: 0, width: 1, short: false, filled: true }, { x: 1, width: 1, short: false, filled: false },
+    { x: 2, width: 2, short: true, filled: false }, { x: 4, width: 1, short: false, filled: false }]);
+  assert.equal(runs.reduce((s, r) => s + r.width, 0), 5);
+});

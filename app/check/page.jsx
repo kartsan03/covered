@@ -87,16 +87,13 @@ export default async function CheckPage({ searchParams }) {
       <header className="hd meta">
         <Link href="/" className="hd-brand">Covered</Link>
         <div className="hd-right">
-          <Link href="/">Samples</Link>
+          <Link href="/?s=ars">Examples</Link>
           <Link href="/method">Method</Link>
         </div>
       </header>
 
       <section className="hero-metric">
         <h1 className="sec">Would your wallet still pay this bill if the worst stretch of the past year came back?</h1>
-        <p className="scope-line base">
-          We only read balances. Nothing moves unless you approve a swap later.
-        </p>
       </section>
 
       <CheckForm

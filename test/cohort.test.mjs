@@ -4,6 +4,8 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildCohort, selectWallets, usablePool, seededShuffle, aggregateCohort, parseArgs, COHORT_CURRENCIES } from '../scripts/build-cohort.mjs';
+import { getCohort } from '../lib/server/check.mjs';
+import { cohortRowForCurrency, formatCohortPct, sensitivityPct, validateCohort } from '../lib/ui/cohort.mjs';
 import { encodeBase58 } from '../lib/ui/base58.mjs';
 import { SOL, TARGETS } from '../lib/currencies.mjs';
 import { DAY } from '../lib/engine/time.mjs';
@@ -121,4 +123,58 @@ test('cohort CLI accepts only positive integer limits and no duplicates',()=>{
   assert.deepEqual(parseArgs(['--wallets','150','--candidates','400']),{wallets:150,candidates:400});
   assert.deepEqual(parseArgs([]),{});
   for(const args of [['--wallets','0'],['--wallets','1.5'],['--wallets'],['--key','secret'],['--wallets','1','--wallets','2']]) assert.throws(()=>parseArgs(args));
+});
+
+test('getCohort returns a validated clone of data/cohort.json and null when missing or malformed', () => {
+  const cohort = getCohort();
+  assert.ok(cohort && cohort._meta.walletsKept > 0);
+  assert.ok(cohort.USD && Number.isFinite(cohort.USD.pctShort));
+  // Mutating the returned copy must not affect later calls.
+  const kept = cohort._meta.walletsKept;
+  cohort._meta.walletsKept = 999999;
+  assert.equal(getCohort()._meta.walletsKept, kept);
+
+  // Missing or malformed inputs return null cleanly.
+  const valid = getCohort();
+  for (const bad of [
+    null,
+    undefined,
+    {},
+    [],
+    { ...valid, _meta: null },
+    { ...valid, _meta: { ...valid._meta, date: '2026-02-30' } },
+    { ...valid, _meta: { ...valid._meta, walletsKept: 0 } },
+    { ...valid, _meta: { ...valid._meta, dropped: { underMinimum: -1, overMaximum: 0, shortHistory: 0 } } },
+    { ...valid, USD: undefined },
+    { ...valid, USD: { ...valid.USD, pctShort: NaN } },
+    { ...valid, USD: { ...valid.USD, sensitivity: [] } },
+    { ...valid, ARS: { ...valid.ARS, walletsShort: valid.ARS.walletsChecked + 1 } },
+  ]) {
+    assert.equal(getCohort(bad), null);
+    assert.equal(validateCohort(bad), null);
+  }
+
+  // Valid _meta.dropped passes validation.
+  const withDropped = { ...valid, _meta: { ...valid._meta, dropped: { underMinimum: 40, overMaximum: 12, shortHistory: 80 } } };
+  assert.deepEqual(getCohort(withDropped)._meta.dropped, { underMinimum: 40, overMaximum: 12, shortHistory: 80 });
+
+  // Currency lookup matches cohort currencies and falls back to USD for others.
+  for (const code of COHORT_CURRENCIES) {
+    const picked = cohortRowForCurrency(valid, code);
+    assert.equal(picked.code, code);
+    assert.equal(picked.fallbackToUsd, false);
+    assert.equal(picked.row.pctShort, valid[code].pctShort);
+  }
+  for (const other of ['BRL', 'VND', 'GBP', '']) {
+    const picked = cohortRowForCurrency(valid, other);
+    assert.equal(picked.code, 'USD');
+    assert.equal(picked.fallbackToUsd, true);
+    assert.equal(picked.row.pctShort, valid.USD.pctShort);
+  }
+  assert.equal(formatCohortPct(67.14), '67%');
+  assert.equal(formatCohortPct(8.57), '9%');
+  assert.equal(formatCohortPct(0.3), '<1%');
+  assert.equal(formatCohortPct(0), '0%');
+  assert.equal(sensitivityPct(valid.USD, 2), valid.USD.sensitivity.find(s => s.holdingsToBill === 2).pctShort);
+  assert.equal(sensitivityPct(valid.USD, 1.25), valid.USD.sensitivity.find(s => s.holdingsToBill === 1.25).pctShort);
 });

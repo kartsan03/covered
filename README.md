@@ -1,52 +1,44 @@
 # Covered
 
-Covered tells you whether the crypto in your Solana wallet would still pay a bill in your own money (rent, tuition)
-if the worst stretch of the past year came back before the due date. If it would not, it moves the gap into USDC or
-EURC with one swap you sign in your own wallet, then checks again.
+Will the crypto in your Solana wallet pay your next bill, if the past year's worst weeks come back? If not, Covered sizes the gap and moves it into USDC or EURC with one Jupiter swap signed in your own wallet, then checks again.
 
 **Live app:** _link added at publish_ · **Video (3 min):** _link added at publish_
 
-<img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 59,888 short"> <img src="docs/check-form-phone.png" width="260" alt="The check form on a phone"> <img src="docs/share-card.png" width="420" alt="The share card for a check">
+<img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 59,888 short"> <img src="docs/check-form-phone.png" width="260" alt="The bill card check form on a phone">
 
-## What it found on 3 Dec 2026
+## 70 real wallets, one bill
 
-The landing page opens on a ready answer, no wallet needed. Its first sample holds 3.5 SOL, 250 JUP and 60 USDC and
-has a bill of ARS 450,000 due in 21 days. Covered looks at every 21-day stretch of the past year and asks: if the
-same thing happened to these tokens and the peso before the bill is due, what would be left?
+On 4 Dec 2026, **67% of 70 real Solana wallets (47 of 70, in US dollars)** would have missed a 21-day bill they held 1.5 times over if the past year's worst 21 days came back (median worst 21-day fall: 44.9%). Held 2 times over: **9% (6 of 70)** still missed the bill. Held 1.25 times over: **77% (54 of 70)** missed it. Across all six measured currencies (`ARS`, `TRY`, `PHP`, `NGN`, `USD`, `EUR`), the short share stays in the same range; the home page displays the figure matching the currency selected on the bill card (or US dollars for other currencies).
 
-- **ARS 59,888 short.** The worst 21 days of the past year (16 Jan to 6 Feb 2026) would leave ARS 390,112 of the
-  ARS 597,628 the wallet shows today. On its own worst 21 days, in pesos, SOL fell 44.9%, JUP 31.9%, and even
-  USDC lost 5.7% when the peso got stronger for a few weeks. Covered replays all of them on the same dates, because
-  they can fall together.
-- **How often:** one drop. 18 of the past year's 344 stretches of 21 days would have left this wallet short, all
-  starting between 14 Jan and 3 Feb 2026. They start a day or a few days apart, so they are views of one drop,
-  not 18 separate events.
-  The answer draws all 344 as a strip, lit where the bill would have been missed.
-- **The local rate matters.** Bitso and Binance paid a median ARS 1,749 per dollar, 8.07% more than CoinGecko's
-  reference rate. Covered uses the local exchanges' rate where fresh ones exist and says which one it used.
-- **The fix:** swap about 1.38 SOL for 88.33 USDC. After that, the same worst 21 days would leave ARS 459,001,
-  above the bill.
+Recent trades were read from the 20 busiest Solana pools on CoinGecko (6,000 trades), leaving out trades CoinGecko flags as anomalous and 198 addresses that traded 3 or more times in those lists as likely automated. From 1,096 remaining addresses, 400 were checked in a shuffled order to keep 70 wallets worth $100 to $25,000 with at least 90% of sale value in tokens holding 30 or more days of CoinGecko prices; sale values use CoinGecko's pool-reserve estimate without Jupiter quotes, and wallet addresses are never published.
 
-The other two samples (TRY and PHP) and every number above come from `data/samples.json`; `CLAIMS.md` says how to
-check each one.
+Full rules and filters are in the [Real wallets section of the method page](app/method/page.jsx) (`/method#real-wallets`) and the measurement script is [scripts/build-cohort.mjs](scripts/build-cohort.mjs). History, not a forecast.
 
-## Run it
+## One bill, checked
+
+Three example wallets are linked right below the bill card on the home page, no wallet needed. The first sample (priced on 4 Dec 2026) holds 3.5 SOL, 250 JUP and 60 USDC and has a bill of ARS 450,000 due in 21 days. Covered looks at every 21-day stretch of the past year and asks: if the same thing happened to these tokens and the peso before the bill is due, what would be left?
+
+- **ARS 59,888 short.** The worst 21 days of the past year (16 Jan to 6 Feb 2026) would leave ARS 390,112 of the ARS 597,628 the wallet shows today. On its own worst 21 days, in pesos, SOL fell 44.9%, JUP 31.9%, and even USDC lost 5.7% when the peso got stronger for a few weeks. Covered replays all of them on the same dates, because they can fall together.
+- **How often:** one drop. 18 of the past year's 344 stretches of 21 days would have left this wallet short, all starting between 14 Jan and 3 Feb 2026. They start a day or a few days apart, so they are views of one drop, not 18 separate events. The answer draws all 344 as a strip, lit where the bill would have been missed.
+- **The local rate matters.** Bitso and Binance paid a median ARS 1,749 per dollar, 8.07% more than CoinGecko's reference rate. Covered uses the local exchanges' rate where fresh ones exist and states which one was used.
+- **The fix:** swap about 1.38 SOL for 88.33 USDC. After that, the same worst 21 days would leave ARS 459,001, above the bill.
+
+The other two samples (TRY and PHP) and every number above come from `data/samples.json`; `CLAIMS.md` explains how to check each one.
+
+<img src="docs/share-card.png" width="420" alt="The share card for a check">
+
+## Try it
 
 ```bash
 npm ci && npm run build && npm start      # http://localhost:3000, the three samples work without a key
 npm test                                   # offline test suite
 ```
 
-To check any wallet, add a CoinGecko API key: copy `.env.example` to `.env.local` and set `COINGECKO_API_KEY`
-(server only; it never reaches the browser). `node --env-file=.env.local scripts/build-derived.mjs` refreshes the
-samples and the savings table. To measure real wallets, run
-`node --env-file=.env.local scripts/build-cohort.mjs --wallets 150 --candidates 400`. It writes aggregates to
-`data/cohort.json` and private wallet rows only to gitignored `data/raw/cohort-<date>.json`. This measurement uses
-CoinGecko pool-reserve sale estimates, without Jupiter quotes; its metadata records the sampling and history limits.
+To check any wallet, add a CoinGecko API key: copy `.env.example` to `.env.local` and set `COINGECKO_API_KEY` (server only; it never reaches the browser). `node --env-file=.env.local scripts/build-derived.mjs` refreshes the samples and the savings table. To measure real wallets, run `node --env-file=.env.local scripts/build-cohort.mjs --wallets 150 --candidates 400`. It writes aggregates to `data/cohort.json` and private wallet rows only to gitignored `data/raw/cohort-<date>.json`. This measurement uses CoinGecko pool-reserve sale estimates, without Jupiter quotes; its metadata records the sampling and history limits.
 
-![The answer on a desktop: the number, the strip to scale, the funnel, the swap and the holdings](docs/answer-desktop.png)
+![The answer on a desktop: the bill card, the number, the strip to scale, the funnel, the swap and the holdings](docs/answer-desktop.png)
 
-## How it works
+## Inside a check
 
 ```mermaid
 flowchart LR
@@ -61,22 +53,13 @@ flowchart LR
   P --> C[Check again: now covered]
 ```
 
-1. **Wallet shows:** every holding at today's price, in your currency (any of the 44 fiat currencies CoinGecko
-   quotes).
-2. **Could sell for now:** Jupiter's quote for selling each token's full movable amount into USDC. If Jupiter does not answer,
-   we use CoinGecko's pool-reserve estimate: selling value V into a pool with total reserve R returns
-   V × (R/2) / (R/2 + V). A token with no Jupiter route counts as zero. USDC keeps its priced value.
-3. **Worst stretch:** the whole wallet is replayed over every window of the past 365 days that is as long as the time
-   to the due date (7 to 30 days), with each token's daily price times the dollar's daily price in your currency. The
-   worst window's change is applied to what you could sell for now. Tokens with under 30 days of prices count as
-   zero. When an endpoint has no price, that token enters that window at its own worst change; the strip marks
-   these filled stretches at half height. The answer groups overlapping short windows into drops.
-4. **Protect:** the smallest USDC (or EURC) amount whose swap makes the re-run replay reach the bill plus 2%,
-   selling the eligible token responsible for the largest loss in the joint worst stretch and keeping 0.02 SOL for fees. Jupiter quotes the exact output, builds the transaction, and your wallet signs and sends it.
-5. **Come back weekly:** the check-in link keeps your inputs in the URL, a `.ics` file adds a weekly reminder, and
-   "since your last check" is stored only in your browser.
+1. **Wallet shows:** every holding at today's price, in your currency (any of the 44 fiat currencies CoinGecko quotes).
+2. **Could sell for now:** Jupiter's quote for selling each token's full movable amount into USDC. If Jupiter does not answer, Covered uses CoinGecko's pool-reserve estimate: selling value V into a pool with total reserve R returns V × (R/2) / (R/2 + V). A token with no Jupiter route counts as zero. USDC keeps its priced value.
+3. **Worst stretch:** the whole wallet is replayed over every window of the past 365 days that is as long as the time to the due date (7 to 30 days), with each token's daily price times the dollar's daily price in your currency. The worst window's change is applied to what you could sell for now. Tokens with under 30 days of prices count as zero. When an endpoint has no price, that token enters that window at its own worst change; the strip marks these filled stretches at half height. The answer groups overlapping short windows into drops.
+4. **Protect:** the smallest USDC (or EURC) amount whose swap makes the re-run replay reach the bill plus 2%, selling the eligible token responsible for the largest loss in the joint worst stretch and keeping 0.02 SOL for fees. Jupiter quotes the exact output, builds the transaction, and your wallet signs and sends it.
+5. **Come back weekly:** the check-in link keeps your inputs in the URL, a `.ics` file adds a weekly reminder, and "since your last check" is stored only in your browser.
 
-## How the CoinGecko API is used
+### CoinGecko calls
 
 | Endpoint | What it drives |
 |---|---|
@@ -90,62 +73,44 @@ flowchart LR
 | `/simple/price` | The reference rate the local rate is compared with |
 | `/coins/pax-gold/market_chart` (3 years) | The gold row of the savings table |
 
-Two of these are only on CoinGecko's Analyst plan and above: wallet token balances (every holding with its
-CoinGecko id, price and pool reserve in one call) and token OHLCV by address (prices for tokens
-CoinGecko does not list, from their GeckoTerminal pools). CoinGecko keeps about half a year (183 days) of on-chain
-daily prices; older stretches use that token's own worst 21 days for a 21-day check. Without them, unlisted long-tail tokens would have no
-history to replay. The history in your currency is CoinGecko's too: USDC's daily price in each of the 44 fiat
-currencies it quotes, so the replay moves your tokens and your currency on the same dates.
+Two of these are only on CoinGecko's Analyst plan and above: wallet token balances (every holding with its CoinGecko id, price and pool reserve in one call) and token OHLCV by address (prices for tokens CoinGecko does not list, from their GeckoTerminal pools). CoinGecko keeps about half a year (183 days) of on-chain daily prices; older stretches use that token's own worst 21 days for a 21-day check. Without them, unlisted long-tail tokens would have no history to replay. The history in your currency is CoinGecko's too: USDC's daily price in each of the 44 fiat currencies it quotes, so the replay moves your tokens and your currency on the same dates.
 
-Price histories are fetched once per coin per day, prices and exchange rates every 5 minutes, balances every 60
-seconds, so a repeat check the same day costs only a few calls. One server instance never sends more than 120 calls a
-minute.
+Price histories are fetched once per coin per day, prices and exchange rates every 5 minutes, balances every 60 seconds, so a repeat check the same day costs only a few calls. One server instance never sends more than 120 calls a minute.
 
-## How Solana is used
+### On Solana
 
-- **Wallet:** connects any wallet-standard wallet (Phantom, Solflare) read-only, or takes a pasted address.
-  On a phone without a wallet, "Open in Phantom" and "Open in Solflare" reopen the page in the wallet's browser.
-- **Token accounts:** the check reads the wallet's token accounts from Solana (`getTokenAccountsByOwner`, both
-  token programs). A frozen account or a Token-2022 token marked non-transferable stays in "Wallet shows" but counts
-  as zero, because it cannot be sold to pay the bill.
-- **Swap:** the server asks Jupiter for an exact-output source-token to USDC/EURC quote, checks the mints, mode, amount,
-  slippage (0.5%) and that there is no platform fee, and returns the unsigned transaction. The wallet signs and sends
-  it (`solana:signAndSendTransaction`). The app follows the signature on Solana (`getSignatureStatuses`), re-reads the
-  balances and shows "Now covered" with the Solscan link.
-- **Blink:** `/api/actions/protect` is a Solana Action (with `actions.json`) that builds the same swap from a currency
-  and an amount.
+- **Wallet:** connects any wallet-standard wallet (Phantom, Solflare) read-only, or takes a pasted address. On a phone without a wallet, "Open in Phantom" and "Open in Solflare" reopen the page in the wallet's browser.
+- **Token accounts:** the check reads the wallet's token accounts from Solana (`getTokenAccountsByOwner`, both token programs). A frozen account or a Token-2022 token marked non-transferable stays in "Wallet shows" but counts as zero, because it cannot be sold to pay the bill.
+- **Swap:** the server asks Jupiter for an exact-output source-token to USDC/EURC quote, checks the mints, mode, amount, slippage (0.5%) and that there is no platform fee, and returns the unsigned transaction. The wallet signs and sends it (`solana:signAndSendTransaction`). The app follows the signature on Solana (`getSignatureStatuses`), re-reads the balances and shows "Now covered" with the Solscan link.
+- **Blink:** `/api/actions/protect` is a Solana Action (with `actions.json`) that builds the same swap from a currency and an amount.
 
-## What the listing asks for, and where it is
+## Listing checklist
 
 | Listing item | Where |
 |---|---|
-| Track and listing idea | Consumer. Closest to the listing's "weekly wallet digest": connect a wallet and come back weekly, in plain words; instead of PnL, the note answers one question: will this wallet still pay my bill |
-| Usefulness: a real problem for a specific user | People paid in crypto who pay rent or tuition in pesos, lira or naira; the answer is the first thing on screen |
-| CoinGecko data at work | Every number on the answer comes from the endpoints above |
+| Track and listing idea | Consumer. Closest to the listing's "weekly wallet digest": connect a wallet and come back weekly, in plain words; instead of PnL, the note answers one question: will this wallet still pay a bill |
+| Usefulness: a real problem for a specific user | People paid in crypto who pay household bills or tuition in pesos, lira or naira; the measured finding and bill card open first |
+| CoinGecko data at work | Every number on the answer and the real-wallet finding comes from the endpoints above |
 | Runs end to end from the README | One command above; the samples need no key |
 | Solana integration | Wallet connect, token accounts read on Solana (frozen tokens count as zero), Jupiter swap signed in the user's wallet, signature follow-up, Blink |
-| Design and demo | One question per screen, the number first; 3-minute video |
+| Design and demo | Mobile-first paper bill card, one question per screen, the number first; 3-minute video |
 | New to crypto, without help | Plain words, explained where they appear; one number first, details folded below it |
 | README with setup, `.env.example`, CoinGecko and Solana sections, screenshots | This file, `.env.example`, `docs/`; every number checked in `CLAIMS.md` |
 | Attribution | Footer of every page, the share card and the Blink |
 | Built from 1 Dec | All of it was built on or after 2 Dec 2026 |
 
-## What is real, and the limits
+## Where it can be wrong
 
-- Real: every own check reads live CoinGecko data; the swap is a mainnet Jupiter transaction that your wallet
-  signs, and the app follows it on Solana and checks again.
+- Real: every own check reads live CoinGecko data; the swap is a mainnet Jupiter transaction that your wallet signs, and the app follows it on Solana and checks again.
 - History, not a forecast. Not financial advice. The past year's worst stretch can be beaten.
 - Cashing out USDC to pay the bill costs a fee at your exchange; Covered does not count it.
 - USDC, EURC and PAXG issuers can freeze tokens.
-- Jupiter quotes and pool reserves change by the minute. "Could sell for now" uses a full-size quote when
-  available and the pool-reserve estimate otherwise; the signed swap can still have a different price.
-- The swap sells the counted, unlocked token responsible for the largest loss in the wallet's worst stretch,
-  excluding the target USDC/EURC. Selling a token other than SOL needs at least 0.02 movable SOL for network fees
-  and a new token account. The Blink remains SOL-only.
+- Jupiter quotes and pool reserves change by the minute. "Could sell for now" uses a full-size quote when available and the pool-reserve estimate otherwise; the signed swap can still have a different price.
+- The swap sells the counted, unlocked token responsible for the largest loss in the wallet's worst stretch, excluding the target USDC/EURC. Selling a token other than SOL needs at least 0.02 movable SOL for network fees and a new token account. The Blink remains SOL-only.
 - The Blink turns a local amount into USDC or EURC at the dollar or euro rate, assuming each coin is worth one dollar or euro (off by under 0.1% today).
-- If Solana does not answer within 4 seconds, frozen tokens are not checked and the answer says so. Transfer fees
-  and paused Token-2022 mints are not modelled.
+- If Solana does not answer within 4 seconds, frozen tokens are not checked and the answer says so. Transfer fees and paused Token-2022 mints are not modelled.
 - When CoinGecko is slow, a token whose prices do not load in time counts as zero for that check; checking again a minute later usually loads it.
 - The three samples are made-up holdings priced live, not someone's wallet.
+- Wallets that traded today on busy Solana pools are not all Solana users, and the cohort measurement uses CoinGecko's pool-reserve estimate without live Jupiter quotes.
 
 Data provided by CoinGecko. On-chain data provided by GeckoTerminal.

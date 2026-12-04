@@ -19,11 +19,12 @@ import {
   formatProtectSource,
   formatRateLine,
   formatRatioChangePct,
-  formatSampleLabel,
+  formatSampleHoldings,
   formatSignedPct,
   formatStablecoinExplanation,
   formatStretchCount,
   stretchStrip,
+  stripRuns,
 } from '../../lib/ui/format.mjs';
 import CopyLinkButton from './CopyLinkButton.jsx';
 import Footer from './Footer.jsx';
@@ -195,93 +196,115 @@ export default function AnswerDisplay({
       </header>
 
       {isSample ? (
-        <>
-          <div className="bar">
-            <p className="base secondary">{formatSampleLabel(answer)}</p>
-            {samples.length > 1 ? (
-              <nav className="sample-switch meta" aria-label="Sample wallets">
-                <span>Samples:</span>
-                {samples.map(s => {
-                  const id = s.inputs.sampleId;
-                  const active = id === answer.inputs.sampleId;
-                  return active ? (
-                    <span key={id} className="sample-active">{s.inputs.currency}</span>
-                  ) : (
-                    <Link key={id} href={`/?s=${encodeURIComponent(id)}`}>{s.inputs.currency}</Link>
-                  );
-                })}
-              </nav>
-            ) : null}
-          </div>
-          <div className="cta-bar">
-            <p className="base">See if your own Solana wallet would cover your next bill.</p>
-            <Link href="/check" className="btn-primary">Check my own wallet</Link>
-          </div>
-        </>
+        <div className="bar">
+          {samples.length > 1 ? (
+            <nav className="sample-switch meta" aria-label="Sample wallets">
+              <span>Examples:</span>
+              {samples.map((s, idx) => {
+                const id = s.inputs.sampleId;
+                const active = id === answer.inputs.sampleId;
+                return (
+                  <span key={id}>
+                    {idx > 0 ? ' \u00b7 ' : null}
+                    {active ? (
+                      <span className="sample-active">{s.inputs.currency}</span>
+                    ) : (
+                      <Link href={`/?s=${encodeURIComponent(id)}`}>{s.inputs.currency}</Link>
+                    )}
+                  </span>
+                );
+              })}
+            </nav>
+          ) : (
+            <span className="meta">Example wallet</span>
+          )}
+          <Link href="/" className="meta">Check my own wallet</Link>
+        </div>
       ) : (
         <LastCheckBanner checkPath={checkPath} answer={answer} />
       )}
 
-      <section className="hero-metric" aria-label="Coverage verdict">
-        {beforeShort != null ? (
-          <div className="before-line meta">
-            <span>Before: {formatMoney(beforeShort, currency)} short</span>
-            {signature ? (
-              <a
-                className="code"
-                href={`https://solscan.io/tx/${signature}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Solscan: {shortHash(signature, 8, 8)}
-              </a>
-            ) : null}
+      <section className="bill-card hero-metric" aria-label="Coverage verdict">
+        <dl className="bill-summary">
+          <div className="bill-summary-row">
+            <dt className="meta">Bill</dt>
+            <dd className="base bill-summary-val">{formatMoney(answer.inputs.bill, currency)}</dd>
           </div>
-        ) : null}
-
-        <div className="verdict-row">
-          {isShort ? (
-            <div className="bad pri-badge">
-              {isSample ? <p className="base sample-label">Example wallet, not yours</p> : null}
-              <h1 className="pri">
-                <span className="money-nowrap">{formatMoney(answer.shortBy, currency)}</span> short
-              </h1>
-            </div>
-          ) : (
-            <>
-              {isSample ? <p className="base sample-label">Example wallet, not yours</p> : null}
-              <h1 className="sec">{justProtected ? 'Now covered' : 'Bill covered'}</h1>
-              <p className="pri spare-line">
-                <span className="money-nowrap">{formatMoney(answer.spare, currency)}</span> <span className="sec">to spare</span>
-              </p>
-            </>
-          )}
-        </div>
-
-        <p className="scope-line base">Before the fees to turn crypto into {currency}.</p>
-
-        <p className="scope-line base">
-          if the worst {answer.inputs.window} days of the past year came back before {formatDate(answer.inputs.dueDate)} {'\u00b7'} bill {formatMoney(answer.inputs.bill, currency)}
-        </p>
-
-        {stretchCountLine ? <p className="scope-line meta">{stretchCountLine}</p> : null}
-
-        {strip ? (
-          <div className="stretch-strip-wrap">
-            <div className="stretch-strip" role="img" aria-label={stretchCountLine}>
-              {strip.cells.map((short, i) => <span key={i} className={[short ? 'bad' : '', strip.filled[i] ? 'filled' : ''].filter(Boolean).join(' ') || undefined} />)}
-            </div>
-            <div className="stretch-strip-axis meta"><span>{strip.startLabel}</span><span>{strip.endLabel}</span></div>
-            <p className="meta stretch-strip-caption">{strip.caption}</p>
-            {formatHistoryFill(answer) ? <p className="meta stretch-strip-caption">{formatHistoryFill(answer)}</p> : null}
+          <div className="bill-summary-row">
+            <dt className="meta">Due</dt>
+            <dd className="base bill-summary-val">{formatDate(answer.inputs.dueDate)}</dd>
           </div>
-        ) : null}
+          <div className="bill-summary-row">
+            <dt className="meta">Paid from</dt>
+            <dd className="base bill-summary-val">
+              {!isSample && wallet ? (
+                <span className="code">{shortHash(wallet, 6, 6)}</span>
+              ) : (
+                <span>Example: {formatSampleHoldings(answer)}</span>
+              )}
+            </dd>
+          </div>
+        </dl>
 
-        {!isSample && wallet ? (
-          <p className="meta" style={{ marginTop: 6 }}>
-            Wallet <span className="code">{shortHash(wallet, 6, 6)}</span>
+        <div className="bill-stamp">
+          {beforeShort != null ? (
+            <div className="before-line meta">
+              <span>Before: {formatMoney(beforeShort, currency)} short</span>
+              {signature ? (
+                <a
+                  className="code"
+                  href={`https://solscan.io/tx/${signature}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Solscan: {shortHash(signature, 8, 8)}
+                </a>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="verdict-row">
+            {isShort ? (
+              <div className="bad pri-badge">
+                {isSample ? <p className="base sample-label">Example wallet, not yours</p> : null}
+                <h1 className="pri">
+                  <span className="money-nowrap">{formatMoney(answer.shortBy, currency)}</span> short
+                </h1>
+              </div>
+            ) : (
+              <>
+                {isSample ? <p className="base sample-label">Example wallet, not yours</p> : null}
+                <h1 className="sec">{justProtected ? 'Now covered' : 'Bill covered'}</h1>
+                <p className="pri spare-line">
+                  <span className="money-nowrap">{formatMoney(answer.spare, currency)}</span> <span className="sec">to spare</span>
+                </p>
+              </>
+            )}
+          </div>
+
+          <p className="scope-line base">Before the fees to turn crypto into {currency}.</p>
+
+          <p className="scope-line base">
+            if the worst {answer.inputs.window} days of the past year came back before {formatDate(answer.inputs.dueDate)} {'\u00b7'} bill {formatMoney(answer.inputs.bill, currency)}
           </p>
-        ) : null}
+
+          {stretchCountLine ? <p className="scope-line meta">{stretchCountLine}</p> : null}
+
+          {strip ? (
+            <div className="stretch-strip-wrap">
+              <svg className="stretch-strip" role="img" aria-label={stretchCountLine} viewBox={`0 0 ${strip.cells.length} 2`}
+                preserveAspectRatio="none" shapeRendering="crispEdges">
+                {stripRuns(strip).map(run => (
+                  <rect key={run.x} x={run.x} y={run.filled ? 1 : 0} width={run.width} height={run.filled ? 1 : 2}
+                    className={run.short ? 'bad' : undefined} />
+                ))}
+              </svg>
+              <div className="stretch-strip-axis meta"><span>{strip.startLabel}</span><span>{strip.endLabel}</span></div>
+              <p className="meta stretch-strip-caption">{strip.caption}</p>
+              {formatHistoryFill(answer) ? <p className="meta stretch-strip-caption">{formatHistoryFill(answer)}</p> : null}
+            </div>
+          ) : null}
+        </div>
       </section>
 
       {!isShort ? (

@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { getCohort } from '../../lib/server/check.mjs';
+import { formatFullDate } from '../../lib/ui/format.mjs';
 import Footer from '../_components/Footer.jsx';
 import BackToCheckLink from '../_components/BackToCheckLink.jsx';
 
@@ -6,7 +8,39 @@ export const metadata = {
   title: 'Method — Covered',
 };
 
+const intFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+
 export default function MethodPage() {
+  const cohort = getCohort();
+  const meta = cohort?._meta || null;
+  const filters = meta?.filters || null;
+  const dropped = meta?.dropped || null;
+  const sensitivityRatios = (cohort?.USD?.sensitivity || [])
+    .map(entry => entry.holdingsToBill)
+    .filter(Number.isFinite)
+    .sort((a, b) => b - a);
+  const measuredDate = meta ? formatFullDate(meta.date) : '';
+  const poolsUsed = Number.isInteger(meta?.poolsUsed) ? intFmt.format(meta.poolsUsed) : null;
+  const tradesRead = Number.isInteger(meta?.tradesRead) ? intFmt.format(meta.tradesRead) : null;
+  const minUsd = filters ? intFmt.format(filters.walletShowsUsd.min) : null;
+  const maxUsd = filters ? intFmt.format(filters.walletShowsUsd.max) : null;
+  const minDays = filters ? intFmt.format(filters.minimumHistoryDays) : null;
+  const minSharePct = filters ? Math.round(filters.minimumHistorySaleShare * 100) : null;
+  const repeatCutoff = Number.isInteger(filters?.maximumTradesPerAddress)
+    ? filters.maximumTradesPerAddress + 1
+    : 3;
+  const highFreqDropped = Number.isInteger(meta?.highFrequencyDropped)
+    ? intFmt.format(meta.highFrequencyDropped)
+    : null;
+  const candidatesFound = Number.isInteger(meta?.candidatesFound)
+    ? intFmt.format(meta.candidatesFound)
+    : null;
+  const candidatesTried = Number.isInteger(meta?.candidatesTried)
+    ? intFmt.format(meta.candidatesTried)
+    : null;
+  const walletsKept = meta ? intFmt.format(meta.walletsKept) : null;
+  const failedWallets = Number.isInteger(meta?.failedWallets) ? meta.failedWallets : 0;
+
   return (
     <main className="shell">
       <header className="hd meta">
@@ -14,7 +48,7 @@ export default function MethodPage() {
         <div className="hd-right">
           <BackToCheckLink />
           <Link href="/check">Check my wallet</Link>
-          <Link href="/">Samples</Link>
+          <Link href="/?s=ars">Examples</Link>
         </div>
       </header>
 
@@ -33,7 +67,7 @@ export default function MethodPage() {
           <li>Turning crypto into money to pay the bill costs extra. Fees charged by banks, exchanges or people buying your crypto are not included.</li>
           <li>USDC, EURC, and PAXG are issued by companies that can freeze tokens in a wallet.</li>
           <li>Tokens with under 30 days of price history, or no reliable market price, count as zero in the worst-stretch check.</li>
-          <li>The samples on the home page are made-up holdings priced with live data, not anyone&apos;s real wallet.</li>
+          <li>The example wallets are made-up holdings priced with live data, not anyone&apos;s real wallet.</li>
           <li>The swap sells the counted, unlocked token that caused the largest loss in the worst stretch, excluding the target coin. Selling a token other than SOL needs at least 0.02 SOL for fees and a new token account.</li>
         </ul>
       </section>
@@ -85,6 +119,47 @@ export default function MethodPage() {
           </div>
         </div>
       </section>
+
+      {meta && filters ? (
+        <section className="section" id="real-wallets">
+          <h2 className="sec section-title">Real wallets</h2>
+          <div className="method-list">
+            <div className="method-row">
+              <p className="method-term">Where the wallets came from</p>
+              <p className="method-def">
+                On {measuredDate}, we read {tradesRead ? `${tradesRead} ` : ''}recent trades on the {poolsUsed || 20} busiest Solana pools on CoinGecko. Trades CoinGecko flags as anomalous were left out. Addresses that traded {repeatCutoff} or more times in those lists{highFreqDropped ? ` (${highFreqDropped} addresses)` : ''} were left out as likely automated.
+              </p>
+            </div>
+            <div className="method-row">
+              <p className="method-term">Filters</p>
+              <p className="method-def">
+                {candidatesFound && candidatesTried
+                  ? `From ${candidatesFound} remaining addresses, we checked ${candidatesTried} in a shuffled order and kept ${walletsKept} wallets `
+                  : `We kept ${walletsKept} wallets `}
+                worth ${minUsd} to ${maxUsd} with at least {minSharePct}% of their sale value in tokens with {minDays} or more days of CoinGecko prices.
+                {dropped
+                  ? ` Left out along the way: ${intFmt.format(dropped.underMinimum)} under $${minUsd}, ${intFmt.format(dropped.overMaximum)} over $${maxUsd}, and ${intFmt.format(dropped.shortHistory)} without enough price history${failedWallets > 0 ? `, plus ${intFmt.format(failedWallets)} whose balances did not load` : ''}.`
+                  : (failedWallets > 0 ? ` ${intFmt.format(failedWallets)} ${failedWallets === 1 ? 'wallet' : 'wallets'} did not load and ${failedWallets === 1 ? 'was' : 'were'} skipped.` : '')}
+              </p>
+            </div>
+            <div className="method-row">
+              <p className="method-term">Bill rule and sale value</p>
+              <p className="method-def">
+                Each kept wallet was checked against a {meta.windowDays}-day bill it held {meta.holdingsToBill} times over
+                {sensitivityRatios.length >= 2
+                  ? ` (and compared with holding ${sensitivityRatios.map(r => `${r} times`).join(' and ')} over)`
+                  : ''}. Sale values in this measurement use CoinGecko&apos;s pool-reserve estimate, without Jupiter quotes.
+              </p>
+            </div>
+            <div className="method-row">
+              <p className="method-term">Privacy and limits</p>
+              <p className="method-def">
+                Only group totals are published; wallet addresses are not published. Wallets that traded today on busy pools are not all Solana users. History, not a forecast.
+              </p>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <section className="section">
         <h2 className="sec section-title">Data sources</h2>
