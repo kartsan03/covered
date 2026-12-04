@@ -1,14 +1,19 @@
 {
   "_meta": {
     "date": "2026-12-04",
-    "asOf": "2026-12-04T16:29:48.285Z",
+    "asOf": "2026-12-04T17:02:52.951Z",
     "poolsUsed": 20,
     "tradesRead": 6000,
-    "candidatesFound": 1096,
-    "candidatesTried": 400,
-    "walletsKept": 70,
+    "candidatesFound": 1082,
+    "candidatesTried": 922,
+    "walletsKept": 150,
     "failedWallets": 1,
-    "highFrequencyDropped": 198,
+    "dropped": {
+      "underMinimum": 628,
+      "overMaximum": 44,
+      "shortHistory": 99
+    },
+    "highFrequencyDropped": 197,
     "filters": {
       "walletShowsUsd": {
         "min": 100,
@@ -21,7 +26,7 @@
       "equalSymbolPools": "excluded",
       "nonAsciiLetterPools": "excluded",
       "requestedWallets": 150,
-      "maximumCandidates": 400,
+      "maximumCandidates": 1096,
       "poolSort": "h24_volume_usd_desc",
       "poolPages": [
         1,
@@ -36,122 +41,122 @@
     "source": "Derived from CoinGecko and GeckoTerminal data"
   },
   "ARS": {
-    "walletsShort": 47,
-    "walletsChecked": 70,
-    "pctShort": 67.14,
-    "medianWorstFallPct": 44.92,
+    "walletsShort": 95,
+    "walletsChecked": 150,
+    "pctShort": 63.33,
+    "medianWorstFallPct": 44.77,
     "sensitivity": [
       {
         "holdingsToBill": 1.25,
-        "walletsShort": 54,
-        "walletsChecked": 70,
-        "pctShort": 77.14
+        "walletsShort": 119,
+        "walletsChecked": 150,
+        "pctShort": 79.33
       },
       {
         "holdingsToBill": 2,
-        "walletsShort": 6,
-        "walletsChecked": 70,
-        "pctShort": 8.57
+        "walletsShort": 17,
+        "walletsChecked": 150,
+        "pctShort": 11.33
       }
     ]
   },
   "TRY": {
-    "walletsShort": 46,
-    "walletsChecked": 70,
-    "pctShort": 65.71,
-    "medianWorstFallPct": 44.5,
+    "walletsShort": 93,
+    "walletsChecked": 150,
+    "pctShort": 62,
+    "medianWorstFallPct": 44.34,
     "sensitivity": [
       {
         "holdingsToBill": 1.25,
-        "walletsShort": 54,
-        "walletsChecked": 70,
-        "pctShort": 77.14
+        "walletsShort": 119,
+        "walletsChecked": 150,
+        "pctShort": 79.33
       },
       {
         "holdingsToBill": 2,
-        "walletsShort": 6,
-        "walletsChecked": 70,
-        "pctShort": 8.57
+        "walletsShort": 16,
+        "walletsChecked": 150,
+        "pctShort": 10.67
       }
     ]
   },
   "PHP": {
-    "walletsShort": 47,
-    "walletsChecked": 70,
-    "pctShort": 67.14,
-    "medianWorstFallPct": 45.54,
+    "walletsShort": 96,
+    "walletsChecked": 150,
+    "pctShort": 64,
+    "medianWorstFallPct": 45.38,
     "sensitivity": [
       {
         "holdingsToBill": 1.25,
-        "walletsShort": 54,
-        "walletsChecked": 70,
-        "pctShort": 77.14
+        "walletsShort": 121,
+        "walletsChecked": 150,
+        "pctShort": 80.67
       },
       {
         "holdingsToBill": 2,
-        "walletsShort": 7,
-        "walletsChecked": 70,
-        "pctShort": 10
+        "walletsShort": 18,
+        "walletsChecked": 150,
+        "pctShort": 12
       }
     ]
   },
   "NGN": {
-    "walletsShort": 48,
-    "walletsChecked": 70,
-    "pctShort": 68.57,
-    "medianWorstFallPct": 47.09,
+    "walletsShort": 100,
+    "walletsChecked": 150,
+    "pctShort": 66.67,
+    "medianWorstFallPct": 46.92,
     "sensitivity": [
       {
         "holdingsToBill": 1.25,
-        "walletsShort": 57,
-        "walletsChecked": 70,
-        "pctShort": 81.43
+        "walletsShort": 122,
+        "walletsChecked": 150,
+        "pctShort": 81.33
       },
       {
         "holdingsToBill": 2,
-        "walletsShort": 7,
-        "walletsChecked": 70,
-        "pctShort": 10
+        "walletsShort": 24,
+        "walletsChecked": 150,
+        "pctShort": 16
       }
     ]
   },
   "USD": {
-    "walletsShort": 47,
-    "walletsChecked": 70,
-    "pctShort": 67.14,
-    "medianWorstFallPct": 44.93,
+    "walletsShort": 95,
+    "walletsChecked": 150,
+    "pctShort": 63.33,
+    "medianWorstFallPct": 44.77,
     "sensitivity": [
       {
         "holdingsToBill": 1.25,
-        "walletsShort": 54,
-        "walletsChecked": 70,
-        "pctShort": 77.14
+        "walletsShort": 119,
+        "walletsChecked": 150,
+        "pctShort": 79.33
       },
       {
         "holdingsToBill": 2,
-        "walletsShort": 6,
-        "walletsChecked": 70,
-        "pctShort": 8.57
+        "walletsShort": 17,
+        "walletsChecked": 150,
+        "pctShort": 11.33
       }
     ]
   },
   "EUR": {
-    "walletsShort": 47,
-    "walletsChecked": 70,
-    "pctShort": 67.14,
-    "medianWorstFallPct": 45.72,
+    "walletsShort": 96,
+    "walletsChecked": 150,
+    "pctShort": 64,
+    "medianWorstFallPct": 45.55,
     "sensitivity": [
       {
         "holdingsToBill": 1.25,
-        "walletsShort": 55,
-        "walletsChecked": 70,
-        "pctShort": 78.57
+        "walletsShort": 122,
+        "walletsChecked": 150,
+        "pctShort": 81.33
       },
       {
         "holdingsToBill": 2,
-        "walletsShort": 7,
-        "walletsChecked": 70,
-        "pctShort": 10
+        "walletsShort": 19,
+        "walletsChecked": 150,
+        "pctShort": 12.67
       }
     ]
   }

@@ -66,7 +66,13 @@ test('README quotes the real-wallet cohort exactly as data/cohort.json has it', 
     `$${n(meta.filters.walletShowsUsd.min)} to $${n(meta.filters.walletShowsUsd.max)}`,
     `${Math.round(meta.filters.minimumHistorySaleShare * 100)}% of sale value`,
     `${meta.filters.minimumHistoryDays} or more days`,
+    `${n(meta.dropped.underMinimum)} held under $${n(meta.filters.walletShowsUsd.min)}`,
+    `${n(meta.dropped.overMaximum)} held over $${n(meta.filters.walletShowsUsd.max)}`,
+    `${n(meta.dropped.shortHistory)} had too little price history`,
   ];
+  // The cross-currency range quoted in the README.
+  const pcts = ['ARS', 'TRY', 'PHP', 'NGN', 'USD', 'EUR'].map(code => Math.round(cohort[code].pctShort));
+  claims.push(`between ${Math.min(...pcts)}% and ${Math.max(...pcts)}%`);
   for (const claim of claims) assert.ok(readme.includes(claim), `README is missing cohort claim: ${claim}`);
 });
 
