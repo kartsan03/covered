@@ -6,6 +6,7 @@ import { runCheck } from '../lib/server/check.mjs';
 import { buildSavings } from '../lib/engine/savings.mjs';
 import { SAMPLES, sampleInput } from '../lib/samples.mjs';
 import { createFixtureFetch } from './fixture-fetch.mjs';
+import { loadSaleQuotes } from '../lib/server/sale-quotes.mjs';
 
 export async function buildDerived({ raw } = {}) {
   const fixtures = raw ? await createFixtureFetch(resolve(raw)) : null;
@@ -23,7 +24,7 @@ export async function buildDerived({ raw } = {}) {
   const samples = [];
   for (const sample of SAMPLES) {
     const start = client.stats.calls;
-    const answer = await runCheck(sampleInput(sample, time), { ...deps, client }).catch(error => {
+    const answer = await runCheck(sampleInput(sample, time), { ...deps, client, ...(!fixtures ? { loadSaleQuotes } : {}) }).catch(error => {
       if (fixtures?.missing.length) throw new Error(fixtures.missing.join('\n'));
       throw error;
     });

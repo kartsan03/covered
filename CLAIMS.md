@@ -4,11 +4,11 @@ Every number in the README, where it comes from, and the command that shows it.
 
 | Claim (README) | Source | Check |
 |---|---|---|
-| First sample: ARS 44,992 short, worst 21 days leave ARS 405,008 of ARS 620,460, 16 Jan to 6 Feb 2026 | `data/samples.json`, first entry (`shortBy`, `funnel`) | `node -e "const [a]=require('./data/samples.json');console.log(a.shortBy,a.funnel)"` |
+| First sample: ARS 59,888 short, worst 21 days leave ARS 390,112 of ARS 597,628, 16 Jan to 6 Feb 2026 | `data/samples.json`, first entry (`shortBy`, `funnel`) | `node -e "const [a]=require('./data/samples.json');console.log(a.shortBy,a.funnel)"` |
 | On its own worst 21 days, in pesos: SOL −44.9%, JUP −31.9%, USDC −5.7% (not the shared stretch) | `holdings[].worstRatio` of the same entry | same file; each is that token's own worst 21-day change |
-| Median ARS 1,750 per dollar on Bitso and Binance, 8.17% above the reference | `rate` of the same entry | `node -e "const [a]=require('./data/samples.json');console.log(a.rate)"` |
-| Swap about 1.02 SOL for 69.10 USDC leaves ARS 459,002 | `protect` of the same entry | same file, `protect.after` |
-| Short in 11 of the past year's 344 stretches of 21 days, all starting 15-29 Jan 2026 | `funnel.shortStretches`, `funnel.windowsChecked`, `funnel.shortMap` (one mark per stretch from `funnel.firstStart`) of the same entry | `node -e "const [a]=require('./data/samples.json');console.log(a.funnel.shortStretches,a.funnel.windowsChecked,a.funnel.firstStart,a.funnel.shortMap.indexOf('1'),a.funnel.shortMap.lastIndexOf('1'))"` |
+| Median ARS 1,749 per dollar on Bitso and Binance, 8.07% above the reference | `rate` of the same entry | `node -e "const [a]=require('./data/samples.json');console.log(a.rate)"` |
+| Swap about 1.38 SOL for 88.33 USDC leaves ARS 459,001 | `protect` of the same entry | same file, `protect.after` |
+| One drop: short in 18 of the past year's 344 stretches of 21 days, all starting 14 Jan-3 Feb 2026 (`funnel.shortDrops` has one entry) | `funnel.shortStretches`, `funnel.windowsChecked`, `funnel.shortMap` (one mark per stretch from `funnel.firstStart`) of the same entry | `node -e "const [a]=require('./data/samples.json');console.log(a.funnel.shortStretches,a.funnel.windowsChecked,a.funnel.firstStart,a.funnel.shortMap.indexOf('1'),a.funnel.shortMap.lastIndexOf('1'))"` |
 | 44 bill currencies; a full year of daily USDC prices in each | `lib/currencies.mjs`; CoinGecko `/simple/supported_vs_currencies` and `/coins/usd-coin/market_chart` (probe 3 Dec 2026: 365 of 365 days for all 44) | `node --input-type=module -e "import {CURRENCIES} from './lib/currencies.mjs';console.log(CURRENCIES.length)"` |
 | The README quotes these numbers exactly | `test/readme-claims.test.mjs` | `npm test` |
 | The replay matches a hand computation | `test/engine-core.test.mjs`, "joint replay: hand-computed 3 assets with a gap day" | `npm test` |

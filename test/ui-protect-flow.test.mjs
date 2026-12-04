@@ -7,6 +7,7 @@ import * as jsxRuntime from 'react/jsx-runtime';
 import * as protectClient from '../lib/client/protect.mjs';
 import * as walletClient from '../lib/client/wallet.mjs';
 import * as format from '../lib/ui/format.mjs';
+import * as currencies from '../lib/currencies.mjs';
 import * as base58 from '../lib/ui/base58.mjs';
 import example from '../data/fixtures/answer-example.json' with { type: 'json' };
 
@@ -54,6 +55,7 @@ function flow(overrides = {}, answerOverride = null, wallet = { name: 'Phantom' 
         pollTxConfirmation: async () => ({ timedOut: true }),
         ...overrides,
       };
+      if (name.endsWith('/currencies.mjs')) return currencies;
       if (name.endsWith('/format.mjs')) return format;
       if (name.endsWith('/base58.mjs')) return base58;
       if (name.endsWith('/SwapResultContext.jsx')) return { useSwapResult: () => null };
@@ -308,4 +310,21 @@ test('swap review states custody, zero fee, price movement, base-size risk warni
   noSolAnswer.protect.limitReason = 'There is no SOL available to swap after keeping 0.02 for fees. You can sell some of your other tokens yourself.';
   const noSolUi = flow({}, noSolAnswer);
   assert.match(noSolUi.text(), /To sell other tokens, use the swap screen in your wallet app\./);
+});
+
+test('review explains the chosen non-SOL token and carries its input ceiling through quoting and signing',async()=>{
+  const answer=structuredClone(example);
+  const mint='JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
+  Object.assign(answer.protect,{fromMint:mint,fromDecimals:6,fromSymbol:'JUP',inputEstimate:90,inputLimit:91,riskShare:0.8,solEstimate:0,solLimit:0});
+  let request,sends=0;
+  const ui=flow({fetchProtectQuote:async r=>{
+    request=r;return {quote:{transaction:'token-swap',inputMint:mint,inputAmountAtomic:'90000000',inputMaxAtomic:'90450000',inputIn:90,inputMax:90.45,outAmount:'41.250000'},quotedAt:Date.now()};
+  },signAndSendSwap:async()=>{sends++;return 'sig';}},answer);
+  assert.match(ui.text(),/Swaps about 90 JUP \(at most 91\)/);
+  assert.match(ui.text(),/JUP caused 80% of the drop in the worst stretch\./);
+  await ui.button().props.onClick();
+  assert.equal(request.inputMint,mint);assert.equal(request.inputDecimals,6);assert.equal(request.inputLimit,91);assert.equal(request.maxSol,undefined);
+  assert.match(ui.text(),/Swaps about 90 JUP \(at most 90.45\)/);
+  assert.match(ui.text(),/JUP caused 80%/);
+  await ui.button('Approve in Phantom').props.onClick();assert.equal(sends,1);
 });

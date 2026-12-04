@@ -12,9 +12,11 @@ import {
   formatHoldingDuplicateMint,
   isNotableUncounted,
   formatHoldingQuantity,
+  formatHistoryFill,
   formatMoney,
   formatProtectExplanation,
   formatProtectLimitReason,
+  formatProtectSource,
   formatRateLine,
   formatRatioChangePct,
   formatSampleLabel,
@@ -159,7 +161,7 @@ export default function AnswerDisplay({
   );
   const worstPctLabel = formatRatioChangePct(answer.funnel?.worstRatio);
   const rateLine = formatRateLine(answer.rate);
-  const stretchCountLine = formatStretchCount(answer.verdict, answer.funnel?.shortStretches, answer.funnel?.windowsChecked, answer.inputs.window);
+  const stretchCountLine = formatStretchCount(answer.verdict, answer.funnel?.shortStretches, answer.funnel?.windowsChecked, answer.inputs.window, answer.funnel?.shortDrops);
   const strip = stretchCountLine ? stretchStrip(answer) : null;
   const extraNotes = (answer.notes || []).filter(
     n => n && n.trim() !== 'History, not a forecast. Not financial advice.',
@@ -267,10 +269,11 @@ export default function AnswerDisplay({
         {strip ? (
           <div className="stretch-strip-wrap">
             <div className="stretch-strip" role="img" aria-label={stretchCountLine}>
-              {strip.cells.map((short, i) => <span key={i} className={short ? 'bad' : undefined} />)}
+              {strip.cells.map((short, i) => <span key={i} className={[short ? 'bad' : '', strip.filled[i] ? 'filled' : ''].filter(Boolean).join(' ') || undefined} />)}
             </div>
             <div className="stretch-strip-axis meta"><span>{strip.startLabel}</span><span>{strip.endLabel}</span></div>
             <p className="meta stretch-strip-caption">{strip.caption}</p>
+            {formatHistoryFill(answer) ? <p className="meta stretch-strip-caption">{formatHistoryFill(answer)}</p> : null}
           </div>
         ) : null}
 
@@ -319,6 +322,7 @@ export default function AnswerDisplay({
                   Check my own wallet
                 </Link>
                 <p className="meta sample-swap-copy">{formatProtectExplanation(answer)}</p>
+                {formatProtectSource(protect) ? <p className="meta">{formatProtectSource(protect)}</p> : null}
               </>
             ) : null}
             {limitReasonText ? (
@@ -378,7 +382,7 @@ export default function AnswerDisplay({
                     <td className={isNotableUncounted(row) ? 'cell-wrap bad' : 'cell-wrap'}>
                       {uncounted
                         ? (row.reason || 'Not counted')
-                        : (row.impactPct >= 1 ? `${row.impactPct.toFixed(1)}% pool impact` : '')}
+                        : (row.impactPct >= 1 ? `${row.impactPct.toFixed(1)}% ${row.saleSource === 'jupiter' ? 'sale' : 'pool'} impact` : '')}
                     </td>
                   </tr>
                 );

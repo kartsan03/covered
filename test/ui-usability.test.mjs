@@ -404,7 +404,7 @@ test('sample verdict identifies the example and uses an own-wallet button with t
   assert.doesNotMatch(html, />Move ARS/);
   assert.match(html, /class="scope-line base">Before the fees to turn crypto into ARS\./);
   assert.match(html, /what selling everything now would bring; lower when few people are buying that token/);
-  assert.match(html, /class="meta sample-swap-copy">Swaps up to about/);
+  assert.match(html, /class="meta sample-swap-copy">Swaps about/);
   assert.doesNotMatch(html, /Money beyond the bill/);
 });
 
@@ -413,8 +413,8 @@ test('answer shows historical stretch counts as meta below the worst-stretch lin
   const answer = structuredClone(example);
   Object.assign(answer.funnel, { shortStretches: 1, windowsChecked: 344 });
   let html = renderToStaticMarkup(React.createElement(Answer, { answer }));
-  assert.match(html, /class="scope-line meta">Short in 1 of the past year&#x27;s 344 stretches of 21 days\.<\/p>/);
-  assert.ok(html.indexOf('if the worst 21 days') < html.indexOf('Short in 1 of'));
+  assert.match(html, /class="scope-line meta">One drop in the past year would have left you short: the 21-day stretch starting 1 Feb 2026\.<\/p>/);
+  assert.ok(html.indexOf('if the worst 21 days') < html.indexOf('One drop in the past year'));
   assert.match(html, /n=1&amp;m=344/);
   Object.assign(answer, { verdict: 'covered', spare: 0, shortBy: 0, protect: null });
   answer.funnel.shortStretches = 0;
@@ -505,11 +505,12 @@ test('method leads with Limits and explains the numbers without the walkthrough 
   assert.match(html, /Wallet balances, token prices/);
   assert.match(html, /Nothing moves unless you approve the swap in your wallet\./);
   assert.match(html, /Jupiter, a Solana swap service, finds the swap price\./);
-  assert.match(html, /when there are few buyers and selling it all would push the price down/);
+  assert.match(html, /Jupiter what selling each token&#x27;s full movable amount into USDC would bring/);
+  assert.match(html, /half a year \(183 days\) of on-chain daily prices/);
   assert.match(html, /CoinGecko&#x27;s overall rate/);
   assert.doesNotMatch(html, /reference currency rate/);
   assert.match(html, /every stretch of the length used in your check in the past 365 days with your bill\. All your holdings follow the same dates\./);
-  assert.match(html, /The count shows how many stretches would leave you short\. History, not a forecast\./);
+  assert.match(html, /Overlapping short stretches are grouped into one drop, including starts a few days apart\. History, not a forecast\./);
 });
 
 test('sample timestamp stays absolute through mount and own checks keep local time', () => {
@@ -592,4 +593,17 @@ test('legend shapes, sample swap separator and manual-link wrapping follow the e
   assert.match(rule('link-tool-manual'), /flex-basis: 100%/);
   assert.match(rule('copy-link-url'), /white-space: normal/);
   assert.match(rule('copy-link-url'), /overflow-wrap: anywhere/);
+});
+
+test('filled history cells keep the short colour at half height and explain the latest measured start in meta text', () => {
+  const Answer=answerComponent();
+  const answer=structuredClone(example);
+  Object.assign(answer.funnel,{shortStretches:1,windowsChecked:344,shortMap:'1'+'0'.repeat(343),fillMap:'1'.repeat(182)+'0'.repeat(162),filledStretches:182,
+    firstStart:'2025-12-05',lastStart:'2026-11-13'});
+  answer.holdings[0].historyFrom='2026-06-05';
+  const html=renderToStaticMarkup(React.createElement(Answer,{answer}));
+  assert.match(html,/<span class="bad filled"><\/span><span class="filled"><\/span>/);
+  assert.match(html,/class="meta stretch-strip-caption">Before 5 Jun 2026: SOL has no CoinGecko prices yet, so its own worst 21 days stand in\./);
+  const css=readFileSync(new URL('../app/globals.css',import.meta.url),'utf8');
+  assert.match(css,/\.stretch-strip span\.filled\s*\{[^}]*height: 50%;[^}]*align-self: flex-end;/);
 });

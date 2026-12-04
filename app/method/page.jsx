@@ -34,7 +34,7 @@ export default function MethodPage() {
           <li>USDC, EURC, and PAXG are issued by companies that can freeze tokens in a wallet.</li>
           <li>Tokens with under 30 days of price history, or no reliable market price, count as zero in the worst-stretch check.</li>
           <li>The samples on the home page are made-up holdings priced with live data, not anyone&apos;s real wallet.</li>
-          <li>The swap button only sells SOL. If the rest of the gap is in other tokens, you would need to sell some of those yourself.</li>
+          <li>The swap sells the counted, unlocked token that caused the largest loss in the worst stretch, excluding the target coin. Selling a token other than SOL needs at least 0.02 SOL for fees and a new token account.</li>
         </ul>
       </section>
 
@@ -50,7 +50,7 @@ export default function MethodPage() {
           <div className="method-row">
             <p className="method-term">Could sell for now</p>
             <p className="method-def">
-              What selling everything now would bring. We lower a token&apos;s value when there are few buyers and selling it all would push the price down. Tokens frozen in your wallet, or made so they cannot be transferred, count as zero: they cannot be sold.
+              What selling everything now would bring. We ask Jupiter what selling each token&apos;s full movable amount into USDC would bring. If Jupiter does not answer, we use CoinGecko&apos;s pool-reserve estimate: V × (R/2) / (R/2 + V), where V is the token value and R is the pool reserve. A token with no Jupiter route counts as zero. USDC keeps its priced value. Tokens frozen in your wallet, or made so they cannot be transferred, count as zero: they cannot be sold.
             </p>
           </div>
           <div className="method-row">
@@ -62,7 +62,7 @@ export default function MethodPage() {
           <div className="method-row">
             <p className="method-term">How often</p>
             <p className="method-def">
-              We compare every stretch of the length used in your check in the past 365 days with your bill. All your holdings follow the same dates. The stretches start one day apart, so neighbouring ones share most of their days. The count shows how many stretches would leave you short. History, not a forecast.
+              We compare every stretch of the length used in your check in the past 365 days with your bill. All your holdings follow the same dates. The stretches start one day apart, so neighbouring ones share most of their days. Overlapping short stretches are grouped into one drop, including starts a few days apart. History, not a forecast.
             </p>
           </div>
           <div className="method-row">
@@ -74,7 +74,7 @@ export default function MethodPage() {
           <div className="method-row">
             <p className="method-term">Swap amount</p>
             <p className="method-def">
-              If you are short, we calculate how much SOL to sell for a set amount of USDC (a digital US dollar), or EURC (a digital euro) for a euro bill. Jupiter, a Solana swap service, finds the swap price. We keep 0.02 SOL for network fees and check the new balances against the same past dates. If there is not enough SOL to close the gap, we show what is still missing. Nothing moves unless you approve the swap in your wallet.
+              If you are short, we calculate how much of the token causing the largest loss to sell for a set amount of USDC (a digital US dollar), or EURC (a digital euro) for a euro bill. Jupiter, a Solana swap service, finds the swap price. We keep 0.02 SOL for network fees and check the new balances against the same past dates. If that token cannot close the gap, we show what is still missing. Nothing moves unless you approve the swap in your wallet.
             </p>
           </div>
           <div className="method-row">
@@ -92,7 +92,7 @@ export default function MethodPage() {
           <div className="method-row">
             <p className="method-term">CoinGecko</p>
             <p className="method-def">
-              Wallet balances, token prices, daily prices over the past year, local exchange prices, and overall currency rates.{' '}
+              Wallet balances, token prices, daily prices over the past year for listed coins, local exchange prices, and overall currency rates.{' '}
               <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">
                 Data provided by CoinGecko
               </a>.
@@ -101,7 +101,7 @@ export default function MethodPage() {
           <div className="method-row">
             <p className="method-term">GeckoTerminal</p>
             <p className="method-def">
-              The size of Solana trading markets and past prices for tokens not listed on CoinGecko.{' '}
+              The size of Solana trading markets and past prices for tokens not listed on CoinGecko. CoinGecko keeps about half a year (183 days) of on-chain daily prices; older stretches use that token&apos;s own worst 21 days for a 21-day check. Half-height marks show where prices were filled.{' '}
               <a href="https://www.geckoterminal.com" target="_blank" rel="noopener noreferrer">
                 On-chain data provided by GeckoTerminal
               </a>.

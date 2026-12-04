@@ -120,7 +120,7 @@ test('card query validation bounds inputs, ignores wallets, and /card renders va
 
   // buildCardPath never puts wallet in query
   const cardPath = buildCardPath(example, { beforeShort: 62000 });
-  assert.equal(cardPath, '/card?c=ARS&b=450000&d=2026-12-23&short=62000&before=62000');
+  assert.equal(cardPath, '/card?c=ARS&b=450000&d=2026-12-23&short=62000&before=62000&drops=1');
   assert.equal(cardPath.includes('w='), false);
 
   // Invalid queries rejected
@@ -284,5 +284,16 @@ test('client files never import lib/server or node: modules or reference COINGEC
       const name = m[1] || m[2] || '';
       assert.equal(name, 'NEXT_PUBLIC_SITE_URL', `${rel} accesses forbidden process.env.${name || '(bare)'}`);
     }
+  }
+});
+
+test('share cards use separate-drop words and accept drop counts without legacy stretch parameters', () => {
+  const source=readFileSync(new URL('../app/card/route.js',import.meta.url),'utf8');
+  const buildTree=runInNewContext(`(${source.slice(source.indexOf('function buildCardTree'),source.indexOf('export async function GET')).trim()})`,{h,formatDate,formatMoney,formatStretchCount});
+  for(const [drops,text] of [[1,'One drop in the past year would have left you short.'],[3,'3 separate drops in the past year would have left you short.']]) {
+    const card=parseCardQuery(`c=ARS&b=450000&d=2026-12-23&short=62000&drops=${drops}`).card;
+    const html=renderToStaticMarkup(buildTree(card));
+    assert.ok(html.includes(text));assert.ok(html.indexOf('if the worst stretch')<html.indexOf(text));
+    assert.ok(html.indexOf(text)<html.indexOf('Data provided by CoinGecko'));
   }
 });

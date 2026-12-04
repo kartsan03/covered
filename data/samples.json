@@ -2,11 +2,11 @@
   {
     "source": "Derived from CoinGecko and GeckoTerminal data",
     "version": 1,
-    "asOf": "2026-12-03T17:50:52.494Z",
+    "asOf": "2026-12-04T17:03:30.042Z",
     "inputs": {
       "currency": "ARS",
       "bill": 450000,
-      "dueDate": "2026-12-24",
+      "dueDate": "2026-12-25",
       "daysUntilDue": 21,
       "window": 21,
       "kind": "sample",
@@ -14,50 +14,58 @@
       "wallet": null
     },
     "verdict": "short",
-    "shortBy": 44992.016462771164,
+    "shortBy": 59887.59037421335,
     "spare": 0,
     "funnel": {
-      "walletShows": 620460.1051609665,
-      "couldSellNow": 620456.7058273253,
-      "worstStretch": 405007.98353722884,
-      "worstRatio": 0.6527578471364666,
+      "walletShows": 597627.9769533699,
+      "couldSellNow": 594406.0779048308,
+      "worstStretch": 390112.40962578665,
+      "worstRatio": 0.6563062258731593,
       "worstWindow": {
         "start": "2026-01-16",
         "end": "2026-02-06"
       },
       "windowsChecked": 344,
-      "shortStretches": 11,
-      "shortMap": "00000000000000000000000000000000000000000011110111110001100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-      "firstStart": "2025-12-04",
-      "lastStart": "2026-11-12"
+      "shortStretches": 18,
+      "shortMap": "00000000000000000000000000000000000000001111111111110111110010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "shortDrops": [
+        {
+          "firstStart": "2026-01-14",
+          "lastStart": "2026-02-03"
+        }
+      ],
+      "fillMap": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "filledStretches": 0,
+      "firstStart": "2025-12-05",
+      "lastStart": "2026-11-13"
     },
     "rate": {
       "currency": "ARS",
-      "usdToLocal": 1749.6510004653328,
+      "usdToLocal": 1749.071506511968,
       "source": "local",
-      "reference": 1617.4937416580456,
-      "gapPct": 8.1704958358489,
+      "reference": 1618.5045717047649,
+      "gapPct": 8.067134136647969,
       "exchanges": [
         {
           "id": "bitso",
           "name": "Bitso",
           "pair": "USDT/ARS",
-          "price": 1747.8497125444692,
-          "at": "2026-12-03T17:49:44+00:00"
+          "price": 1746.8691499904899,
+          "at": "2026-12-04T17:02:01+00:00"
         },
         {
           "id": "binance",
           "name": "Binance",
           "pair": "USDT/ARS",
-          "price": 1749.6510004653328,
-          "at": "2026-12-03T17:49:44+00:00"
+          "price": 1749.071506511968,
+          "at": "2026-12-04T17:02:02+00:00"
         },
         {
           "id": "binance",
           "name": "Binance",
           "pair": "USDC/ARS",
-          "price": 1751.8354801463984,
-          "at": "2026-12-03T17:49:08+00:00"
+          "price": 1749.626488168206,
+          "at": "2026-12-04T17:02:02+00:00"
         }
       ],
       "dropped": []
@@ -69,11 +77,13 @@
         "name": "Solana",
         "coinId": "solana",
         "amount": 3.5,
-        "priceUsd": 67.99766828122043,
-        "valueLocal": 416402.65918141505,
-        "couldSellLocal": 416402.646859488,
-        "impactPct": 0.000002959137454012128,
+        "priceUsd": 64.6727223283364,
+        "valueLocal": 395910.2555556874,
+        "couldSellLocal": 393358.31643044646,
+        "impactPct": 0.002427869862865494,
+        "saleSource": "jupiter",
         "historyDays": 365,
+        "historyFrom": "2025-12-05",
         "historySource": "coingecko",
         "counted": true,
         "reason": null,
@@ -85,11 +95,13 @@
         "name": "USDC",
         "coinId": "usd-coin",
         "amount": 60,
-        "priceUsd": 1.0014464737481208,
-        "valueLocal": 105130.90948235274,
-        "couldSellLocal": 105130.86891137846,
-        "impactPct": 0.00003859090964980671,
+        "priceUsd": 0.999827830156831,
+        "valueLocal": 104926.22214870004,
+        "couldSellLocal": 104926.22214870004,
+        "impactPct": 0,
+        "saleSource": "pool",
         "historyDays": 365,
+        "historyFrom": "2025-12-05",
         "historySource": "coingecko",
         "counted": true,
         "reason": null,
@@ -101,11 +113,13 @@
         "name": "Jupiter",
         "coinId": "jupiter-exchange-solana",
         "amount": 250,
-        "priceUsd": 0.22616290099199993,
-        "valueLocal": 98926.53649719867,
-        "couldSellLocal": 98923.19005645883,
-        "impactPct": 0.0033827533625726716,
+        "priceUsd": 0.2213551564670012,
+        "valueLocal": 96791.49924898255,
+        "couldSellLocal": 96121.53932568431,
+        "impactPct": 0.24441382557232205,
+        "saleSource": "jupiter",
         "historyDays": 365,
+        "historyFrom": "2025-12-05",
         "historySource": "coingecko",
         "counted": true,
         "reason": null,
@@ -119,20 +133,26 @@
     "protect": {
       "possible": true,
       "from": "SOL",
+      "fromMint": "So11111111111111111111111111111111111111112",
+      "fromDecimals": 9,
+      "fromSymbol": "SOL",
+      "inputEstimate": 1.3814306347974155,
+      "inputLimit": 1.3952449411453896,
+      "riskShare": 0.8649986418790521,
       "target": "USDC",
       "targetMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
       "targetDecimals": 6,
-      "outAmount": "69.100000",
-      "outAmountAtomic": "69100000",
-      "localAmount": 121075.76408717624,
-      "solEstimate": 1.0228952243699867,
-      "solLimit": 1.0331241766136865,
+      "outAmount": "88.330000",
+      "outAmountAtomic": "88330000",
+      "localAmount": 154468.8867065779,
+      "solEstimate": 1.3814306347974155,
+      "solLimit": 1.3952449411453896,
       "keepSol": 0.02,
       "after": {
-        "worstStretch": 459001.98442192073,
+        "worstStretch": 459000.5003454117,
         "verdict": "covered",
         "shortBy": 0,
-        "spare": 9001.98442192073
+        "spare": 9000.50034541171
       },
       "limitReason": null
     },
@@ -166,11 +186,11 @@
   {
     "source": "Derived from CoinGecko and GeckoTerminal data",
     "version": 1,
-    "asOf": "2026-12-03T17:50:52.494Z",
+    "asOf": "2026-12-04T17:03:30.042Z",
     "inputs": {
       "currency": "TRY",
       "bill": 12000,
-      "dueDate": "2026-12-17",
+      "dueDate": "2026-12-18",
       "daysUntilDue": 14,
       "window": 14,
       "kind": "sample",
@@ -178,71 +198,87 @@
       "wallet": null
     },
     "verdict": "short",
-    "shortBy": 2084.681526901026,
+    "shortBy": 2530.639536799539,
     "spare": 0,
     "funnel": {
-      "walletShows": 15322.64987971108,
-      "couldSellNow": 15322.647952573974,
-      "worstStretch": 9915.318473098974,
-      "worstRatio": 0.6471021525645213,
+      "walletShows": 14683.056860448985,
+      "couldSellNow": 14595.53412223503,
+      "worstStretch": 9469.36046320046,
+      "worstRatio": 0.648784784708544,
       "worstWindow": {
         "start": "2026-01-23",
         "end": "2026-02-06"
       },
       "windowsChecked": 351,
-      "shortStretches": 15,
-      "shortMap": "000000000000000000000000000000000000000000000110011111111110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000",
-      "firstStart": "2025-12-04",
-      "lastStart": "2026-11-19"
+      "shortStretches": 27,
+      "shortMap": "000000000000000000000000000000000000000000001111111111111100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000111111100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011101011000000000000",
+      "shortDrops": [
+        {
+          "firstStart": "2026-01-18",
+          "lastStart": "2026-01-31"
+        },
+        {
+          "firstStart": "2026-05-22",
+          "lastStart": "2026-05-28"
+        },
+        {
+          "firstStart": "2026-11-01",
+          "lastStart": "2026-11-08"
+        }
+      ],
+      "fillMap": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "filledStretches": 0,
+      "firstStart": "2025-12-05",
+      "lastStart": "2026-11-20"
     },
     "rate": {
       "currency": "TRY",
-      "usdToLocal": 50.87787768254302,
+      "usdToLocal": 51.042196464718714,
       "source": "local",
-      "reference": 50.90718443648909,
-      "gapPct": -0.057568993984791206,
+      "reference": 50.95571995969174,
+      "gapPct": 0.16970912214639977,
       "exchanges": [
         {
           "id": "binance",
           "name": "Binance",
           "pair": "USDT/TRY",
-          "price": 50.87637660927564,
-          "at": "2026-12-03T17:49:44+00:00"
+          "price": 51.03460702952159,
+          "at": "2026-12-04T17:02:02+00:00"
         },
         {
           "id": "paribu",
           "name": "Paribu",
           "pair": "USDT/TRY",
-          "price": 50.87937875581041,
-          "at": "2026-12-03T17:49:44+00:00"
+          "price": 51.01058132201456,
+          "at": "2026-12-04T17:02:00+00:00"
         },
         {
           "id": "btcturk",
           "name": "BtcTurk | Kripto",
           "pair": "USDT/TRY",
-          "price": 50.898392350530635,
-          "at": "2026-12-03T17:49:44+00:00"
+          "price": 51.06263702161313,
+          "at": "2026-12-04T17:02:02+00:00"
         },
         {
           "id": "binance",
           "name": "Binance",
           "pair": "USDC/TRY",
-          "price": 50.92719512219525,
-          "at": "2026-12-03T17:49:44+00:00"
-        },
-        {
-          "id": "paribu",
-          "name": "Paribu",
-          "pair": "USDC/TRY",
-          "price": 50.85315558508243,
-          "at": "2026-12-03T17:49:44+00:00"
+          "price": 51.08581115361868,
+          "at": "2026-12-04T17:02:02+00:00"
         },
         {
           "id": "btcturk",
           "name": "BtcTurk | Kripto",
           "pair": "USDC/TRY",
-          "price": 50.87116520221799,
-          "at": "2026-12-03T17:47:31+00:00"
+          "price": 51.04978589991584,
+          "at": "2026-12-04T17:01:21+00:00"
+        },
+        {
+          "id": "paribu",
+          "name": "Paribu",
+          "pair": "USDC/TRY",
+          "price": 51.01075854173776,
+          "at": "2026-12-04T17:02:00+00:00"
         }
       ],
       "dropped": []
@@ -254,11 +290,13 @@
         "name": "Solana",
         "coinId": "solana",
         "amount": 4,
-        "priceUsd": 67.99766828122043,
-        "valueLocal": 13838.308198040273,
-        "couldSellLocal": 13838.30773004649,
-        "impactPct": 0.0000033818713617175436,
+        "priceUsd": 64.6727223283364,
+        "valueLocal": 13204.15119596459,
+        "couldSellLocal": 13117.402783547848,
+        "impactPct": 0.012109414856417472,
+        "saleSource": "jupiter",
         "historyDays": 365,
+        "historyFrom": "2025-12-05",
         "historySource": "coingecko",
         "counted": true,
         "reason": null,
@@ -270,11 +308,13 @@
         "name": "USDC",
         "coinId": "usd-coin",
         "amount": 25,
-        "priceUsd": 1.0014464737481208,
-        "valueLocal": 1273.786779924273,
-        "couldSellLocal": 1273.7865751050997,
-        "impactPct": 0.00001607954930714533,
+        "priceUsd": 0.999827830156831,
+        "valueLocal": 1275.8352134439594,
+        "couldSellLocal": 1275.8352134439594,
+        "impactPct": 0,
+        "saleSource": "pool",
         "historyDays": 365,
+        "historyFrom": "2025-12-05",
         "historySource": "coingecko",
         "counted": true,
         "reason": null,
@@ -286,11 +326,13 @@
         "name": "Bonk",
         "coinId": "bonk",
         "amount": 2000000,
-        "priceUsd": 0.000002069218600865268,
-        "valueLocal": 210.55490174653184,
-        "couldSellLocal": 210.55364742238626,
-        "impactPct": 0.000595723079894645,
+        "priceUsd": 0.0000019892409134548372,
+        "valueLocal": 203.07045104043664,
+        "couldSellLocal": 202.296125243223,
+        "impactPct": 0.15306321450338445,
+        "saleSource": "jupiter",
         "historyDays": 365,
+        "historyFrom": "2025-12-05",
         "historySource": "coingecko",
         "counted": true,
         "reason": null,
@@ -304,20 +346,26 @@
     "protect": {
       "possible": true,
       "from": "SOL",
+      "fromMint": "So11111111111111111111111111111111111111112",
+      "fromDecimals": 9,
+      "fromSymbol": "SOL",
+      "inputEstimate": 2.1848862288180313,
+      "inputLimit": 2.2067350911062116,
+      "riskShare": 0.9878812710374153,
       "target": "USDC",
       "targetMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
       "targetDecimals": 6,
-      "outAmount": "117.390000",
-      "outAmountAtomic": "117390000",
-      "localAmount": 5981.193203812417,
-      "solEstimate": 1.7376677585292597,
-      "solLimit": 1.7550444361145523,
+      "outAmount": "139.690000",
+      "outAmountAtomic": "139690000",
+      "localAmount": 7128.856838639468,
+      "solEstimate": 2.1848862288180313,
+      "solLimit": 2.2067350911062116,
       "keepSol": 0.02,
       "after": {
-        "worstStretch": 12240.023719628694,
+        "worstStretch": 12240.186523512304,
         "verdict": "covered",
         "shortBy": 0,
-        "spare": 240.02371962869438
+        "spare": 240.18652351230412
       },
       "limitReason": null
     },
@@ -351,11 +399,11 @@
   {
     "source": "Derived from CoinGecko and GeckoTerminal data",
     "version": 1,
-    "asOf": "2026-12-03T17:50:52.494Z",
+    "asOf": "2026-12-04T17:03:30.042Z",
     "inputs": {
       "currency": "PHP",
       "bill": 12000,
-      "dueDate": "2027-01-02",
+      "dueDate": "2027-01-03",
       "daysUntilDue": 30,
       "window": 30,
       "kind": "sample",
@@ -363,43 +411,63 @@
       "wallet": null
     },
     "verdict": "short",
-    "shortBy": 1724.9486128403205,
+    "shortBy": 1906.2902503400164,
     "spare": 0,
     "funnel": {
-      "walletShows": 12926.446326729352,
-      "couldSellNow": 12926.440331527876,
-      "worstStretch": 10275.05138715968,
-      "worstRatio": 0.7948863819916918,
+      "walletShows": 12636.859331310103,
+      "couldSellNow": 12604.030220580691,
+      "worstStretch": 10093.709749659984,
+      "worstRatio": 0.8008319222512105,
       "worstWindow": {
         "start": "2026-01-14",
         "end": "2026-02-13"
       },
       "windowsChecked": 335,
-      "shortStretches": 80,
-      "shortMap": "00000000000000000000000000000011111111111111111111111111111100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000011111111111111111001110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111101111111111111111111111111",
-      "firstStart": "2025-12-04",
-      "lastStart": "2026-11-03"
+      "shortStretches": 98,
+      "shortMap": "00000000000000000000000000001111111111111111111111111111111110000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001111111111111111111111111100000000000000000000000000000000000101100000000000000000000000000000000000000000000000000000000000000000000000000000000000111111111111111111111111111111111111",
+      "shortDrops": [
+        {
+          "firstStart": "2026-01-02",
+          "lastStart": "2026-02-03"
+        },
+        {
+          "firstStart": "2026-05-05",
+          "lastStart": "2026-05-30"
+        },
+        {
+          "firstStart": "2026-07-05",
+          "lastStart": "2026-07-08"
+        },
+        {
+          "firstStart": "2026-09-30",
+          "lastStart": "2026-11-04"
+        }
+      ],
+      "fillMap": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "filledStretches": 0,
+      "firstStart": "2025-12-05",
+      "lastStart": "2026-11-04"
     },
     "rate": {
       "currency": "PHP",
-      "usdToLocal": 64.06500685790526,
+      "usdToLocal": 63.95605228882542,
       "source": "local",
-      "reference": 64.12424234541245,
-      "gapPct": -0.09237612070036594,
+      "reference": 63.99434808322168,
+      "gapPct": -0.05984246350390077,
       "exchanges": [
         {
           "id": "coinspro",
           "name": "Coins.ph",
           "pair": "USDT/PHP",
-          "price": 64.0457927418104,
-          "at": "2026-12-03T17:49:09+00:00"
+          "price": 63.927763429234986,
+          "at": "2026-12-04T17:01:19+00:00"
         },
         {
           "id": "coinspro",
           "name": "Coins.ph",
           "pair": "USDC/PHP",
-          "price": 64.08422097400012,
-          "at": "2026-12-03T17:49:09+00:00"
+          "price": 63.98434114841585,
+          "at": "2026-12-04T17:01:19+00:00"
         }
       ],
       "dropped": []
@@ -411,11 +479,13 @@
         "name": "USDC",
         "coinId": "usd-coin",
         "amount": 120,
-        "priceUsd": 1.0014464737481208,
-        "valueLocal": 7698.9210250198075,
-        "couldSellLocal": 7698.915082854786,
-        "impactPct": 0.00007718178951445874,
+        "priceUsd": 0.999827830156831,
+        "valueLocal": 7673.404918239978,
+        "couldSellLocal": 7673.404918239978,
+        "impactPct": 0,
+        "saleSource": "pool",
         "historyDays": 365,
+        "historyFrom": "2025-12-05",
         "historySource": "coingecko",
         "counted": true,
         "reason": null,
@@ -427,11 +497,13 @@
         "name": "Solana",
         "coinId": "solana",
         "amount": 1.2,
-        "priceUsd": 67.99766828122043,
-        "valueLocal": 5227.525301709544,
-        "couldSellLocal": 5227.525248673089,
-        "impactPct": 0.0000010145614325330766,
+        "priceUsd": 64.6727223283364,
+        "valueLocal": 4963.454413070124,
+        "couldSellLocal": 4930.625302340714,
+        "impactPct": 0,
+        "saleSource": "jupiter",
         "historyDays": 365,
+        "historyFrom": "2025-12-05",
         "historySource": "coingecko",
         "counted": true,
         "reason": null,
@@ -445,22 +517,28 @@
     "protect": {
       "possible": true,
       "from": "SOL",
+      "fromMint": "So11111111111111111111111111111111111111112",
+      "fromDecimals": 9,
+      "fromSymbol": "SOL",
+      "inputEstimate": 1.1798966075603252,
+      "inputLimit": 1.18,
+      "riskShare": 0.9293372892408579,
       "target": "USDC",
       "targetMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
       "targetDecimals": 6,
-      "outAmount": "69.420000",
-      "outAmountAtomic": "69420000",
-      "localAmount": 4453.825812973959,
-      "solEstimate": 1.027631758011691,
-      "solLimit": 1.0379080755918078,
+      "outAmount": "75.430000",
+      "outAmountAtomic": "75430000",
+      "localAmount": 4823.37444152368,
+      "solEstimate": 1.1798966075603252,
+      "solLimit": 1.18,
       "keepSol": 0.02,
       "after": {
-        "worstStretch": 12240.13211657547,
+        "worstStretch": 12153.913346885896,
         "verdict": "covered",
         "shortBy": 0,
-        "spare": 240.13211657547072
+        "spare": 153.91334688589632
       },
-      "limitReason": null
+      "limitReason": "In the same worst stretch, all your SOL (keeping 0.02 for fees) gets you to PHP 12,154. That leaves PHP 0 to cover; the rest sits in other tokens you can sell yourself."
     },
     "savings": {
       "currency": "PHP",

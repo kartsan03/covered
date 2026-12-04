@@ -262,6 +262,11 @@ select {
   background: var(--accent);
 }
 
+.stretch-strip span.filled {
+  height: 50%;
+  align-self: flex-end;
+}
+
 .stretch-strip-axis {
   display: flex;
   justify-content: space-between;

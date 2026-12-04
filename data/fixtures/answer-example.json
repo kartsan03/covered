@@ -21,7 +21,10 @@
     "worstStretch": 388000,
     "worstRatio": 0.6058,
     "worstWindow": { "start": "2026-02-01", "end": "2026-02-22" },
-    "windowsChecked": 344
+    "windowsChecked": 344,
+    "shortDrops": [{"firstStart": "2026-02-01", "lastStart": "2026-02-01"}],
+    "fillMap": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "filledStretches": 0
   },
   "rate": {
     "currency": "ARS",
@@ -37,15 +40,21 @@
     ]
   },
   "holdings": [
-    { "mint": "So11111111111111111111111111111111111111112", "symbol": "SOL", "name": "Solana", "coinId": "solana", "amount": 3.5, "priceUsd": 71.86, "valueLocal": 436600, "couldSellLocal": 436500, "impactPct": 0.02, "historyDays": 365, "historySource": "coingecko", "counted": true, "reason": null, "worstRatio": 0.52 },
-    { "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", "symbol": "JUP", "name": "Jupiter", "coinId": "jupiter-exchange-solana", "amount": 250, "priceUsd": 0.2386, "valueLocal": 103600, "couldSellLocal": 100200, "impactPct": 3.3, "historyDays": 365, "historySource": "coingecko", "counted": true, "reason": null, "worstRatio": 0.48 },
-    { "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "symbol": "USDC", "name": "USDC", "coinId": "usd-coin", "amount": 60, "priceUsd": 0.9995, "valueLocal": 104100, "couldSellLocal": 104100, "impactPct": 0, "historyDays": 365, "historySource": "coingecko", "counted": true, "reason": null, "worstRatio": 0.97 },
-    { "mint": "CLn6y4vGYQeGXWuwf3QUdq77vytto5dwwpnDZZajpump", "symbol": "XYZ", "name": "Example new token", "coinId": null, "amount": 19011, "priceUsd": 0.0000565, "valueLocal": 1860, "couldSellLocal": 0, "impactPct": null, "historyDays": 12, "historySource": "geckoterminal", "counted": false, "reason": "under 30 days of price history", "worstRatio": null }
+    { "mint": "So11111111111111111111111111111111111111112", "symbol": "SOL", "name": "Solana", "coinId": "solana", "amount": 3.5, "priceUsd": 71.86, "valueLocal": 436600, "couldSellLocal": 436500, "impactPct": 0.02, "saleSource": "pool", "historyDays": 365, "historyFrom": "2025-12-03", "historySource": "coingecko", "counted": true, "reason": null, "worstRatio": 0.52 },
+    { "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", "symbol": "JUP", "name": "Jupiter", "coinId": "jupiter-exchange-solana", "amount": 250, "priceUsd": 0.2386, "valueLocal": 103600, "couldSellLocal": 100200, "impactPct": 3.3, "saleSource": "pool", "historyDays": 365, "historyFrom": "2025-12-03", "historySource": "coingecko", "counted": true, "reason": null, "worstRatio": 0.48 },
+    { "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "symbol": "USDC", "name": "USDC", "coinId": "usd-coin", "amount": 60, "priceUsd": 0.9995, "valueLocal": 104100, "couldSellLocal": 104100, "impactPct": 0, "saleSource": "pool", "historyDays": 365, "historyFrom": "2025-12-03", "historySource": "coingecko", "counted": true, "reason": null, "worstRatio": 0.97 },
+    { "mint": "CLn6y4vGYQeGXWuwf3QUdq77vytto5dwwpnDZZajpump", "symbol": "XYZ", "name": "Example new token", "coinId": null, "amount": 19011, "priceUsd": 0.0000565, "valueLocal": 1860, "couldSellLocal": 0, "impactPct": null, "historyDays": 12, "historyFrom": "2026-11-21", "historySource": "geckoterminal", "counted": false, "reason": "under 30 days of price history", "worstRatio": null }
   ],
   "notChecked": { "count": 0, "valueLocal": 0 },
   "protect": {
     "possible": true,
     "from": "SOL",
+    "fromMint": "So11111111111111111111111111111111111111112",
+    "fromDecimals": 9,
+    "fromSymbol": "SOL",
+    "inputEstimate": 0.575,
+    "inputLimit": 0.58075,
+    "riskShare": 0.9,
     "target": "USDC",
     "targetMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
     "targetDecimals": 6,

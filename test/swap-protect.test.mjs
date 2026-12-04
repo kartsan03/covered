@@ -527,3 +527,25 @@ test('Next route modules export live handlers wired to global fetch', async t =>
 
   assert.equal(typeof checkRoute.GET, 'function');
 });
+
+test('generic ExactOut swaps validate the source and reject a moved input ceiling before building a transaction', async () => {
+  const mint='JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
+  const quote={...usdcQuote(),inputMint:mint,inAmount:'90000000',otherAmountThreshold:'90450000'};
+  for(const [inputLimit,status,callsExpected] of [['90450000',200,2],['90449999',409,1]]) {
+    const calls=[];
+    const res=await buildProtectSwap({account:ACCOUNT,currency:'ARS',outAmountAtomic:'41250000',inputMint:mint,inputLimit},{fetchImpl:async(url)=>{
+      calls.push(url);return Response.json(calls.length===1?quote:{swapTransaction:TRANSACTION});
+    }});
+    assert.equal(res.status,status);assert.equal(calls.length,callsExpected);
+    assert.equal(new URL(calls[0]).searchParams.get('inputMint'),mint);
+    if(res.ok) {assert.equal(res.data.inputAmountAtomic,'90000000'); assert.equal(res.data.inputMaxAtomic,'90450000'); assert.equal(res.data.inputMint,mint);}
+    else assert.equal(res.message,'The price moved; check again.');
+  }
+  for(const bad of [{inputMint:'bad'},{inputMint:TARGETS.USDC.mint},{inputLimit:'0'},{inputLimit:100},{inputLimit:'-1'},{inputLimit:'1.2'}]) {
+    const res=await buildProtectSwap({account:ACCOUNT,currency:'ARS',outAmountAtomic:'41250000',...bad},{fetchImpl:offline});
+    assert.equal(res.status,400);
+  }
+  const handler=createProtectRouteHandler({fetchImpl:async url=>url.includes('/quote?')?Response.json(quote):Response.json({swapTransaction:TRANSACTION})});
+  const response=await handler.POST(new Request(`${ORIGIN}/api/protect`,{method:'POST',body:JSON.stringify({account:ACCOUNT,currency:'ARS',outAmountAtomic:'41250000',inputMint:mint,inputLimit:'90449999'})}));
+  assert.equal(response.status,409);
+});

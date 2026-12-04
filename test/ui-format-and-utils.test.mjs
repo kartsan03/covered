@@ -222,7 +222,7 @@ test('protect copy builders explain the move size and post-move worst stretch fo
   const after = formatMoney(samples[0].protect.after.worstStretch, 'ARS');
   assert.equal(
     formatProtectExplanation(samples[0]),
-    `Swaps up to about ${formatSol(samples[0].protect.solEstimate)} SOL for ${Number(samples[0].protect.outAmount).toFixed(2)} USDC, a coin that tracks the US dollar. After the move, the worst 21 days would still leave ${after}, above your ARS 450,000 bill.`,
+    `Swaps about ${formatSol(samples[0].protect.solEstimate)} SOL (at most ${formatSol(samples[0].protect.solLimit)}) for ${Number(samples[0].protect.outAmount).toFixed(2)} USDC, a coin that tracks the US dollar. After the move, the worst 21 days would still leave ${after}, above your ARS 450,000 bill.`,
   );
 
   // EUR targets EURC
@@ -240,7 +240,7 @@ test('protect copy builders explain the move size and post-move worst stretch fo
   assert.equal(formatProtectButtonLabel(eurAnswer.protect, 'EUR'), 'Review swap: EUR 500 into EURC');
   assert.equal(
     formatProtectExplanation(eurAnswer),
-    'Swaps up to about 6.25 SOL for 500.00 EURC, a coin that tracks the euro. After the move, the worst 14 days would still leave EUR 1,240, above your EUR 1,200 bill.',
+    'Swaps about 6.25 SOL (at most 6.25) for 500.00 EURC, a coin that tracks the euro. After the move, the worst 14 days would still leave EUR 1,240, above your EUR 1,200 bill.',
   );
 
   // Still short after moving all available SOL
@@ -262,7 +262,7 @@ test('protect copy builders explain the move size and post-move worst stretch fo
   );
   assert.equal(
     formatProtectExplanation(partialAnswer),
-    'Swaps up to about 19.2036 SOL for 1,379.42 USDC, a coin that tracks the US dollar.',
+    'Swaps about 19.2036 SOL (at most 19.2036) for 1,379.42 USDC, a coin that tracks the US dollar.',
   );
   assert.doesNotMatch(formatQuoteSummary({ solIn: 19.2036, solMax: 19.21, outAmount: '1379.42', priceImpactPct: 0 }, 'USDC', partialAnswer), /still short|2,261,732/);
   // Without a limit reason the remaining shortfall must still be shown.

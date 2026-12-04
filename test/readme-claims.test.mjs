@@ -1,5 +1,6 @@
 // Every number the README quotes about the first sample must match data/samples.json (rebuild both together).
 import test from 'node:test';
+import { shortDrops } from '../lib/engine/replay.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -30,6 +31,9 @@ test('README quotes the first sample exactly as data/samples.json has it', () =>
   const [d1, d2] = [day(first), day(last)];
   claims.push(`${f.shortStretches} of the past year's ${f.windowsChecked} stretches of 21 days`,
     d1.split(' ')[1] === d2.split(' ')[1] ? `between ${d1.split(' ')[0]} and ${d2} ${last.slice(0, 4)}` : `between ${d1} and ${d2} ${last.slice(0, 4)}`);
+  const drops = shortDrops(f.shortMap, f.firstStart, ars.inputs.window);
+  assert.equal(drops.length, 1);
+  claims.push(`one drop. ${f.shortStretches} of the past year's`, `not ${f.shortStretches} separate events`);
   for (const claim of claims) assert.ok(readme.includes(claim), `README is missing: ${claim}`);
   assert.equal(ars.verdict, 'short'); assert.equal(ars.protect.after.verdict, 'covered');
   assert.deepEqual(new Set(ars.rate.exchanges.map(e => e.name)), new Set(['Bitso', 'Binance']));

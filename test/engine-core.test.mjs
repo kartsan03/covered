@@ -1006,3 +1006,58 @@ test('the stretch map has one mark per stretch, matches the count, and is dated 
   }
   assert.equal(stretchStrip({ ...a, funnel: { ...a.funnel, shortMap: undefined } }), null);
 });
+
+test('wallet and stated checks load sale quotes once, after locks, and reuse the quoted ratio during sizing', async () => {
+  for (const payload of [input(), stated()]) {
+    const f = fake(); let calls=0;
+    const a=await runCheck(payload,{...f.deps,
+      loadLockedMints:async()=>({checked:true,locked:new Map([[SOL.mint,{amount:1,reason:'locked'}]])}),
+      loadSaleQuotes:async holdings=>{
+        calls++;
+        const sol=holdings.find(h=>h.mint===SOL.mint);
+        assert.equal(sol.lockedAmount,payload.wallet?1:undefined);
+        return new Map([[SOL.mint,{status:'quoted',couldSellUsd:(sol.amount-(sol.lockedAmount||0))*80,impactPct:20}]]);
+      },
+    });
+    assert.equal(calls,1); assert.equal(a.holdings.find(h=>h.mint===SOL.mint).saleSource,'jupiter');
+    if (!payload.wallet) {
+      assert.equal(a.protect.possible,true);
+      const p=a.protect;
+      approx(p.after.worstStretch,((10-p.solEstimate)*80*0.5+100+Number(p.outAmount))*a.rate.usdToLocal,1e-6);
+    } else assert.equal(a.protect.possible,false); // Partially locked source is not swapped.
+  }
+});
+
+test('unanswered sale quotes are disclosed and use the unchanged pool rule; no route is zero', async () => {
+  const f=fake();
+  const ordinary=await runCheck(stated(),f.deps);
+  const a=await runCheck(stated(),{...f.deps,loadSaleQuotes:async()=>new Map([[SOL.mint,{status:'unanswered'}]])});
+  const sol=a.holdings.find(h=>h.mint===SOL.mint);
+  approx(sol.couldSellLocal,ordinary.holdings.find(h=>h.mint===SOL.mint).couldSellLocal);
+  assert.equal(sol.saleSource,'pool');
+  assert.ok(a.notes.includes("Jupiter did not answer for 1 token; their sale value uses CoinGecko's pool-reserve estimate."));
+  const blocked=await runCheck(stated(),{...f.deps,loadSaleQuotes:async()=>new Map([[SOL.mint,{status:'no_route'}]])});
+  assert.equal(blocked.holdings.find(h=>h.mint===SOL.mint).reason,'no route to sell on Jupiter: counted as zero');
+  assert.equal(blocked.protect.possible,false);
+});
+
+test('stated checks protect with the token causing the largest joint loss and keep SOL for fees', async () => {
+  const jup=TOKENS.find(t=>t.symbol==='JUP');
+  const f=fake({handler:path=>{
+    if (!path.includes('/token_price/')) return;
+    const body=structuredClone(priceFixture.body);
+    body.data.attributes.token_prices[jup.mint]='1'; body.data.attributes.total_reserve_in_usd[jup.mint]='1000000000';
+    return ok(body);
+  }});
+  const payload=stated({holdings:[{mint:SOL.mint,amount:0.02},{mint:jup.mint,amount:1000}]});
+  let calls=0;
+  const a=await runCheck(payload,{...f.deps,loadSaleQuotes:async()=>{calls++;return new Map([[jup.mint,{status:'quoted',couldSellUsd:800,impactPct:20}]]);}});
+  assert.equal(calls,1); assert.equal(a.protect.possible,true); assert.equal(a.protect.fromMint,jup.mint);
+  assert.equal(a.protect.fromSymbol,'JUP'); assert.equal(a.protect.fromDecimals,6);
+  approx(a.protect.riskShare,a.holdings.find(h=>h.mint===jup.mint).couldSellLocal*0.5/(a.funnel.couldSellNow-a.funnel.worstStretch));
+  assert.equal(a.protect.solEstimate,0); assert.equal(a.protect.solLimit,0);
+  assert.ok(a.protect.inputLimit<=1000); assert.ok(a.protect.inputEstimate>0);
+  assert.equal(a.protect.after.verdict,'covered');
+  const poor=await runCheck({...payload,holdings:[{mint:SOL.mint,amount:0.019},{mint:jup.mint,amount:1000}]},f.deps);
+  assert.equal(poor.protect.possible,false);
+});

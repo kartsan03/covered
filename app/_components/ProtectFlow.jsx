@@ -20,11 +20,14 @@ import {
   pollTxConfirmation,
   signAndSendSwap,
 } from '../../lib/client/protect.mjs';
+import { SOL } from '../../lib/currencies.mjs';
 import { shortHash } from '../../lib/ui/base58.mjs';
 import {
   formatProtectButtonLabel,
   formatProtectExplanation,
   formatProtectLimitReason,
+  formatProtectSource,
+  formatHoldingAmount,
   formatSol,
   formatSwapCustodyLine,
   formatSwapRiskLine,
@@ -83,7 +86,8 @@ export default function ProtectFlow({ answer, checkedWallet }) {
         account: walletAddress,
         currency,
         outAmountAtomic: protect.outAmountAtomic,
-        maxSol: protect.solLimit ?? protect.solEstimate,
+        maxSol: !protect.fromMint || protect.fromMint === SOL.mint ? protect.solLimit ?? protect.solEstimate : undefined,
+        inputMint: protect.fromMint, inputLimit: protect.inputLimit, inputDecimals: protect.fromDecimals,
       });
       setQuote(q);
       setQuotedAt(at);
@@ -161,12 +165,13 @@ export default function ProtectFlow({ answer, checkedWallet }) {
           account: walletAddress,
           currency,
           outAmountAtomic: protect.outAmountAtomic,
-          maxSol: protect.solLimit ?? protect.solEstimate,
+          maxSol: !protect.fromMint || protect.fromMint === SOL.mint ? protect.solLimit ?? protect.solEstimate : undefined,
+          inputMint: protect.fromMint, inputLimit: protect.inputLimit, inputDecimals: protect.fromDecimals,
         });
         setQuote(refreshed.quote);
         setQuotedAt(refreshed.quotedAt);
         if (!canApproveRefreshedQuote(quote, refreshed.quote)) {
-          setMessage(`The price moved: now at most ${formatSol(refreshed.quote.solMax)} SOL. Review and approve again.`);
+          setMessage(`The price moved: now at most ${protect.fromMint && protect.fromMint !== SOL.mint ? formatHoldingAmount(refreshed.quote.inputMax) : formatSol(refreshed.quote.solMax)} ${protect.fromSymbol || 'SOL'}. Review and approve again.`);
           setPhase('quoted');
           return;
         }
@@ -291,6 +296,7 @@ export default function ProtectFlow({ answer, checkedWallet }) {
           {phase !== 'quoted' ? (
             <>
               <p className="meta">{formatProtectExplanation(answer)}</p>
+              {formatProtectSource(protect) ? <p className="meta">{formatProtectSource(protect)}</p> : null}
               {limitReasonText ? (
                 <>
                   <p className="meta">{limitReasonText}</p>
@@ -323,6 +329,7 @@ export default function ProtectFlow({ answer, checkedWallet }) {
           {phase === 'quoted' && quote ? (
             <div className="quote-box">
               <p className="base">{formatQuoteSummary(quote, target, answer)}</p>
+              {formatProtectSource(protect) ? <p className="meta">{formatProtectSource(protect)}</p> : null}
               <p className="base">{formatSwapCustodyLine(target)}</p>
               <p className="base secondary">{formatSwapRiskLine(target, currency)}</p>
               {limitReasonText ? (
