@@ -27,6 +27,8 @@ import {
   formatProtectExplanation,
   formatProtectLimitReason,
   formatProtectSource,
+  formatSwapCosts,
+  formatSwapSize,
   formatHoldingAmount,
   formatSol,
   formatSwapCustodyLine,
@@ -295,7 +297,8 @@ export default function ProtectFlow({ answer, checkedWallet }) {
 
           {phase !== 'quoted' ? (
             <>
-              <p className="base">{formatProtectExplanation(answer)} You sign it; nothing moves without you.</p>
+              <p className="base">{formatProtectExplanation(answer)}{formatSwapSize(answer) ? ` ${formatSwapSize(answer)}` : ''} You sign it; nothing moves without you.</p>
+              {formatSwapCosts(answer) ? <p className="meta">{formatSwapCosts(answer)}</p> : null}
               {formatProtectSource(protect) ? <p className="meta">{formatProtectSource(protect)}</p> : null}
               {limitReasonText ? (
                 <>

@@ -419,8 +419,34 @@ test('sample verdict keeps its sentence together and moves caveats into details'
   assert.doesNotMatch(html, />Move ARS/);
   assert.match(html, /class="meta">Before the fees to turn crypto into ARS\./);
   assert.match(html, /what selling everything now would bring; lower when few people are buying that token/);
-  assert.match(html, /class="meta">Swaps about/);
   assert.doesNotMatch(html, /Money beyond the bill/);
+  // The swap explanation sits under the Protect button (flag on, the default), with why it is bigger than the gap.
+  const action = html.slice(html.indexOf('aria-label="Protect action"'), html.indexOf('aria-label="Check details"'));
+  assert.match(action, /class="base">Swaps about [^<]+ That is about ARS 71,600 today, more than the ARS 62,000 gap, because the SOL you sell would have fallen in those days too\.<\/p>/);
+  assert.match(action, /class="meta">Network fee: a few cents, plus about 0\.002 SOL the first time this wallet holds USDC\.<\/p>/);
+  assert.equal(html.split('Swaps about').length - 1, 1);
+});
+
+test('the answer-screen additions turn off with NEXT_PUBLIC_COVERED_EXTRAS=off and show when Solana did not answer', () => {
+  const Answer = answerComponent();
+  const saved = process.env.NEXT_PUBLIC_COVERED_EXTRAS;
+  try {
+    process.env.NEXT_PUBLIC_COVERED_EXTRAS = 'off';
+    const off = renderToStaticMarkup(React.createElement(Answer, { answer: example }));
+    assert.match(off, /class="meta">Swaps about/);
+    assert.doesNotMatch(off, /more than the ARS 62,000 gap|Network fee: a few cents/);
+    const unchecked = { ...structuredClone(example), notes: [...example.notes, 'Solana did not answer in time, so frozen tokens could not be checked; none were left out.'] };
+    assert.doesNotMatch(renderToStaticMarkup(React.createElement(Answer, { answer: unchecked })), /unchecked-line/);
+    delete process.env.NEXT_PUBLIC_COVERED_EXTRAS;
+    const on = renderToStaticMarkup(React.createElement(Answer, { answer: unchecked }));
+    const card = on.slice(on.indexOf('<h1'), on.indexOf('aria-label="Price sources"'));
+    assert.match(card, /<p class="base unchecked-line">Solana did not answer, so frozen tokens were not checked: this answer assumes every token can be sold\.<\/p>/);
+    const both = { ...unchecked, notes: [...unchecked.notes, 'Solana did not answer in time, so paused tokens and transfer fees could not be checked; none were left out.'] };
+    assert.match(renderToStaticMarkup(React.createElement(Answer, { answer: both })), /so frozen or paused tokens and transfer fees were not checked/);
+    assert.doesNotMatch(renderToStaticMarkup(React.createElement(Answer, { answer: example })), /unchecked-line/);
+  } finally {
+    if (saved === undefined) delete process.env.NEXT_PUBLIC_COVERED_EXTRAS; else process.env.NEXT_PUBLIC_COVERED_EXTRAS = saved;
+  }
 });
 
 test('answer shows historical stretch counts as meta below the worst-stretch line', () => {

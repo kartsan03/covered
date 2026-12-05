@@ -20,6 +20,10 @@ import {
   formatProtectExplanation,
   formatProtectLimitReason,
   formatProtectSource,
+  formatSwapCosts,
+  formatSwapSize,
+  answerExtrasOn,
+  formatUnchecked,
   formatRateLine,
   formatRatioChangePct,
   formatSampleHoldings,
@@ -307,6 +311,7 @@ export default function AnswerDisplay({
               {isShort ? 'short of' : 'to spare for'} your {formatMoney(answer.inputs.bill, currency)} bill if the past year&apos;s worst {answer.inputs.window} days came back before {formatDate(answer.inputs.dueDate)}.
             </span>
           </h1>
+          {formatUnchecked(answer) ? <p className="base unchecked-line">{formatUnchecked(answer)}</p> : null}
           <WorstStretchChart answer={answer} />
           <PricesFrom />
         </div>
@@ -322,6 +327,8 @@ export default function AnswerDisplay({
         isSample ? (
           <section className="action-block card" aria-label="Protect action">
             <Link href={sampleCheckPath} className="btn-primary">Protect {formatMoney(answer.shortBy, currency)}</Link>
+            {formatSwapSize(answer) ? <p className="base">{formatProtectExplanation(answer)} {formatSwapSize(answer)}</p> : null}
+            {formatSwapCosts(answer) ? <p className="meta">{formatSwapCosts(answer)}</p> : null}
             <p className="base">Example wallet: this checks your own wallet with the same bill first.</p>
           </section>
         ) : (
@@ -349,7 +356,7 @@ export default function AnswerDisplay({
 
         {isShort && isSample && protect ? (
           <div className="rate-block">
-            {protect.possible ? <p className="meta">{formatProtectExplanation(answer)}</p> : null}
+            {protect.possible && !formatSwapSize(answer) ? <p className="meta">{formatProtectExplanation(answer)}</p> : null}
             {formatProtectSource(protect) ? <p className="meta">{formatProtectSource(protect)}</p> : null}
             {limitReasonText ? (
               <>
