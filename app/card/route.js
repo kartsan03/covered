@@ -31,7 +31,10 @@ function buildCardTree(card) {
   const shortLine = `${formatMoney(card.shortBy, card.currency)} short`;
   const shortFontSize = shortLine.length > 17 ? 44 : 120;
   // The replay checks 365 - D calendar windows, so m also preserves the original D.
-  const stretchCountLine = formatStretchCount(card.verdict, card.shortStretches, card.windowsChecked, 365 - card.windowsChecked, card.drops);
+  const countLine = formatStretchCount(card.verdict, card.shortStretches, card.windowsChecked, 365 - card.windowsChecked, card.drops);
+  // Say how many drops show in real prices when some appear only through a stand-in price.
+  const stretchCountLine = countLine && Number.isInteger(card.observedDrops) && card.observedDrops < card.drops
+    ? `${countLine.replace(/\.$/, '')}; ${card.observedDrops} ${card.observedDrops === 1 ? 'shows' : 'show'} in real prices.` : countLine;
   const headerRight = card.mode === 'answer'
     ? `${card.sample ? 'Example wallet \u00b7 ' : ''}Bill ${formatMoney(card.bill, card.currency)} \u00b7 due ${formatDate(card.dueDate)}`
     : 'Bill protection on Solana';

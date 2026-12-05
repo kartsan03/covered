@@ -371,11 +371,15 @@ select {
   }
 
   .value-chart {
-    height: 96px;
+    height: 80px;
   }
 
   .worst-chart {
     margin-top: 8px;
+  }
+
+  .chart-note {
+    margin-top: 2px;
   }
 
   .card,

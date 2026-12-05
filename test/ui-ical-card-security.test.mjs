@@ -120,7 +120,7 @@ test('card query validation bounds inputs, ignores wallets, and /card renders va
 
   // buildCardPath never puts wallet in query
   const cardPath = buildCardPath(example, { beforeShort: 62000 });
-  assert.equal(cardPath, '/card?c=ARS&b=450000&d=2026-12-23&short=62000&before=62000&drops=1&ex=1');
+  assert.equal(cardPath, '/card?c=ARS&b=450000&d=2026-12-23&short=62000&before=62000&drops=1&od=1&ex=1');
   assert.equal(cardPath.includes('w='), false);
 
   // Invalid queries rejected
@@ -317,4 +317,20 @@ test('sample share cards keep the example-wallet label; own-wallet cards never c
   assert.ok(renderToStaticMarkup(buildTree(sampleCard)).includes('Example wallet'));
   assert.ok(!renderToStaticMarkup(buildTree(ownCard)).includes('Example wallet'));
   for (const bad of ['ex=0','ex=yes','ex=1&ex=1']) assert.equal('sample' in parseCardQuery(`c=ARS&b=450000&d=2026-12-23&short=62000&${bad}`).card,false);
+});
+
+test('share cards say how many drops show in real prices when some need a stand-in', () => {
+  const source=readFileSync(new URL('../app/card/route.js',import.meta.url),'utf8');
+  const buildTree=runInNewContext(`(${source.slice(source.indexOf('function buildCardTree'),source.indexOf('export async function GET')).trim()})`,{h,formatDate,formatMoney,formatStretchCount});
+  const answer=structuredClone(example);
+  answer.funnel.shortDrops=[{firstStart:'2026-01-16',lastStart:'2026-01-23',observed:true},{firstStart:'2026-05-16',lastStart:'2026-05-16',observed:false}];
+  const path=buildCardPath(answer); assert.match(path,/drops=2&od=1/);
+  const card=parseCardQuery(path.split('?')[1]).card; assert.equal(card.observedDrops,1);
+  assert.ok(renderToStaticMarkup(buildTree(card)).includes('2 separate drops in the past year would have left you short; 1 shows in real prices.'));
+  answer.funnel.shortDrops.forEach(d=>{d.observed=true;});
+  const all=parseCardQuery(buildCardPath(answer).split('?')[1]).card;
+  assert.ok(renderToStaticMarkup(buildTree(all)).includes('2 separate drops in the past year would have left you short.'));
+  for (const bad of ['od=3','od=x','od=1&od=1']) assert.equal('observedDrops' in parseCardQuery(`c=ARS&b=450000&d=2026-12-23&short=62000&drops=2&${bad}`).card,false);
+  // Old answers without the flag keep the plain count.
+  delete answer.funnel.shortDrops[0].observed; assert.doesNotMatch(buildCardPath(answer),/od=/);
 });
