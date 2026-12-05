@@ -15,6 +15,7 @@ export default function MethodPage() {
   const headline = getHeadline();
   const hm = headline?._meta || null;
   const atTimes = times => headline?.sensitivity.find(s => s.holdingsToBill === times);
+  const rp = headline?.realPriceSet || null;
   const meta = cohort?._meta || null;
   const filters = meta?.filters || null;
   const dropped = meta?.dropped || null;
@@ -88,19 +89,19 @@ export default function MethodPage() {
           <div className="method-row">
             <p className="method-term">Could sell for now</p>
             <p className="method-def">
-              What selling everything now would bring. We ask Jupiter what selling each token&apos;s full movable amount into USDC would bring. If Jupiter does not answer, we use CoinGecko&apos;s pool-reserve estimate: V × (R/2) / (R/2 + V), where V is the token value and R is the pool reserve. A token with no Jupiter route counts as zero. USDC keeps its priced value. Tokens frozen in your wallet, or made so they cannot be transferred, count as zero: they cannot be sold.
+              What selling everything now would bring. We ask Jupiter what selling each token&apos;s full movable amount into USDC would bring. If Jupiter does not answer, we use CoinGecko&apos;s pool-reserve estimate: V × (R/2) / (R/2 + V), where V is the token value and R is the pool reserve. A token with no Jupiter route counts as zero. USDC keeps its priced value. Tokens frozen in your wallet, made so they cannot be transferred, or paused by their issuer count as zero: they cannot be sold. A token that takes a fee on every transfer has that fee taken off (at its highest rate). Then the cost of turning dollars into your currency comes off: half the middle buy-sell gap of the exchanges behind the rate, plus your own exchange fee if you set it on the answer.
             </p>
           </div>
           <div className="method-row">
             <p className="method-term">Worst stretch</p>
             <p className="method-def">
-              We use the days until your bill is due, with a minimum of 7 and a maximum of 30. We check every stretch of that length in the past year, in your bill&apos;s currency, and show the one that would leave the least money. All your tokens follow the same past dates, because they can fall together.
+              We use the days until your bill is due, with a minimum of 7 and a maximum of 30. We check every stretch of that length in the past year, in your bill&apos;s currency, and show the one that would leave the least money. All your tokens follow the same past dates, because they can fall together. When a token has no CoinGecko price at the start or end of a stretch, its own worst change of the year stands in for that stretch. The answer names the days with no price, says whether every price in the worst stretch is real, and gives the worst of the stretches that use real prices only.
             </p>
           </div>
           <div className="method-row">
             <p className="method-term">How often</p>
             <p className="method-def">
-              We compare every stretch of the length used in your check in the past 365 days with your bill. All your holdings follow the same dates. The stretches start one day apart, so neighbouring ones share most of their days. Overlapping short stretches are grouped into one drop, including starts a few days apart. History, not a forecast.
+              We compare every stretch of the length used in your check in the past 365 days with your bill. All your holdings follow the same dates. The stretches start one day apart, so neighbouring ones share most of their days. Overlapping short stretches are grouped into one drop, including starts a few days apart. A drop shows in real prices when at least one of its stretches uses no stand-in; the answer says how many do. History, not a forecast.
             </p>
           </div>
           <div className="method-row">
@@ -132,7 +133,11 @@ export default function MethodPage() {
               <div className="method-row">
                 <p className="method-term">Headline numbers</p>
                 <p className="method-def">
-                  On {formatFullDate(hm.date)}, the {intFmt.format(hm.walletsReread)} wallets kept on {formatFullDate(hm.selectedOn)} were read again; {intFmt.format(hm.walletsKept)} still qualified ({intFmt.format(hm.dropped.underMinimum)} now held under $100 and {intFmt.format(hm.dropped.shortHistory)} had too little price history). Sale values use Jupiter quotes at full size for each holding worth $1 or more and CoinGecko&apos;s pool-reserve estimate for the rest. Tokens CoinGecko gives no value, such as look-alike tokens airdropped to many wallets, count as zero. A wallet counts as short if a {hm.windowDays}-day stretch starting in January 2026 would have left it below a bill it held that many times over, in US dollars: {atTimes(2).januaryShort} of {hm.walletsKept} at 2 times, {atTimes(1.5).januaryShort} of {hm.walletsKept} at 1.5 times, {atTimes(1.25)?.januaryShort ?? 0} of {hm.walletsKept} at 1.25 times. SOL&apos;s own fall was {headline.solShareOfShortfallPct}% of the shortfall of the wallets short at 1.5 times.
+                  On {formatFullDate(hm.date)}, the {intFmt.format(hm.walletsReread)} wallets kept on {formatFullDate(hm.selectedOn)} were read again; {intFmt.format(hm.walletsKept)} still qualified ({intFmt.format(hm.dropped.underMinimum)} now held under $100 and {intFmt.format(hm.dropped.shortHistory)} had too little price history). Sale values use Jupiter quotes at full size for each holding worth $1 or more and CoinGecko&apos;s pool-reserve estimate for the rest. Tokens CoinGecko gives no value, such as look-alike tokens airdropped to many wallets, count as zero. {rp ? (
+                    <>
+                      The headline counts the {rp.wallets} wallets that had a real CoinGecko price for every token at the start and end of at least one {hm.windowDays}-day stretch beginning in January 2026; for them, only such stretches count. The other {rp.of - rp.wallets} hold a token with no CoinGecko price in January 2026, so their January could only be filled with stand-ins, and they are left out. A wallet counts as short if one of those stretches would have left it below a bill it held that many times over, in US dollars: {rp.short['2']} of {rp.wallets} at 2 times, {rp.short['1.5']} of {rp.wallets} at 1.5 times, {rp.short['1.25']} of {rp.wallets} at 1.25 times. SOL&apos;s own fall was {rp.solShareOfShortfallPct}% of the loss of the wallets short at 1.5 times. Counting every token as if it fell like SOL ({rp.solOnlyRule.solJanuaryWorstPct}% in its worst January stretch) would mark {rp.solOnlyRule.flaggedAt15 === rp.wallets ? `all ${rp.wallets}` : rp.solOnlyRule.flaggedAt15} short at 1.5 times; replaying each token finds {rp.solOnlyRule.replayShortAt15}. With stand-ins counted, all {hm.walletsKept} wallets give {atTimes(2).januaryShort} at 2 times, {atTimes(1.5).januaryShort} at 1.5 times and {atTimes(1.25)?.januaryShort ?? 0} at 1.25 times. To rerun these counts: <code>node scripts/recheck.mjs --cohort</code>.
+                    </>
+                  ) : null}
                 </p>
               </div>
             ) : null}

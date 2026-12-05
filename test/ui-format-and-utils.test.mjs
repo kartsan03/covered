@@ -176,7 +176,9 @@ test('rate line deduplicates repeated exchange names in order and sample label m
   assert.doesNotMatch(arsSampleLine, /Binance and Binance/);
 
   const trySampleLine = formatRateLine(samples[1].rate);
-  assert.match(trySampleLine, /on Binance, Paribu and BtcTurk \| Kripto,/);
+  // Names follow the order of the tickers CoinGecko returned for this sample (read, not fixed).
+  const tryNames = [...new Set(samples[1].rate.exchanges.map(e => e.name))];
+  assert.ok(trySampleLine.includes(`on ${tryNames.slice(0, -1).join(', ')} and ${tryNames.at(-1)},`), trySampleLine);
 
   const phpSampleLine = formatRateLine(samples[2].rate);
   assert.match(phpSampleLine, /on Coins\.ph,/);

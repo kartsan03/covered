@@ -551,7 +551,9 @@ test('method leads with Limits and explains the numbers without the walkthrough 
   assert.match(html, /CoinGecko&#x27;s overall rate/);
   assert.doesNotMatch(html, /reference currency rate/);
   assert.match(html, /every stretch of the length used in your check in the past 365 days with your bill\. All your holdings follow the same dates\./);
-  assert.match(html, /Overlapping short stretches are grouped into one drop, including starts a few days apart\. History, not a forecast\./);
+  assert.match(html, /Overlapping short stretches are grouped into one drop, including starts a few days apart\. A drop shows in real prices when at least one of its stretches uses no stand-in; the answer says how many do\. History, not a forecast\./);
+  assert.match(html, /its own worst change of the year stands in for that stretch/);
+  assert.match(html, /half the middle buy-sell gap of the exchanges behind the rate, plus your own exchange fee if you set it on the answer/);
 });
 
 test('sample timestamp stays absolute through mount and own checks keep local time', () => {
@@ -682,7 +684,7 @@ test('home landing shows the measured headline from data/headline.json and degra
 
   const initialHtml = ui.html();
   const expectedDate = format.formatFullDate(meta.date);
-  assert.match(initialHtml, new RegExp(`Measured ${expectedDate} · ${meta.walletsKept} wallets trading on Solana(?:&#x27;|')s busiest pools`));
+  assert.match(initialHtml, new RegExp(`Measured ${expectedDate} · ${headline.realPriceSet.wallets} wallets trading on Solana(?:&#x27;|')s busiest pools`));
   assert.match(initialHtml, new RegExp(`<h1 class="pri key-number">${esc(lines.key)}</h1>`));
   assert.doesNotMatch(initialHtml, /<h1 class="[^"]*\bbad\b/);
   assert.match(initialHtml, new RegExp(esc(lines.lead)));

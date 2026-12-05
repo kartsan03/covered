@@ -19,7 +19,7 @@ export default function HomeLanding({ headline, samples = [], minDate, maxDate }
         <div className="hd-right">
           {meta ? (
             <span>
-              Measured {formatFullDate(meta.date)} {'\u00b7'} {meta.walletsKept} wallets trading on Solana's busiest pools
+              Measured {formatFullDate(meta.date)} {'\u00b7'} {headline.realPriceSet?.wallets ?? meta.walletsKept} wallets trading on Solana's busiest pools
             </span>
           ) : (
             <Link href="/method">Method</Link>

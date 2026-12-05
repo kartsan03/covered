@@ -7,6 +7,26 @@ import { buildSavings } from '../lib/engine/savings.mjs';
 import { SAMPLES, sampleInput } from '../lib/samples.mjs';
 import { createFixtureFetch } from './fixture-fetch.mjs';
 import { loadSaleQuotes } from '../lib/server/sale-quotes.mjs';
+import { loadMintRules } from '../lib/server/token-accounts.mjs';
+import { replay } from '../lib/engine/replay.mjs';
+import { readFile } from 'node:fs/promises';
+
+/** What scripts/recheck.mjs needs to rerun one sample: sale weights, the value of every stretch, and the answer's results. */
+export function recheckSample(answer, captured, index) {
+  const f = answer.funnel;
+  const held = captured.prepared;
+  const total = held.reduce((s, h) => s + h.couldSellUsd, 0);
+  const counted = held.filter(h => h.counted && h.couldSellUsd > 0);
+  const rep = replay(held, captured.fx, answer.inputs.window, captured.time);
+  return { answerKey: String(index), asOf: answer.asOf, yearStart: f.firstStart, window: answer.inputs.window,
+    currency: answer.inputs.currency, bill: answer.inputs.bill, couldSellNow: f.couldSellNow,
+    holdings: counted.map(h => ({ symbol: h.symbol, coinId: h.coinId ?? null, ...(h.coinId ? {} : { mint: h.mint }), weight: h.couldSellUsd / total, counted: true })),
+    uncountedWeight: held.filter(h => !counted.includes(h)).reduce((s, h) => s + h.couldSellUsd, 0) / total,
+    stretchValues: rep.ratios.map(r => f.couldSellNow * r), fillMap: f.fillMap, shortMap: f.shortMap,
+    worst: { value: f.worstStretch, start: f.worstWindow?.start ?? null, end: f.worstWindow?.end ?? null },
+    shortBy: answer.shortBy, spare: answer.spare, verdict: answer.verdict, drops: f.shortDrops,
+    observed: { stretches: f.observed.stretches, shortStretches: f.observed.shortStretches, worst: f.observed.worst ?? null, worstStart: f.observed.worstWindow?.start ?? null } };
+}
 
 export async function buildDerived({ raw } = {}) {
   const fixtures = raw ? await createFixtureFetch(resolve(raw)) : null;
@@ -21,19 +41,26 @@ export async function buildDerived({ raw } = {}) {
   const data = new URL('../data/', import.meta.url);
   await mkdir(data, { recursive: true });
   await writeFile(new URL('savings.json', data), JSON.stringify(savings, null, 2) + '\n');
-  const samples = [];
+  const samples = [], recheck = {};
   for (const sample of SAMPLES) {
     const start = client.stats.calls;
-    const answer = await runCheck(sampleInput(sample, time), { ...deps, client, ...(!fixtures ? { loadSaleQuotes } : {}) }).catch(error => {
+    let captured = null;
+    const answer = await runCheck(sampleInput(sample, time), { ...deps, client, ...(!fixtures ? { loadSaleQuotes, loadMintRules } : {}),
+      onReplay: r => { captured = r; } }).catch(error => {
       if (fixtures?.missing.length) throw new Error(fixtures.missing.join('\n'));
       throw error;
     });
     samples.push(answer);
+    recheck[sample.id] = recheckSample(answer, captured, samples.length - 1);
     console.log(JSON.stringify({ sample: sample.id, verdict: answer.verdict, shortBy: answer.shortBy, spare: answer.spare,
       worstRatio: answer.funnel.worstRatio, worstWindow: answer.funnel.worstWindow, protect: answer.protect?.outAmount ?? null,
       possible: answer.protect?.possible ?? null, calls: client.stats.calls - start }));
   }
   await writeFile(new URL('samples.json', data), JSON.stringify(samples, null, 2) + '\n');
+  const recheckFile = new URL('recheck.json', data);
+  const current = await readFile(recheckFile, 'utf8').then(JSON.parse).catch(() => ({}));
+  await writeFile(recheckFile, JSON.stringify({ ...current, _meta: { ...(current._meta || {}), built: new Date(time).toISOString(), tolerancePct: 0.5,
+    note: 'Derived numbers only: no price series, no wallet addresses.' }, samples: recheck }, null, 1) + '\n');
   console.log(`Derived data written; ${client.stats.calls} CoinGecko calls${raw ? ' served offline' : ''}.`);
   return { samples, savings, calls: client.stats.calls };
 }

@@ -46,5 +46,23 @@
     }
   ],
   "solShareOfShortfallPct": 71.8,
-  "shortAtOnePointFive": 61
+  "shortAtOnePointFive": 61,
+  "realPriceSet": {
+    "definition": "Wallets with a real CoinGecko price for every counted token on both ends of at least one 21-day stretch starting in January 2026",
+    "wallets": 79,
+    "of": 108,
+    "short": {
+      "2": 2,
+      "1.5": 40,
+      "1.25": 54
+    },
+    "solShareOfShortfallPct": 89.9,
+    "solOnlyRule": {
+      "solJanuaryWorstPct": -44.9,
+      "flaggedAt15": 79,
+      "replayShortAt15": 40,
+      "disagreeAt15": 39
+    },
+    "script": "scripts/build-recheck.mjs"
+  }
 }

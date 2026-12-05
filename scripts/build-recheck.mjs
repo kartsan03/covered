@@ -129,6 +129,19 @@ export async function buildRecheck({ rowsFile, outDir, client = createClient({ c
   const target = new URL('../data/recheck.json', import.meta.url);
   const current = await readFile(target, 'utf8').then(JSON.parse).catch(() => ({}));
   await writeFile(target, JSON.stringify({ ...current, _meta: { ...(current._meta || {}), tolerancePct: 0.5, note: 'Derived numbers only: no price series, no wallet addresses.' }, cohort }, null, 1) + '\n');
+  // The home headline counts only wallets with a real CoinGecko price for every token in January 2026 (owner 12-05).
+  const headlineFile = new URL('../data/headline.json', import.meta.url);
+  const headline = JSON.parse(await readFile(headlineFile, 'utf8'));
+  const rule = summary.realPriceSet.solOnlyRule['1.5'];
+  headline.realPriceSet = {
+    definition: 'Wallets with a real CoinGecko price for every counted token on both ends of at least one 21-day stretch starting in January 2026',
+    wallets: summary.realPriceSet.wallets, of: rows.length, short: summary.realPriceSet.short,
+    solShareOfShortfallPct: summary.realPriceSet.solShareOfLossPct['1.5'],
+    solOnlyRule: { solJanuaryWorstPct: round((solJanMin - 1) * 100, 1), flaggedAt15: rule.flagsAll ? summary.realPriceSet.wallets : 0,
+      replayShortAt15: rule.replayShort, disagreeAt15: rule.ruleWrongFor },
+    script: 'scripts/build-recheck.mjs',
+  };
+  await writeFile(headlineFile, JSON.stringify(headline, null, 2) + '\n');
   const privateFile = join(outDir, 'recheck-analysis_PRIVATE.json');
   await writeFile(privateFile, JSON.stringify({ summary, analysis }, null, 1) + '\n', { mode: 0o600 });
   await chmod(privateFile, 0o600);

@@ -39,24 +39,34 @@ test('README quotes the first sample exactly as data/samples.json has it', () =>
   assert.ok(drops.length >= 1 && drops.length < words.length);
   claims.push(`${f.shortStretches} of the past year's ${f.windowsChecked} stretches of 21 days`,
     `${words[drops.length]} drop${drops.length === 1 ? '' : 's'}.`,
-    drops.map(d => `${day(d.firstStart)} to ${day(d.lastStart)} ${d.lastStart.slice(0, 4)}`).join(' and '),
+    drops.map(d => d.firstStart === d.lastStart ? `${day(d.firstStart)} ${d.firstStart.slice(0, 4)}` : `${day(d.firstStart)} to ${day(d.lastStart)} ${d.lastStart.slice(0, 4)}`).join(' and '),
     `not ${f.shortStretches} separate events`);
   for (const claim of claims) assert.ok(readme.includes(claim), `README is missing: ${claim}`);
   assert.equal(ars.verdict, 'short'); assert.equal(ars.protect.after.verdict, 'covered');
   assert.deepEqual(new Set(ars.rate.exchanges.map(e => e.name)), new Set(['Bitso', 'Binance']));
+  // The stand-in sentences name the real missing days and the observed drop.
+  const est = ars.funnel.estimated.find(e => e.symbol === 'HUAHUA');
+  assert.ok(readme.includes(`HUAHUA has no CoinGecko price on ${est.missingDays} days of the year, so in ${f.filledStretches} of the ${f.windowsChecked} stretches`));
+  assert.equal(ars.funnel.observed.worstIsObserved, true); assert.ok(readme.includes('Every price in the worst stretch is real.'));
+  assert.deepEqual(ars.funnel.shortDrops.map(d => d.observed), [true, false]);
 });
 
 test('README quotes the headline exactly as data/headline.json has it, and the 4 Dec selection as data/cohort.json has it', () => {
-  const hm = headline._meta;
+  const hm = headline._meta, rp = headline.realPriceSet;
   const lines = headlineLines(headline);
   const at = t => headline.sensitivity.find(s => s.holdingsToBill === t);
   const hDate = `${day(hm.date)} ${hm.date.slice(0, 4)}`;
   const time = iso => iso.slice(11, 16);
   const claims = [
-    `## ${hm.walletsKept} trading wallets, one bill`,
+    `## ${rp.wallets} trading wallets, one bill`,
     `${lines.lead} ${lines.second}`,
-    `**Twice the bill:** ${at(2).januaryShort} of ${hm.walletsKept} wallets would have missed a bill due in ${hm.windowDays} days, in a stretch starting in January 2026.`,
-    `**1.5 times the bill:** ${at(1.5).januaryShort} of ${hm.walletsKept} would have. SOL's own fall was ${headline.solShareOfShortfallPct}% of their shortfall. Held 1.25 times over: ${at(1.25).januaryShort} of ${hm.walletsKept}.`,
+    `**1.5 times the bill:** ${rp.short['1.5']} of ${rp.wallets} wallets would have missed a bill due in ${hm.windowDays} days, in a stretch starting in January 2026. SOL's own fall was ${rp.solShareOfShortfallPct}% of their loss.`,
+    `SOL fell ${Math.abs(rp.solOnlyRule.solJanuaryWorstPct)}% in its worst January stretch. Applying that to every token marks all ${rp.solOnlyRule.flaggedAt15} wallets short; replaying each token on the same dates finds ${rp.solOnlyRule.replayShortAt15}. The other ${rp.solOnlyRule.flaggedAt15 - rp.solOnlyRule.replayShortAt15} held`,
+    `**Other multiples:** twice the bill, ${rp.short['2']} of ${rp.wallets},`,
+    `1.25 times, ${rp.short['1.25']} of ${rp.wallets}.`,
+    `**Which wallets:** ${rp.wallets} of the ${hm.walletsKept} wallets read on ${hDate} had a real CoinGecko price for every token`,
+    `The other ${rp.of - rp.wallets} hold a token with no CoinGecko price in January 2026`,
+    `Counted with stand-ins, all ${hm.walletsKept} give ${at(2).januaryShort} at twice the bill, ${at(1.5).januaryShort} at 1.5 times and ${at(1.25).januaryShort} at 1.25 times.`,
     `**Measured on ${hDate}** (${time(hm.readFrom)} to ${time(hm.readTo)} UTC), in US dollars`,
     `On ${hDate} the same ${hm.walletsReread} were read again: ${hm.walletsKept} still qualified (${hm.dropped.underMinimum} now held under $100 and ${hm.dropped.shortHistory} had too little price history).`,
   ];
