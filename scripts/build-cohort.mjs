@@ -154,7 +154,7 @@ export async function buildCohort({ client = pacedClient(), now = Date.now(), wa
   const raw = { _meta: cohort._meta, wallets: rows };
   if (outputDir) {
     await mkdir(join(outputDir, 'raw'), { recursive: true });
-    await writeFile(join(outputDir, 'raw', `cohort-${date}.json`), JSON.stringify(raw, null, 2) + '\n');
+    await writeFile(join(outputDir, 'raw', `cohort-${date}.json`), JSON.stringify(raw, null, 2) + '\n', { mode: 0o600 });
     await writeFile(join(outputDir, 'cohort.json'), JSON.stringify(cohort, null, 2) + '\n');
   }
   progress(`Finished: tried ${candidatesTried} wallets; kept ${rows.length} of ${wallets}.`);
