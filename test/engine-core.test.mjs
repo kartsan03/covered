@@ -1198,3 +1198,47 @@ test('a paused token counts as zero, a transfer fee comes off the sale value, an
   await runCheck(stated(), { ...f.deps, loadMintRules: async mints => { asked = mints; return { checked: true, rules: new Map() }; } });
   assert.ok(asked.includes(SOL.mint) && asked.includes(TARGETS.USDC.mint));
 });
+
+// Net cash to the bill: half the exchanges' buy-sell gap plus an optional exchange fee.
+test('sell cost is half the median buy-sell gap of the tickers used for the rate', () => {
+  const tickers = [ticker(100, { bid_ask_spread_percentage: 0.2 }), ticker(110, { market: { identifier: 'bitso', name: 'Bitso' }, bid_ask_spread_percentage: 0.6 }),
+    ticker(120, { base: 'USDC', bid_ask_spread_percentage: 25 }), ticker(130, { is_anomaly: true, bid_ask_spread_percentage: 0.01 }), ticker(105, { base: 'USDC' })];
+  const rate = selectRate('ARS', tickers, reference, NOW);
+  approx(rate.sellCostPct, 0.2); assert.equal(rate.spreadsUsed, 2); // 25% (implausible) and the outlier are left out
+  const none = selectRate('ARS', [ticker(100)], reference, NOW);
+  assert.equal(none.sellCostPct, 0); assert.equal(none.spreadsUsed, 0);
+});
+
+test('an exchange fee is validated, carried in the check URL and kept off when not set', () => {
+  const base = { currency: 'ARS', bill: 1000, dueDate: utcDay(NOW + 10 * DAY), wallet: SOL.nativeAddress };
+  assert.equal(validateInput({ ...base, exchangeFeePct: 1.5 }, NOW).exchangeFeePct, 1.5);
+  assert.equal('exchangeFeePct' in validateInput(base, NOW), false);
+  assert.equal('exchangeFeePct' in validateInput({ ...base, exchangeFeePct: 0 }, NOW), false);
+  for (const bad of [-1, 10.5, NaN, '2']) assert.throws(() => validateInput({ ...base, exchangeFeePct: bad }, NOW), e => e.code === 'invalid_fee');
+  const q = { c: 'ARS', b: '1000', d: base.dueDate, w: SOL.nativeAddress };
+  assert.equal(validateCheckParams({ ...q, x: '1,5' }, { now: () => NOW }).input.exchangeFeePct, 1.5);
+  assert.equal('exchangeFeePct' in validateCheckParams({ ...q, x: '' }, { now: () => NOW }).input, false);
+  for (const bad of ['12', 'abc', '1.234', '-1']) assert.equal(validateCheckParams({ ...q, x: bad }, { now: () => NOW }).errors.fee, 'Enter an exchange fee from 0 to 10%.');
+  assert.match(buildCheckSubmission({ currency: 'ARS', bill: '1,000', dueDate: base.dueDate, wallet: SOL.nativeAddress, exchangeFeePct: '1.5' }), /&x=1\.5$/);
+  assert.doesNotMatch(buildCheckSubmission({ currency: 'ARS', bill: '1000', dueDate: base.dueDate, wallet: SOL.nativeAddress }), /x=/);
+});
+
+test('the bill is checked against what the wallet turns into after the off-ramp; the switch turns it off', async () => {
+  const f = fake();
+  const plain = await runCheck(input(), f.deps);
+  assert.equal(plain.rate.offrampPct, 0); // the fake tickers show no buy-sell gap
+  const withFee = await runCheck(input({ exchangeFeePct: 2 }), f.deps);
+  assert.equal(withFee.rate.offrampPct, 2); assert.equal(withFee.inputs.exchangeFeePct, 2);
+  approx(withFee.funnel.couldSellNow, plain.funnel.couldSellNow * 0.98, 1e-6);
+  approx(withFee.funnel.worstStretch, plain.funnel.worstStretch * 0.98, 1e-6);
+  approx(withFee.funnel.walletShows, plain.funnel.walletShows, 1e-6);
+  approx(withFee.holdings.reduce((s, h) => s + h.couldSellLocal, 0), withFee.funnel.couldSellNow, 1e-6);
+  approx(withFee.holdings.reduce((s, h) => s + h.valueLocal, 0), plain.holdings.reduce((s, h) => s + h.valueLocal, 0), 1e-6);
+  if (withFee.protect?.possible && !withFee.protect.limitReason) assert.ok(withFee.protect.after.worstStretch >= withFee.inputs.bill);
+  const saved = process.env.NEXT_PUBLIC_COVERED_EXTRAS;
+  try {
+    process.env.NEXT_PUBLIC_COVERED_EXTRAS = 'off';
+    const off = await runCheck(input({ exchangeFeePct: 2 }), f.deps);
+    assert.equal(off.rate.offrampPct, 0); approx(off.funnel.couldSellNow, plain.funnel.couldSellNow, 1e-6);
+  } finally { if (saved === undefined) delete process.env.NEXT_PUBLIC_COVERED_EXTRAS; else process.env.NEXT_PUBLIC_COVERED_EXTRAS = saved; }
+});

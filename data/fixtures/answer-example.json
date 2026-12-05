@@ -40,7 +40,10 @@
     ],
     "dropped": [
       { "id": "bitso", "name": "Bitso", "pair": "USDT/ARS", "reason": "flagged as an outlier by CoinGecko" }
-    ]
+    ],
+    "sellCostPct": 0.05,
+    "spreadsUsed": 1,
+    "offrampPct": 0.05
   },
   "holdings": [
     { "mint": "So11111111111111111111111111111111111111112", "symbol": "SOL", "name": "Solana", "coinId": "solana", "amount": 3.5, "priceUsd": 71.86, "valueLocal": 436600, "couldSellLocal": 436500, "impactPct": 0.02, "saleSource": "pool", "historyDays": 365, "historyFrom": "2025-12-03", "historySource": "coingecko", "counted": true, "reason": null, "worstRatio": 0.52 },

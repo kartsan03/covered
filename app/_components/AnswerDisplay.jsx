@@ -24,6 +24,7 @@ import {
   formatSwapSize,
   answerExtrasOn,
   formatUnchecked,
+  formatOfframp,
   formatRateLine,
   formatRatioChangePct,
   formatSampleHoldings,
@@ -181,6 +182,7 @@ export default function AnswerDisplay({
     bill: answer.inputs.bill,
     dueDate: answer.inputs.dueDate,
     wallet,
+    exchangeFeePct: answer.inputs.exchangeFeePct,
   });
   const sampleCheckPath = buildCheckPath({
     currency,
@@ -512,7 +514,19 @@ export default function AnswerDisplay({
       ) : null}
 
         <section className="rate-block" aria-label="Limits and notes">
-          <p className="meta">Before the fees to turn crypto into {currency}.</p>
+          <p className="meta">{formatOfframp(answer)}</p>
+          {wallet && answerExtrasOn() ? (
+            <form action="/check" method="get" className="fee-form">
+              <input type="hidden" name="c" value={currency} />
+              <input type="hidden" name="b" value={String(answer.inputs.bill)} />
+              <input type="hidden" name="d" value={answer.inputs.dueDate} />
+              <input type="hidden" name="w" value={wallet} />
+              <label className="meta" htmlFor="exchange-fee">Your exchange&apos;s fee to turn crypto into {currency}, in %</label>
+              <input id="exchange-fee" name="x" type="number" min="0" max="10" step="0.01" inputMode="decimal"
+                defaultValue={answer.inputs.exchangeFeePct || ''} placeholder="0" />
+              <button type="submit" className="btn-secondary">Check again with this fee</button>
+            </form>
+          ) : null}
           <p className="meta">Not counted here: a drop worse than last year&apos;s, or {currency === 'EUR' ? 'EURC' : 'USDC'} being frozen by its issuer.</p>
           {extraNotes.map((note, idx) => (
             <p key={idx} className="meta">{note}</p>

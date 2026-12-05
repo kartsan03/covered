@@ -22,6 +22,7 @@ export default async function CheckPage({ searchParams }) {
     bill: firstParam(sp.b),
     dueDate: firstParam(sp.d),
     wallet: firstParam(sp.w),
+    fee: firstParam(sp.x),
   };
   const editing = firstParam(sp.edit) === '1';
   const submitted = !editing && Object.prototype.hasOwnProperty.call(sp, 'w');
@@ -31,12 +32,14 @@ export default async function CheckPage({ searchParams }) {
 
   if (submitted) {
     const validated = validateCheckParams(
-      { c: raw.currency || 'ARS', b: raw.bill, d: raw.dueDate, w: raw.wallet },
+      { c: raw.currency || 'ARS', b: raw.bill, d: raw.dueDate, w: raw.wallet, x: raw.fee },
       { requireWallet: true },
     );
 
     if (!validated.ok) {
       fieldErrors = validated.errors;
+      // The fee is set on the answer page, not in this form: show its error above the form.
+      if (validated.errors.fee) formError = validated.errors.fee;
     } else {
       try {
         const answer = await runCheck(validated.input);
@@ -46,6 +49,7 @@ export default async function CheckPage({ searchParams }) {
       bill: raw.bill,
       dueDate: raw.dueDate,
       wallet: raw.wallet,
+      exchangeFeePct: raw.fee,
     })
     : '';
 
@@ -79,6 +83,7 @@ export default async function CheckPage({ searchParams }) {
       bill: raw.bill,
       dueDate: raw.dueDate,
       wallet: raw.wallet,
+      exchangeFeePct: raw.fee,
     })
     : '';
 

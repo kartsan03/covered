@@ -417,7 +417,7 @@ test('sample verdict keeps its sentence together and moves caveats into details'
   assert.equal(html.split('Example wallet, not yours').length - 1, 1);
   assert.match(html, />Check my own wallet<\/a>/);
   assert.doesNotMatch(html, />Move ARS/);
-  assert.match(html, /class="meta">Before the fees to turn crypto into ARS\./);
+  assert.match(html, /class="meta">Counted: 0\.05% to turn crypto into ARS, half the buy-sell gap on Binance \(0\.05%\)\. Not counted: your exchange&#x27;s own fee and bank transfer fees\./);
   assert.match(html, /what selling everything now would bring; lower when few people are buying that token/);
   assert.doesNotMatch(html, /Money beyond the bill/);
   // The swap explanation sits under the Protect button (flag on, the default), with why it is bigger than the gap.
@@ -521,7 +521,7 @@ test('covered answer explains currency changes and offers secondary check-in too
   const html = renderToStaticMarkup(React.createElement(Answer, { answer, mode: 'wallet' }));
   assert.match(html, /<p class="sec">Bill covered<\/p>/);
   assert.match(html, /class="pri spare-line"/);
-  assert.match(html, /Before the fees to turn crypto into PHP\./);
+  assert.match(html, /Counted: 0\.05% to turn crypto into PHP, half the buy-sell gap on Binance \(0\.05%\)\./);
   const nextCheck = html.match(/<section class="action-block card" aria-label="Next check">.*?<\/section>/)?.[0];
   assert.match(nextCheck, /class="base">Nothing to do now\. Check again next week\./);
   assert.match(html, /Not counted here: a drop worse than last year&#x27;s, or USDC being frozen by its issuer\./);
@@ -953,4 +953,25 @@ test('home, check and method first cards contain official logos and each page ha
     }
     assert.equal(html.split('History, not a forecast. Not financial advice.').length - 1, 1);
   }
+});
+
+const SOL_NATIVE = '11111111111111111111111111111111';
+test('off-ramp line: old answers keep the old caveat, a set fee is named, and only own-wallet answers get the fee form', () => {
+  const Answer = answerComponent();
+  const old = structuredClone(example); delete old.rate.offrampPct;
+  assert.match(renderToStaticMarkup(React.createElement(Answer, { answer: old })), /class="meta">Before the fees to turn crypto into ARS\./);
+  const own = structuredClone(example);
+  Object.assign(own.inputs, { kind: 'wallet', sampleId: null, wallet: SOL_NATIVE, exchangeFeePct: 1.5 });
+  Object.assign(own.rate, { offrampPct: 1.55 });
+  const html = renderToStaticMarkup(React.createElement(Answer, { answer: own, mode: 'wallet', checkedWallet: SOL_NATIVE }));
+  assert.match(html, /Counted: 1\.55% to turn crypto into ARS, half the buy-sell gap on Binance \(0\.05%\) and your exchange fee \(1\.5%\)\. Not counted: bank transfer fees\./);
+  const form = html.slice(html.indexOf('<form'), html.indexOf('</form>'));
+  for (const attr of ['class="fee-form"', 'action="/check"', 'method="get"', 'name="x"', 'type="number"', 'min="0"', 'max="10"', 'value="1.5"',
+    'name="w" value="11111111111111111111111111111111"', 'name="c" value="ARS"', 'name="b" value="450000"', 'name="d" value="2026-12-23"']) assert.ok(form.includes(attr), attr);
+  assert.match(html, /<button type="submit" class="btn-secondary">Check again with this fee<\/button>/);
+  assert.equal((html.match(/class="btn-primary"/g) || []).length <= 1, true);
+  assert.match(html, /x=1\.5/); // the check-in link keeps the fee
+  assert.doesNotMatch(renderToStaticMarkup(React.createElement(Answer, { answer: example })), /fee-form/);
+  const none = structuredClone(example); Object.assign(none.rate, { offrampPct: 0, sellCostPct: 0 });
+  assert.match(renderToStaticMarkup(React.createElement(Answer, { answer: none })), /Not counted: the cost to turn crypto into ARS \(no exchange showed a buy-sell gap\) and your exchange&#x27;s fee\./);
 });
