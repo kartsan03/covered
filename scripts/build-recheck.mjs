@@ -30,7 +30,18 @@ export function januaryMeasure(holdings, fx, now, saleOf = h => h.couldSellUsd) 
   const all = jan.map(k => rep.ratios[k]);
   const real = jan.filter(k => !rep.fills[k]).map(k => rep.ratios[k]);
   const sale = set.reduce((s, h) => s + h.couldSellUsd, 0);
-  return { sale, janMin: all.length ? Math.min(...all) : null, janMinReal: real.length ? Math.min(...real) : null, janFilled: jan.some(k => rep.fills[k]) };
+  // Where the real-price January worst happens, each token's loss in dollars (a gain counts as a negative loss).
+  const realJan = jan.filter(k => !rep.fills[k]);
+  const kReal = realJan.length ? realJan.reduce((a, b) => (rep.ratios[b] < rep.ratios[a] ? b : a)) : null;
+  const lossByClass = {};
+  if (kReal !== null) {
+    const start = utcDay(Date.parse(rep.firstStart) + kReal * DAY), end = utcDay(Date.parse(start) + WINDOW * DAY);
+    for (const h of set.filter(h => h.counted && h.couldSellUsd > 0)) {
+      const r = h.prices.get(end) / h.prices.get(start);
+      lossByClass[h.cls] = (lossByClass[h.cls] || 0) + h.couldSellUsd * (1 - r);
+    }
+  }
+  return { sale, janMin: all.length ? Math.min(...all) : null, janMinReal: real.length ? Math.min(...real) : null, janFilled: jan.some(k => rep.fills[k]), lossByClass };
 }
 
 export async function buildRecheck({ rowsFile, outDir, client = createClient({ callsPerMinute: 250 }) }) {
@@ -60,7 +71,7 @@ export async function buildRecheck({ rowsFile, outDir, client = createClient({ c
     const holdings = [];
     for (const h of row.holdings) {
       const counted = h.reason === null && h.couldSellUsd > 0;
-      const held = { mint: h.mint, symbol: h.symbol, coinId: h.coinId, valueUsd: h.valueUsd, couldSellUsd: h.couldSellUsd, counted, reason: h.reason, prices: new Map() };
+      const held = { mint: h.mint, symbol: h.symbol, coinId: h.coinId, cls: h.cls, valueUsd: h.valueUsd, couldSellUsd: h.couldSellUsd, counted, reason: h.reason, prices: new Map() };
       if (counted) applyHistory(held, await historyFor(held));
       holdings.push(held);
     }
@@ -75,7 +86,7 @@ export async function buildRecheck({ rowsFile, outDir, client = createClient({ c
       uncountedWeight: round(holdings.filter(h => !h.counted).reduce((s, h) => s + h.couldSellUsd, 0) / total),
       janMin: round(row.janMinRatio),
     });
-    analysis.push({ janMinPublished: row.janMinRatio, janMin: base.janMin, janMinReal: base.janMinReal, janFilled: base.janFilled, sale: base.sale,
+    analysis.push({ janMinPublished: row.janMinRatio, janMin: base.janMin, janMinReal: base.janMinReal, janFilled: base.janFilled, sale: base.sale, lossByClass: base.lossByClass,
       doubled, priceTag, solShare: row.solShare });
   }
   // Public ids carry no order from the source: sort by the measure itself.
@@ -96,6 +107,22 @@ export async function buildRecheck({ rowsFile, outDir, client = createClient({ c
     haircutDoubled: count(analysis, (x, m) => x.doubled.janMin !== null && x.doubled.sale * x.doubled.janMin < x.sale / m),
     priceTagNoHaircut: count(analysis, (x, m) => x.priceTag.janMin !== null && x.priceTag.sale * x.priceTag.janMin < x.sale / m),
     coingeckoCalls: client.stats?.calls ?? null,
+  };
+  // The 79-style set: wallets with a real price for every token in some January stretch.
+  const real = analysis.filter(x => x.janMinReal !== null);
+  const shortReal = m => real.filter(x => x.janMinReal < 1 / m);
+  const classTotals = list => list.reduce((acc, x) => { for (const [k, v] of Object.entries(x.lossByClass)) acc[k] = (acc[k] || 0) + v; return acc; }, {});
+  const share = (list, cls) => { const t = classTotals(list); const all = Object.values(t).reduce((s, v) => s + v, 0); return all > 0 ? round((t[cls] || 0) / all * 100, 1) : null; };
+  summary.realPriceSet = {
+    wallets: real.length,
+    short: Object.fromEntries(MULTIPLES.map(m => [String(m), shortReal(m).length])),
+    solShareOfLossPct: Object.fromEntries(MULTIPLES.map(m => [String(m), share(shortReal(m), 'sol')])),
+    lossShareByClassPct15: Object.fromEntries(['sol', 'stable', 'listed', 'onchainOnly'].map(c => [c, share(shortReal(1.5), c)])),
+    solOnlyRule: Object.fromEntries(MULTIPLES.map(m => {
+      const flags = solJanMin < 1 / m;
+      const wrong = real.filter(x => flags !== (x.janMinReal < 1 / m)).length;
+      return [String(m), { flagsAll: flags, replayShort: shortReal(m).length, ruleWrongFor: wrong }];
+    })),
   };
   const cohort = { asOf, yearStart: utcDay(midnight(now) - 364 * DAY), window: WINDOW, currency: 'usd',
     january: { from: '2026-01-01', to: '2026-01-31' }, published: { of: rows.length, short: summary.published }, wallets: published };
