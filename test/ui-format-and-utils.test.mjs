@@ -219,10 +219,11 @@ test('protect copy builders explain the move size and post-move worst stretch fo
     `Review swap: ${formatMoney(samples[0].protect.localAmount, 'ARS')} into USDC`,
   );
   // Numbers come from data/samples.json, so a data rebuild does not break the copy test.
+  const sampleAmount = (samples[0].protect.fromSymbol || 'SOL') === 'SOL' ? formatSol : formatHoldingAmount;
   const after = formatMoney(samples[0].protect.after.worstStretch, 'ARS');
   assert.equal(
     formatProtectExplanation(samples[0]),
-    `Swaps about ${formatSol(samples[0].protect.solEstimate)} SOL (at most ${formatSol(samples[0].protect.solLimit)}) for ${Number(samples[0].protect.outAmount).toFixed(2)} USDC, a coin that tracks the US dollar. After the move, the worst 21 days would still leave ${after}, above your ARS 450,000 bill.`,
+    `Swaps about ${sampleAmount(samples[0].protect.inputEstimate ?? samples[0].protect.solEstimate)} ${samples[0].protect.fromSymbol || 'SOL'} (at most ${sampleAmount(samples[0].protect.inputLimit ?? samples[0].protect.solLimit)}) for ${Number(samples[0].protect.outAmount).toFixed(2)} USDC, a coin that tracks the US dollar. After the move, the worst 21 days would still leave ${after}, above your ARS 450,000 bill.`,
   );
 
   // EUR targets EURC
@@ -455,7 +456,8 @@ test('client protect flow formats quote, enforces 30s staleness, signs bytes, an
     'Swaps about 0.575 SOL (at most 0.578) for 41.25 USDC, a coin that tracks the US dollar. Price moves 0.01% because of your swap. Network fee: a few cents, plus about 0.002 SOL the first time this wallet holds USDC.',
   );
   assert.equal(
-    formatQuoteSummary({ solIn: 0.6893, solMax: 0.6927, outAmount: '49.520000', priceImpactPct: 0.01 }, 'USDC', samples[0]),
+    // A SOL-sourced copy of the first sample: this quote has the SOL fields.
+    formatQuoteSummary({ solIn: 0.6893, solMax: 0.6927, outAmount: '49.520000', priceImpactPct: 0.01 }, 'USDC', { ...samples[0], protect: { ...samples[0].protect, fromSymbol: 'SOL', fromMint: 'So11111111111111111111111111111111111111112' } }),
     `Swaps about 0.6893 SOL (at most 0.6927) for 49.52 USDC, a coin that tracks the US dollar. Price moves 0.01% because of your swap. Network fee: a few cents, plus about 0.002 SOL the first time this wallet holds USDC. After the move, the worst 21 days would still leave ${formatMoney(samples[0].protect.after.worstStretch, 'ARS')}, above your ARS 450,000 bill.`,
   );
   assert.equal(isQuoteStale(1000, 30_999), false);

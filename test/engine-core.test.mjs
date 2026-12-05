@@ -775,7 +775,7 @@ test('engine never imports the buy-sol module that the other developer will dele
 // Derived accessors, fixed samples, savings arithmetic and strict offline routing.
 test('the three samples have their specified holdings and relative due dates', () => {
   assert.deepEqual(SAMPLES.map(s => s.id), ['ars', 'try', 'php']);
-  assert.deepEqual(SAMPLES.map(s => s.holdings.map(h => h.amount)), [[3.5, 250, 60], [4, 2000000, 25], [1.2, 120]]);
+  assert.deepEqual(SAMPLES.map(s => s.holdings.map(h => h.amount)), [[1.5, 6000000, 60], [4, 2000000, 25], [1.2, 120]]);
   assert.deepEqual(SAMPLES.map(s => sampleInput(s, NOW).dueDate), ['2026-06-22', '2026-06-15', '2026-07-01']);
 });
 test('getSamples reads independent derived answers in display order', () => {

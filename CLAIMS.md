@@ -4,10 +4,10 @@ Every number in the README, where it comes from, and the command that shows it.
 
 | Claim (README) | Source | Check |
 |---|---|---|
-| First sample: ARS 59,888 short, worst 21 days leave ARS 390,112 of ARS 597,628, 16 Jan to 6 Feb 2026 | `data/samples.json`, first entry (`shortBy`, `funnel`) | `node -e "const [a]=require('./data/samples.json');console.log(a.shortBy,a.funnel)"` |
-| On its own worst 21 days, in pesos: SOL −44.9%, JUP −31.9%, USDC −5.7% (not the shared stretch) | `holdings[].worstRatio` of the same entry | same file; each is that token's own worst 21-day change |
+| First sample: ARS 41,623 short, worst 21 days leave ARS 408,377; shows ARS 792,346, could sell for ARS 733,754 (HUAHUA 10.9% below its price on Jupiter), 16 Jan to 6 Feb 2026 | `data/samples.json`, first entry (`shortBy`, `funnel`) | `node -e "const [a]=require('./data/samples.json');console.log(a.shortBy,a.funnel)"` |
+| On its own worst 21 days, in pesos: HUAHUA −54.0%, SOL −44.9%, USDC −5.7% (not the shared stretch) | `holdings[].worstRatio` of the same entry | same file; each is that token's own worst 21-day change |
 | Median ARS 1,749 per dollar on Bitso and Binance, 8.07% above the reference | `rate` of the same entry | `node -e "const [a]=require('./data/samples.json');console.log(a.rate)"` |
-| Swap about 1.38 SOL for 88.33 USDC leaves ARS 459,001 | `protect` of the same entry | same file, `protect.after` |
+| Swap about 1,183,618 HUAHUA for 53.09 USDC leaves ARS 459,001 | `protect` of the same entry | same file, `protect.after` |
 | One drop: short in 18 of the past year's 344 stretches of 21 days, all starting 14 Jan-3 Feb 2026 (`funnel.shortDrops` has one entry) | `funnel.shortStretches`, `funnel.windowsChecked`, `funnel.shortMap` (one mark per stretch from `funnel.firstStart`) of the same entry | `node -e "const [a]=require('./data/samples.json');console.log(a.funnel.shortStretches,a.funnel.windowsChecked,a.funnel.firstStart,a.funnel.shortMap.indexOf('1'),a.funnel.shortMap.lastIndexOf('1'))"` |
 | 44 bill currencies; a full year of daily USDC prices in each | `lib/currencies.mjs`; CoinGecko `/simple/supported_vs_currencies` and `/coins/usd-coin/market_chart` (probe 3 Dec 2026: 365 of 365 days for all 44) | `node --input-type=module -e "import {CURRENCIES} from './lib/currencies.mjs';console.log(CURRENCIES.length)"` |
 | The README quotes these numbers exactly | `test/readme-claims.test.mjs` | `npm test` |

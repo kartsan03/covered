@@ -4,7 +4,7 @@ Will the crypto in your Solana wallet pay your next bill, if the past year's wor
 
 **Live app:** _link added at publish_ · **Video (3 min):** _link added at publish_
 
-<img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 59,888 short"> <img src="docs/check-form-phone.png" width="260" alt="The bill card check form on a phone">
+<img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 41,623 short"> <img src="docs/check-form-phone.png" width="260" alt="The bill card check form on a phone">
 
 ## 150 trading wallets, one bill
 
@@ -16,12 +16,12 @@ Full rules and filters are in the [Real wallets section of the method page](app/
 
 ## One bill, checked
 
-Three example wallets are linked right below the bill card on the home page, no wallet needed. The first sample (priced on 4 Dec 2026) holds 3.5 SOL, 250 JUP and 60 USDC and has a bill of ARS 450,000 due in 21 days. Covered looks at every 21-day stretch of the past year and asks: if the same thing happened to these tokens and the peso before the bill is due, what would be left?
+Three example wallets are linked right below the bill card on the home page, no wallet needed. The first sample (priced on 5 Dec 2026) holds 1.5 SOL, 6,000,000 HUAHUA (a thinly traded long-tail token) and 60 USDC and has a bill of ARS 450,000 due in 21 days. Covered looks at every 21-day stretch of the past year and asks: if the same thing happened to these tokens and the peso before the bill is due, what would be left?
 
-- **ARS 59,888 short.** The worst 21 days of the past year (16 Jan to 6 Feb 2026) would leave ARS 390,112 of the ARS 597,628 the wallet shows today. On its own worst 21 days, in pesos, SOL fell 44.9%, JUP 31.9%, and even USDC lost 5.7% when the peso got stronger for a few weeks. Covered replays all of them on the same dates, because they can fall together.
-- **How often:** one drop. 18 of the past year's 344 stretches of 21 days would have left this wallet short, all starting between 14 Jan and 3 Feb 2026. They start a day or a few days apart, so they are views of one drop, not 18 separate events. The answer draws all 344 as a strip, lit where the bill would have been missed.
-- **The local rate matters.** Bitso and Binance paid a median ARS 1,749 per dollar, 8.07% more than CoinGecko's reference rate. Covered uses the local exchanges' rate where fresh ones exist and states which one was used.
-- **The fix:** swap about 1.38 SOL for 88.33 USDC. After that, the same worst 21 days would leave ARS 459,001, above the bill.
+- **ARS 41,623 short.** The worst 21 days of the past year (16 Jan to 6 Feb 2026) would leave ARS 408,377. Of the ARS 792,346 the wallet shows today, it could sell for ARS 733,754: Jupiter would pay 10.9% less than HUAHUA's price for 6 million of them. On its own worst 21 days, in pesos, HUAHUA fell 54.0%, SOL 44.9%, and even USDC lost 5.7% when the peso got stronger for a few weeks. Covered replays all of them on the same dates, because they can fall together.
+- **How often:** two drops. 9 of the past year's 344 stretches of 21 days would have left this wallet short: those starting 16 Jan to 23 Jan 2026 and 16 May to 17 May 2026. Stretches that start a few days apart are views of the same drop, so these are two events, not 9 separate events. The answer draws the worst stretch as a line against the bill, and all 344 stretches as a strip below it.
+- **The local rate matters.** Bitso and Binance paid a median ARS 1,771 per dollar, 9.29% more than CoinGecko's reference rate. Covered uses the local exchanges' rate where fresh ones exist and states which one was used.
+- **The fix:** swap about 1,183,618 HUAHUA for 53.09 USDC (HUAHUA caused 80% of the drop in the worst stretch). After that, the same worst 21 days would leave ARS 459,001, above the bill.
 
 The other two samples (TRY and PHP) and every number above come from `data/samples.json`; `CLAIMS.md` explains how to check each one.
 
