@@ -25,7 +25,7 @@ export async function gatherDaily({ out, budget = 1500, now = Date.now(), derive
   const dir = join(out, date);
   await mkdir(dir, { recursive: true });
   const data = fileURLToPath(new URL('../data/', import.meta.url));
-  const names = ['samples.json', 'savings.json'];
+  const names = ['samples.json', 'savings.json', 'recheck.json'];
   const originals = await Promise.all(names.map(name => readFile(join(data, name), 'utf8')));
   let derived;
   try {

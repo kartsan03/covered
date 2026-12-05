@@ -192,11 +192,11 @@ test('a call budget stops new wallets once spent and is recorded', async () => {
 test('the daily job writes dated copies and puts the checkout data back', async () => {
   const { gatherDaily, parseDailyArgs } = await import('../scripts/daily-gather.mjs');
   const dataDir=new URL('../data/',import.meta.url);
-  const before=await Promise.all(['samples.json','savings.json'].map(n=>readFile(new URL(n,dataDir),'utf8')));
+  const before=await Promise.all(['samples.json','savings.json','recheck.json'].map(n=>readFile(new URL(n,dataDir),'utf8')));
   const out=await mkdtemp(join(tmpdir(),'covered-daily-'));
   try {
     const { writeFile } = await import('node:fs/promises');
-    const derive=async()=>{ await writeFile(new URL('samples.json',dataDir),'[{"changed":true}]\n'); await writeFile(new URL('savings.json',dataDir),'{}\n');
+    const derive=async()=>{ await writeFile(new URL('samples.json',dataDir),'[{"changed":true}]\n'); await writeFile(new URL('savings.json',dataDir),'{}\n'); await writeFile(new URL('recheck.json',dataDir),'{"changed":true}\n');
       return { calls: 84, samples:[{verdict:'short',shortBy:10.4,funnel:{shortDrops:[{}]}}] }; };
     let budget;
     const cohort=async opts=>{ budget=opts.callBudget; return { cohort:{ _meta:{walletsKept:3,candidatesTried:9,calls:20,stoppedForBudget:false},
@@ -204,7 +204,8 @@ test('the daily job writes dated copies and puts the checkout data back', async 
     const {dir,line}=await gatherDaily({out,budget:1500,now:Date.parse('2026-12-05T03:10:00Z'),derive,cohort});
     assert.equal(budget,1416); assert.match(dir,/2026-12-05$/);
     assert.equal(await readFile(join(dir,'samples.json'),'utf8'),'[{"changed":true}]\n');
-    const after=await Promise.all(['samples.json','savings.json'].map(n=>readFile(new URL(n,dataDir),'utf8')));
+    const after=await Promise.all(['samples.json','savings.json','recheck.json'].map(n=>readFile(new URL(n,dataDir),'utf8')));
+    assert.equal(await readFile(join(dir,'recheck.json'),'utf8'),'{"changed":true}\n');
     assert.deepEqual(after,before);
     assert.match(await readFile(join(out,'daily.log'),'utf8'),/^2026-12-05 .* sampleARS=short:10 drops=1 wallets=3\/9 usdShort=2\/3\(66.67%\) x2=0% calls=104 budgetStop=false\n$/);
     assert.throws(()=>parseDailyArgs([]),/Usage/); assert.equal(parseDailyArgs(['--out','x','--budget','900']).budget,900);
