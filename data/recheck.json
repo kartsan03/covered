@@ -1,0 +1,2435 @@
+{
+ "_meta": {
+  "tolerancePct": 0.5,
+  "note": "Derived numbers only: no price series, no wallet addresses."
+ },
+ "cohort": {
+  "asOf": "2026-12-05T04:16:20.470Z",
+  "yearStart": "2025-12-06",
+  "window": 21,
+  "currency": "usd",
+  "january": {
+   "from": "2026-01-01",
+   "to": "2026-01-31"
+  },
+  "published": {
+   "of": 108,
+   "short": {
+    "2": 11,
+    "1.5": 61,
+    "1.25": 80
+   }
+  },
+  "wallets": [
+   {
+    "id": "w001",
+    "holdings": [
+     {
+      "symbol": "STONKINU",
+      "coinId": null,
+      "mint": "6XhzSy3VTTkwqMUSQsStM3ncGy6ozcPnzLVmv4HZ64cC",
+      "weight": 0.709652
+     },
+     {
+      "symbol": "LMEOW",
+      "coinId": null,
+      "mint": "476MWyHnzcUc2jAnBxdqVBFZpArT3VGGwPsUHjnjA3GC",
+      "weight": 0.262317
+     },
+     {
+      "symbol": "WETH",
+      "coinId": "ethereum-wormhole",
+      "weight": 0.009143
+     }
+    ],
+    "uncountedWeight": 0.018889,
+    "janMin": 0.074164
+   },
+   {
+    "id": "w002",
+    "holdings": [
+     {
+      "symbol": "KARDASHEV",
+      "coinId": null,
+      "mint": "5wW9mhbwq1HTFh341iimpmrqBB4mfxdXiYhdYBL7hUnp",
+      "weight": 0.958233
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.035289
+     }
+    ],
+    "uncountedWeight": 0.006478,
+    "janMin": 0.07814
+   },
+   {
+    "id": "w003",
+    "holdings": [
+     {
+      "symbol": "NVDA",
+      "coinId": null,
+      "mint": "4WgxC56hGyNXLd14mCgxBuR2DUyDReF8koFDynhepump",
+      "weight": 0.687987
+     },
+     {
+      "symbol": "LMAO!",
+      "coinId": "lmao",
+      "weight": 0.255662
+     },
+     {
+      "symbol": "BTC",
+      "coinId": null,
+      "mint": "C5xph2yL6gMdxmuLGxJBkGpmuDFfyi5fqkBNhvL6pump",
+      "weight": 0.042751
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.009726
+     }
+    ],
+    "uncountedWeight": 0.003874,
+    "janMin": 0.129095
+   },
+   {
+    "id": "w004",
+    "holdings": [
+     {
+      "symbol": "URANUS",
+      "coinId": "uranus-4",
+      "weight": 0.927895
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.072037
+     }
+    ],
+    "uncountedWeight": 0.000068,
+    "janMin": 0.158562
+   },
+   {
+    "id": "w005",
+    "holdings": [
+     {
+      "symbol": "MASK",
+      "coinId": "nullmask",
+      "weight": 0.493372
+     },
+     {
+      "symbol": "FLOAT",
+      "coinId": "float",
+      "weight": 0.289918
+     },
+     {
+      "symbol": "SI",
+      "coinId": "super-inu-2",
+      "weight": 0.177969
+     }
+    ],
+    "uncountedWeight": 0.03874,
+    "janMin": 0.199298
+   },
+   {
+    "id": "w006",
+    "holdings": [
+     {
+      "symbol": "MeiMei",
+      "coinId": "tole-tole",
+      "weight": 0.773709
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.215929
+     },
+     {
+      "symbol": "GOLD",
+      "coinId": "gold-11",
+      "weight": 0.003139
+     }
+    ],
+    "uncountedWeight": 0.007223,
+    "janMin": 0.283568
+   },
+   {
+    "id": "w007",
+    "holdings": [
+     {
+      "symbol": "USELESS",
+      "coinId": "useless-3",
+      "weight": 0.991381
+     }
+    ],
+    "uncountedWeight": 0.008619,
+    "janMin": 0.307324
+   },
+   {
+    "id": "w008",
+    "holdings": [
+     {
+      "symbol": "KNIGHT",
+      "coinId": "knight-core",
+      "weight": 0.45896
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.306245
+     },
+     {
+      "symbol": "swordcat",
+      "coinId": "cat-wif-sword-2",
+      "weight": 0.234795
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.315025
+   },
+   {
+    "id": "w009",
+    "holdings": [
+     {
+      "symbol": "XONA",
+      "coinId": "xona-agent",
+      "weight": 0.251022
+     },
+     {
+      "symbol": "HYRE",
+      "coinId": "hyre-agent",
+      "weight": 0.183745
+     },
+     {
+      "symbol": "WURK",
+      "coinId": "wurk",
+      "weight": 0.143577
+     },
+     {
+      "symbol": "SHINJUKU",
+      "coinId": "shinai",
+      "weight": 0.113072
+     },
+     {
+      "symbol": "AGENTLAYER",
+      "coinId": null,
+      "mint": "444DPguaifQZ5NicFicD9Kni6emKexyqqG4dEkUaBAGS",
+      "weight": 0.112553
+     },
+     {
+      "symbol": "SYRA",
+      "coinId": "syra-agent",
+      "weight": 0.066284
+     },
+     {
+      "symbol": "SANA",
+      "coinId": "sanafi-onchain",
+      "weight": 0.05236
+     },
+     {
+      "symbol": "SAID",
+      "coinId": "said-protocol",
+      "weight": 0.047041
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.018777
+     }
+    ],
+    "uncountedWeight": 0.011568,
+    "janMin": 0.354882
+   },
+   {
+    "id": "w010",
+    "holdings": [
+     {
+      "symbol": "asdfasdfa",
+      "coinId": null,
+      "mint": "9zB5wRarXMj86MymwLumSKA1Dx35zPqqKfcZtK1Spump",
+      "weight": 0.709406
+     },
+     {
+      "symbol": "CLAUDIA",
+      "coinId": "claudia-2",
+      "weight": 0.222435
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.053211
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.014836
+     }
+    ],
+    "uncountedWeight": 0.000112,
+    "janMin": 0.461514
+   },
+   {
+    "id": "w011",
+    "holdings": [
+     {
+      "symbol": "SI",
+      "coinId": "super-inu-2",
+      "weight": 0.67779
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.315584
+     }
+    ],
+    "uncountedWeight": 0.006626,
+    "janMin": 0.472434
+   },
+   {
+    "id": "w012",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.828704
+     },
+     {
+      "symbol": "ANT",
+      "coinId": "antminer",
+      "weight": 0.161809
+     }
+    ],
+    "uncountedWeight": 0.009488,
+    "janMin": 0.503676
+   },
+   {
+    "id": "w013",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.941835
+     },
+     {
+      "symbol": "SPCX",
+      "coinId": "spacex-backpack-securities",
+      "weight": 0.004778
+     }
+    ],
+    "uncountedWeight": 0.053387,
+    "janMin": 0.520636
+   },
+   {
+    "id": "w014",
+    "holdings": [
+     {
+      "symbol": "LPPP",
+      "coinId": null,
+      "mint": "44sHXMkPeciUpqhecfCysVs7RcaxeM24VPMauQouBREV",
+      "weight": 0.201348
+     },
+     {
+      "symbol": "Capybara",
+      "coinId": "official-capybara-coin",
+      "weight": 0.160369
+     },
+     {
+      "symbol": "SN",
+      "coinId": null,
+      "mint": "3FDydrowEeGNwEnTxZj13cgMqKgmzw1ewEX3CHXtpump",
+      "weight": 0.141707
+     },
+     {
+      "symbol": "#1BSG",
+      "coinId": null,
+      "mint": "CuDpfDrieMEk1BuKvW3LEP9FYDuY83MAU8zxvPnzpump",
+      "weight": 0.087823
+     },
+     {
+      "symbol": "TOUCHGRASS",
+      "coinId": "touch-grass",
+      "weight": 0.080703
+     },
+     {
+      "symbol": "SOAP",
+      "coinId": null,
+      "mint": "5bs3kHmjo1F3ZL42scfYyx9re3hhnayZYF8NkUr5D8HE",
+      "weight": 0.070125
+     },
+     {
+      "symbol": "$pissin",
+      "coinId": null,
+      "mint": "A4STU4JNW9euEWnsqnTFxAJnTKrPgcw4XNJqYMG1pump",
+      "weight": 0.061321
+     },
+     {
+      "symbol": "BARS",
+      "coinId": "big-ass-rewards-sendor",
+      "weight": 0.056512
+     },
+     {
+      "symbol": "IFHC",
+      "coinId": null,
+      "mint": "EJaknLSRiM3Xbd9oKEJ8X2ZxQ6AkiwC6RUwfE4suEVjv",
+      "weight": 0.046202
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.044881
+     },
+     {
+      "symbol": "ARBX",
+      "coinId": null,
+      "mint": "ARBXtxRCZeSQwbYM51Nvdg2SE3PEnFTcWEuyEygPWm8F",
+      "weight": 0.037957
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.009094
+     }
+    ],
+    "uncountedWeight": 0.001959,
+    "janMin": 0.523501
+   },
+   {
+    "id": "w015",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.968669
+     }
+    ],
+    "uncountedWeight": 0.031331,
+    "janMin": 0.532038
+   },
+   {
+    "id": "w016",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.965175
+     },
+     {
+      "symbol": "SPCXx",
+      "coinId": "spacex-xstocks",
+      "weight": 0.003556
+     },
+     {
+      "symbol": "QTC",
+      "coinId": "quantus",
+      "weight": 0.002161
+     }
+    ],
+    "uncountedWeight": 0.029108,
+    "janMin": 0.533358
+   },
+   {
+    "id": "w017",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.984353
+     }
+    ],
+    "uncountedWeight": 0.015647,
+    "janMin": 0.540652
+   },
+   {
+    "id": "w018",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.993722
+     }
+    ],
+    "uncountedWeight": 0.006278,
+    "janMin": 0.545798
+   },
+   {
+    "id": "w019",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.983176
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.004395
+     },
+     {
+      "symbol": "PUMP",
+      "coinId": "pump-fun",
+      "weight": 0.00362
+     }
+    ],
+    "uncountedWeight": 0.008808,
+    "janMin": 0.546973
+   },
+   {
+    "id": "w020",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.996075
+     }
+    ],
+    "uncountedWeight": 0.003925,
+    "janMin": 0.547091
+   },
+   {
+    "id": "w021",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.996114
+     }
+    ],
+    "uncountedWeight": 0.003886,
+    "janMin": 0.547112
+   },
+   {
+    "id": "w022",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.996902
+     }
+    ],
+    "uncountedWeight": 0.003098,
+    "janMin": 0.547545
+   },
+   {
+    "id": "w023",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.99697
+     }
+    ],
+    "uncountedWeight": 0.00303,
+    "janMin": 0.547582
+   },
+   {
+    "id": "w024",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.997269
+     }
+    ],
+    "uncountedWeight": 0.002731,
+    "janMin": 0.547746
+   },
+   {
+    "id": "w025",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.997352
+     }
+    ],
+    "uncountedWeight": 0.002648,
+    "janMin": 0.547792
+   },
+   {
+    "id": "w026",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.997415
+     }
+    ],
+    "uncountedWeight": 0.002585,
+    "janMin": 0.547826
+   },
+   {
+    "id": "w027",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.998231
+     }
+    ],
+    "uncountedWeight": 0.001769,
+    "janMin": 0.548275
+   },
+   {
+    "id": "w028",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.998386
+     }
+    ],
+    "uncountedWeight": 0.001614,
+    "janMin": 0.54836
+   },
+   {
+    "id": "w029",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.999046
+     }
+    ],
+    "uncountedWeight": 0.000954,
+    "janMin": 0.548723
+   },
+   {
+    "id": "w030",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.999129
+     }
+    ],
+    "uncountedWeight": 0.000871,
+    "janMin": 0.548768
+   },
+   {
+    "id": "w031",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.999173
+     }
+    ],
+    "uncountedWeight": 0.000827,
+    "janMin": 0.548792
+   },
+   {
+    "id": "w032",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.977695
+     },
+     {
+      "symbol": "QQQx",
+      "coinId": "nasdaq-xstock",
+      "weight": 0.007209
+     },
+     {
+      "symbol": "SPYx",
+      "coinId": "sp500-xstock",
+      "weight": 0.005155
+     }
+    ],
+    "uncountedWeight": 0.009941,
+    "janMin": 0.548839
+   },
+   {
+    "id": "w033",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.999411
+     }
+    ],
+    "uncountedWeight": 0.000589,
+    "janMin": 0.548923
+   },
+   {
+    "id": "w034",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.999784
+     }
+    ],
+    "uncountedWeight": 0.000216,
+    "janMin": 0.549127
+   },
+   {
+    "id": "w035",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.999981
+     }
+    ],
+    "uncountedWeight": 0.000019,
+    "janMin": 0.549236
+   },
+   {
+    "id": "w036",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.99999
+     }
+    ],
+    "uncountedWeight": 0.00001,
+    "janMin": 0.549241
+   },
+   {
+    "id": "w037",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.999998
+     }
+    ],
+    "uncountedWeight": 0.000002,
+    "janMin": 0.549245
+   },
+   {
+    "id": "w038",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.999998
+     }
+    ],
+    "uncountedWeight": 0.000002,
+    "janMin": 0.549245
+   },
+   {
+    "id": "w039",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.999998
+     }
+    ],
+    "uncountedWeight": 0.000002,
+    "janMin": 0.549245
+   },
+   {
+    "id": "w040",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.999997
+     }
+    ],
+    "uncountedWeight": 0.000003,
+    "janMin": 0.549245
+   },
+   {
+    "id": "w041",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 1
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.549246
+   },
+   {
+    "id": "w042",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 1
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.549246
+   },
+   {
+    "id": "w043",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 1
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.549246
+   },
+   {
+    "id": "w044",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 1
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.549246
+   },
+   {
+    "id": "w045",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 1
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.549246
+   },
+   {
+    "id": "w046",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.999999
+     }
+    ],
+    "uncountedWeight": 0.000001,
+    "janMin": 0.549246
+   },
+   {
+    "id": "w047",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.985739
+     },
+     {
+      "symbol": "SPCXx",
+      "coinId": "spacex-xstocks",
+      "weight": 0.01426
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.551371
+   },
+   {
+    "id": "w048",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.939358
+     },
+     {
+      "symbol": "JOEVER",
+      "coinId": null,
+      "mint": "6QPYHM4JoqjkkwX5VY8mc7a2rnw8saUL6xdNhqyVpump",
+      "weight": 0.060642
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.554241
+   },
+   {
+    "id": "w049",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.926086
+     },
+     {
+      "symbol": "JOEVER",
+      "coinId": null,
+      "mint": "6QPYHM4JoqjkkwX5VY8mc7a2rnw8saUL6xdNhqyVpump",
+      "weight": 0.073914
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.555334
+   },
+   {
+    "id": "w050",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.924237
+     },
+     {
+      "symbol": "JOEVER",
+      "coinId": null,
+      "mint": "6QPYHM4JoqjkkwX5VY8mc7a2rnw8saUL6xdNhqyVpump",
+      "weight": 0.075763
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.555486
+   },
+   {
+    "id": "w051",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.75142
+     },
+     {
+      "symbol": "WBTC",
+      "coinId": "wrapped-btc-wormhole",
+      "weight": 0.075437
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.041559
+     },
+     {
+      "symbol": "SPCX",
+      "coinId": "spacex-backpack-securities",
+      "weight": 0.041117
+     },
+     {
+      "symbol": "NVDAx",
+      "coinId": "nvidia-xstock",
+      "weight": 0.032145
+     }
+    ],
+    "uncountedWeight": 0.058323,
+    "janMin": 0.56184
+   },
+   {
+    "id": "w052",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.903744
+     },
+     {
+      "symbol": "WBTC",
+      "coinId": "wrapped-btc-wormhole",
+      "weight": 0.024314
+     },
+     {
+      "symbol": "SPCX",
+      "coinId": "spacex-backpack-securities",
+      "weight": 0.013971
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.013898
+     },
+     {
+      "symbol": "GMEx",
+      "coinId": "gamestop-xstock",
+      "weight": 0.013375
+     },
+     {
+      "symbol": "GLDx",
+      "coinId": "gold-xstock",
+      "weight": 0.010196
+     },
+     {
+      "symbol": "NVDAx",
+      "coinId": "nvidia-xstock",
+      "weight": 0.010077
+     }
+    ],
+    "uncountedWeight": 0.010426,
+    "janMin": 0.571024
+   },
+   {
+    "id": "w053",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.944805
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.054558
+     }
+    ],
+    "uncountedWeight": 0.000636,
+    "janMin": 0.573457
+   },
+   {
+    "id": "w054",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.910306
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.086485
+     }
+    ],
+    "uncountedWeight": 0.003209,
+    "janMin": 0.586416
+   },
+   {
+    "id": "w055",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.818197
+     },
+     {
+      "symbol": "WBTC",
+      "coinId": "wrapped-btc-wormhole",
+      "weight": 0.048686
+     },
+     {
+      "symbol": "GMEx",
+      "coinId": "gamestop-xstock",
+      "weight": 0.023888
+     },
+     {
+      "symbol": "SPCX",
+      "coinId": "spacex-backpack-securities",
+      "weight": 0.023331
+     },
+     {
+      "symbol": "GLDx",
+      "coinId": "gold-xstock",
+      "weight": 0.021641
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.021094
+     },
+     {
+      "symbol": "NVDAx",
+      "coinId": "nvidia-xstock",
+      "weight": 0.020435
+     }
+    ],
+    "uncountedWeight": 0.022728,
+    "janMin": 0.587053
+   },
+   {
+    "id": "w056",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.913892
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.086107
+     }
+    ],
+    "uncountedWeight": 0.000001,
+    "janMin": 0.588008
+   },
+   {
+    "id": "w057",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.894354
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.053078
+     },
+     {
+      "symbol": "USDT",
+      "coinId": "tether",
+      "weight": 0.052564
+     }
+    ],
+    "uncountedWeight": 0.000004,
+    "janMin": 0.596772
+   },
+   {
+    "id": "w058",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.878458
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.121515
+     }
+    ],
+    "uncountedWeight": 0.000027,
+    "janMin": 0.603933
+   },
+   {
+    "id": "w059",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.873046
+     },
+     {
+      "symbol": "JupUSD",
+      "coinId": "jupusd",
+      "weight": 0.062817
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.062778
+     }
+    ],
+    "uncountedWeight": 0.001359,
+    "janMin": 0.60503
+   },
+   {
+    "id": "w060",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.833954
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.161753
+     }
+    ],
+    "uncountedWeight": 0.004293,
+    "janMin": 0.619703
+   },
+   {
+    "id": "w061",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.7789
+     },
+     {
+      "symbol": "USDT",
+      "coinId": "tether",
+      "weight": 0.198465
+     },
+     {
+      "symbol": "XFEE",
+      "coinId": "xfee",
+      "weight": 0.007656
+     }
+    ],
+    "uncountedWeight": 0.014979,
+    "janMin": 0.62924
+   },
+   {
+    "id": "w062",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.681377
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.241757
+     },
+     {
+      "symbol": "USDT",
+      "coinId": "tether",
+      "weight": 0.058914
+     },
+     {
+      "symbol": "USDG",
+      "coinId": "global-dollar",
+      "weight": 0.014515
+     }
+    ],
+    "uncountedWeight": 0.003437,
+    "janMin": 0.689218
+   },
+   {
+    "id": "w063",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.289962
+     },
+     {
+      "symbol": "TRUMP",
+      "coinId": "official-trump",
+      "weight": 0.130736
+     },
+     {
+      "symbol": "JTO",
+      "coinId": "jito-governance-token",
+      "weight": 0.130653
+     },
+     {
+      "symbol": "DOGE",
+      "coinId": "department-of-gov-efficiency",
+      "weight": 0.129073
+     },
+     {
+      "symbol": "JUP",
+      "coinId": "jupiter-exchange-solana",
+      "weight": 0.103367
+     },
+     {
+      "symbol": "SOLCEX",
+      "coinId": "solcex",
+      "weight": 0.043319
+     },
+     {
+      "symbol": "BUZZ",
+      "coinId": "hive-ai",
+      "weight": 0.031921
+     },
+     {
+      "symbol": "ANALOS",
+      "coinId": "analos",
+      "weight": 0.030999
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.019048
+     },
+     {
+      "symbol": "MOONCAT",
+      "coinId": "mooncat",
+      "weight": 0.015356
+     },
+     {
+      "symbol": "HYPERSKIDS",
+      "coinId": "hyperskids",
+      "weight": 0.014455
+     },
+     {
+      "symbol": "DOGEAI",
+      "coinId": "dogeai-2",
+      "weight": 0.014195
+     },
+     {
+      "symbol": "LTX",
+      "coinId": "tanox",
+      "weight": 0.013469
+     },
+     {
+      "symbol": "WAG",
+      "coinId": "waggle-network",
+      "weight": 0.01118
+     },
+     {
+      "symbol": "ELON",
+      "coinId": null,
+      "mint": "BftUiGB2iDkNDa8AKdhtLuJHHXiUfqLvTNmiXaSopump",
+      "weight": 0.009902
+     },
+     {
+      "symbol": "SOLC",
+      "coinId": "solcard",
+      "weight": 0.004268
+     }
+    ],
+    "uncountedWeight": 0.008098,
+    "janMin": 0.689989
+   },
+   {
+    "id": "w064",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.679267
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.320724
+     }
+    ],
+    "uncountedWeight": 0.000009,
+    "janMin": 0.693619
+   },
+   {
+    "id": "w065",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.31614
+     },
+     {
+      "symbol": "PUMP",
+      "coinId": "pump-fun",
+      "weight": 0.178581
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.118117
+     },
+     {
+      "symbol": "cbBTC",
+      "coinId": "coinbase-wrapped-btc",
+      "weight": 0.088021
+     },
+     {
+      "symbol": "USDT",
+      "coinId": "tether",
+      "weight": 0.060628
+     },
+     {
+      "symbol": "AVA",
+      "coinId": "ava-ai",
+      "weight": 0.049923
+     },
+     {
+      "symbol": "TRUMP",
+      "coinId": "official-trump",
+      "weight": 0.028821
+     },
+     {
+      "symbol": "VINE",
+      "coinId": "vine",
+      "weight": 0.026345
+     },
+     {
+      "symbol": "Fartcoin",
+      "coinId": "fartcoin",
+      "weight": 0.023485
+     },
+     {
+      "symbol": "WBTC",
+      "coinId": "wrapped-btc-wormhole",
+      "weight": 0.017508
+     },
+     {
+      "symbol": "ALCH",
+      "coinId": "alchemist-ai",
+      "weight": 0.01706
+     },
+     {
+      "symbol": "SPCX",
+      "coinId": "spacex-backpack-securities",
+      "weight": 0.014718
+     },
+     {
+      "symbol": "TSLAx",
+      "coinId": "tesla-xstock",
+      "weight": 0.014509
+     },
+     {
+      "symbol": "TTWO",
+      "coinId": "take-two-interactive-software-backpack-securities",
+      "weight": 0.013735
+     },
+     {
+      "symbol": "NVDA",
+      "coinId": "nvidia-backpack-securities",
+      "weight": 0.012198
+     },
+     {
+      "symbol": "MSTR",
+      "coinId": "strategy-backpack-securities",
+      "weight": 0.009769
+     },
+     {
+      "symbol": "JUP",
+      "coinId": "jupiter-exchange-solana",
+      "weight": 0.005132
+     }
+    ],
+    "uncountedWeight": 0.00531,
+    "janMin": 0.699979
+   },
+   {
+    "id": "w066",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.655707
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.305067
+     },
+     {
+      "symbol": "USDT",
+      "coinId": "tether",
+      "weight": 0.039193
+     }
+    ],
+    "uncountedWeight": 0.000032,
+    "janMin": 0.70418
+   },
+   {
+    "id": "w067",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.620071
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.379929
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.720276
+   },
+   {
+    "id": "w068",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.617002
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.38292
+     }
+    ],
+    "uncountedWeight": 0.000078,
+    "janMin": 0.72158
+   },
+   {
+    "id": "w069",
+    "holdings": [
+     {
+      "symbol": "USDT",
+      "coinId": "tether",
+      "weight": 0.400916
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.599084
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.729508
+   },
+   {
+    "id": "w070",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.56574
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.419435
+     },
+     {
+      "symbol": "USDG",
+      "coinId": "global-dollar",
+      "weight": 0.014824
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.74474
+   },
+   {
+    "id": "w071",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.550046
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.339474
+     },
+     {
+      "symbol": "USDT",
+      "coinId": "tether",
+      "weight": 0.108484
+     }
+    ],
+    "uncountedWeight": 0.001996,
+    "janMin": 0.749745
+   },
+   {
+    "id": "w072",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.495849
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.409973
+     },
+     {
+      "symbol": "USDT",
+      "coinId": "tether",
+      "weight": 0.050587
+     },
+     {
+      "symbol": "HYPE",
+      "coinId": "wormhole-bridged-hype",
+      "weight": 0.008533
+     },
+     {
+      "symbol": "PYUSD",
+      "coinId": "paypal-usd",
+      "weight": 0.006842
+     },
+     {
+      "symbol": "HUAHUA",
+      "coinId": "hua-hua",
+      "weight": 0.005307
+     },
+     {
+      "symbol": "jlWSOL",
+      "coinId": null,
+      "mint": "2uQsyo1fXXQkDtcpXnLofWy88PxcvnfH2L8FPSE62FVU",
+      "weight": 0.00325
+     },
+     {
+      "symbol": "HOODWINKED",
+      "coinId": null,
+      "mint": "2kTozD8aHYpAabzdHNyfzFYvAXunR9GZgiQsi9Lspump",
+      "weight": 0.002748
+     },
+     {
+      "symbol": "SUEDE",
+      "coinId": "johnny-suede",
+      "weight": 0.001952
+     },
+     {
+      "symbol": "WBTC",
+      "coinId": "wrapped-btc-wormhole",
+      "weight": 0.001809
+     },
+     {
+      "symbol": "WETH",
+      "coinId": "ethereum-wormhole",
+      "weight": 0.001285
+     },
+     {
+      "symbol": "jlJUPUSD",
+      "coinId": null,
+      "mint": "7GxATsNMnaC88vdwd2t3mwrFuQwwGvmYPrUQ4D6FotXk",
+      "weight": 0.001261
+     }
+    ],
+    "uncountedWeight": 0.010605,
+    "janMin": 0.760865
+   },
+   {
+    "id": "w073",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.502401
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.48628
+     },
+     {
+      "symbol": "ZEC",
+      "coinId": "omnibridge-bridged-zcash-solana",
+      "weight": 0.002877
+     }
+    ],
+    "uncountedWeight": 0.008442,
+    "janMin": 0.770614
+   },
+   {
+    "id": "w074",
+    "holdings": [
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.418853
+     },
+     {
+      "symbol": "JupUSD",
+      "coinId": "jupusd",
+      "weight": 0.281933
+     },
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.217943
+     },
+     {
+      "symbol": "RAY",
+      "coinId": "raydium",
+      "weight": 0.047235
+     },
+     {
+      "symbol": "TSLAx",
+      "coinId": "tesla-xstock",
+      "weight": 0.00629
+     },
+     {
+      "symbol": "SPCXx",
+      "coinId": "spacex-xstocks",
+      "weight": 0.006209
+     },
+     {
+      "symbol": "SPYx",
+      "coinId": "sp500-xstock",
+      "weight": 0.004626
+     },
+     {
+      "symbol": "GOOGLx",
+      "coinId": "alphabet-xstock",
+      "weight": 0.002904
+     },
+     {
+      "symbol": "GMEx",
+      "coinId": "gamestop-xstock",
+      "weight": 0.001878
+     },
+     {
+      "symbol": "AMZNx",
+      "coinId": "amazon-xstock",
+      "weight": 0.00174
+     },
+     {
+      "symbol": "METAx",
+      "coinId": "meta-xstock",
+      "weight": 0.001574
+     }
+    ],
+    "uncountedWeight": 0.008813,
+    "janMin": 0.775754
+   },
+   {
+    "id": "w075",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.597542
+     },
+     {
+      "symbol": "PYTH",
+      "coinId": "pyth-network",
+      "weight": 0.048764
+     },
+     {
+      "symbol": "SLX",
+      "coinId": "solstice",
+      "weight": 0.048033
+     },
+     {
+      "symbol": "HNT",
+      "coinId": "helium",
+      "weight": 0.042509
+     },
+     {
+      "symbol": "IO",
+      "coinId": "io",
+      "weight": 0.040407
+     },
+     {
+      "symbol": "JOS",
+      "coinId": "juliaos",
+      "weight": 0.039767
+     },
+     {
+      "symbol": "BAG",
+      "coinId": "moonbag-2",
+      "weight": 0.035802
+     },
+     {
+      "symbol": "$WAGMIARK",
+      "coinId": null,
+      "mint": "ABQECBuCyqPmVDu7zqsqvY8zxAPrjp2D1sng3jN3pump",
+      "weight": 0.02971
+     },
+     {
+      "symbol": "GIGA",
+      "coinId": "gigachad-2",
+      "weight": 0.026495
+     },
+     {
+      "symbol": "EDWIN",
+      "coinId": "edwin",
+      "weight": 0.025301
+     },
+     {
+      "symbol": "Stupid",
+      "coinId": "stupidcoin-2",
+      "weight": 0.022101
+     },
+     {
+      "symbol": "JCOIN",
+      "coinId": null,
+      "mint": "G76BhASJb5mkCnXEQM9u1sQ4qsZh61zJbRyaxRwKpump",
+      "weight": 0.016194
+     },
+     {
+      "symbol": "BITTY",
+      "coinId": "the-bitcoin-mascot",
+      "weight": 0.021096
+     }
+    ],
+    "uncountedWeight": 0.006279,
+    "janMin": 0.778585
+   },
+   {
+    "id": "w076",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.52439
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.47561
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.785306
+   },
+   {
+    "id": "w077",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.489811
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.450871
+     },
+     {
+      "symbol": "USDT",
+      "coinId": "tether",
+      "weight": 0.053196
+     }
+    ],
+    "uncountedWeight": 0.006122,
+    "janMin": 0.790295
+   },
+   {
+    "id": "w078",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.552628
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.438142
+     }
+    ],
+    "uncountedWeight": 0.00923,
+    "janMin": 0.792948
+   },
+   {
+    "id": "w079",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.54153
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.458437
+     }
+    ],
+    "uncountedWeight": 0.000034,
+    "janMin": 0.793004
+   },
+   {
+    "id": "w080",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.544347
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.455603
+     }
+    ],
+    "uncountedWeight": 0.00005,
+    "janMin": 0.794263
+   },
+   {
+    "id": "w081",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.422371
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.363773
+     },
+     {
+      "symbol": "USDT",
+      "coinId": "tether",
+      "weight": 0.082335
+     },
+     {
+      "symbol": "cbBTC",
+      "coinId": "coinbase-wrapped-btc",
+      "weight": 0.062941
+     },
+     {
+      "symbol": "USD1",
+      "coinId": "usd1-wlfi",
+      "weight": 0.036431
+     },
+     {
+      "symbol": "ZEC",
+      "coinId": "omnibridge-bridged-zcash-solana",
+      "weight": 0.008728
+     },
+     {
+      "symbol": "NVDAx",
+      "coinId": "nvidia-xstock",
+      "weight": 0.007898
+     },
+     {
+      "symbol": "USDG",
+      "coinId": "global-dollar",
+      "weight": 0.007422
+     }
+    ],
+    "uncountedWeight": 0.008101,
+    "janMin": 0.800947
+   },
+   {
+    "id": "w082",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.422596
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.399995
+     },
+     {
+      "symbol": "USDT",
+      "coinId": "tether",
+      "weight": 0.176942
+     }
+    ],
+    "uncountedWeight": 0.000468,
+    "janMin": 0.818783
+   },
+   {
+    "id": "w083",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.604182
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.384521
+     },
+     {
+      "symbol": "cbBTC",
+      "coinId": "coinbase-wrapped-btc",
+      "weight": 0.007263
+     }
+    ],
+    "uncountedWeight": 0.004034,
+    "janMin": 0.8198
+   },
+   {
+    "id": "w084",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.616499
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.381475
+     }
+    ],
+    "uncountedWeight": 0.002027,
+    "janMin": 0.825657
+   },
+   {
+    "id": "w085",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.560398
+     },
+     {
+      "symbol": "cbBTC",
+      "coinId": "coinbase-wrapped-btc",
+      "weight": 0.439602
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.849362
+   },
+   {
+    "id": "w086",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.731043
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.268826
+     }
+    ],
+    "uncountedWeight": 0.000131,
+    "janMin": 0.878261
+   },
+   {
+    "id": "w087",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.537536
+     },
+     {
+      "symbol": "HIMS",
+      "coinId": "hims-hers-health-backpack-securities",
+      "weight": 0.082888
+     },
+     {
+      "symbol": "GMEx",
+      "coinId": "gamestop-xstock",
+      "weight": 0.062884
+     },
+     {
+      "symbol": "METAx",
+      "coinId": "meta-xstock",
+      "weight": 0.036203
+     },
+     {
+      "symbol": "NVDAx",
+      "coinId": "nvidia-xstock",
+      "weight": 0.025455
+     },
+     {
+      "symbol": "ME",
+      "coinId": "magic-eden",
+      "weight": 0.023163
+     },
+     {
+      "symbol": "COINx",
+      "coinId": "coinbase-xstock",
+      "weight": 0.020479
+     },
+     {
+      "symbol": "SPCX",
+      "coinId": "spacex-backpack-securities",
+      "weight": 0.018855
+     },
+     {
+      "symbol": "JUP",
+      "coinId": "jupiter-exchange-solana",
+      "weight": 0.01759
+     },
+     {
+      "symbol": "HYPE",
+      "coinId": "wormhole-bridged-hype",
+      "weight": 0.015475
+     },
+     {
+      "symbol": "SKR",
+      "coinId": "seeker",
+      "weight": 0.014169
+     },
+     {
+      "symbol": "SPYx",
+      "coinId": "sp500-xstock",
+      "weight": 0.012739
+     },
+     {
+      "symbol": "TRUMP",
+      "coinId": "official-trump",
+      "weight": 0.012555
+     },
+     {
+      "symbol": "AAPLx",
+      "coinId": "apple-xstock",
+      "weight": 0.01233
+     },
+     {
+      "symbol": "CRCLx",
+      "coinId": "circle-xstock",
+      "weight": 0.01136
+     },
+     {
+      "symbol": "TSLAx",
+      "coinId": "tesla-xstock",
+      "weight": 0.009633
+     },
+     {
+      "symbol": "ZEC",
+      "coinId": "omnibridge-bridged-zcash-solana",
+      "weight": 0.00916
+     },
+     {
+      "symbol": "INTCx",
+      "coinId": "intel-xstock",
+      "weight": 0.008747
+     },
+     {
+      "symbol": "QQQx",
+      "coinId": "nasdaq-xstock",
+      "weight": 0.008514
+     },
+     {
+      "symbol": "AMC",
+      "coinId": "amc-entertainment-backpack-securities",
+      "weight": 0.008246
+     },
+     {
+      "symbol": "HOODx",
+      "coinId": "robinhood-xstock",
+      "weight": 0.007973
+     },
+     {
+      "symbol": "MET",
+      "coinId": "meteora",
+      "weight": 0.007912
+     },
+     {
+      "symbol": "KMNO",
+      "coinId": "kamino",
+      "weight": 0.006844
+     },
+     {
+      "symbol": "DJT",
+      "coinId": "trump-media-technology-group-corp-common-stock-backpack-securities",
+      "weight": 0.004955
+     },
+     {
+      "symbol": "DRAM",
+      "coinId": "roundhill-memory-etf-backpack-securities",
+      "weight": 0.00371
+     },
+     {
+      "symbol": "AMZNx",
+      "coinId": "amazon-xstock",
+      "weight": 0.003574
+     }
+    ],
+    "uncountedWeight": 0.017051,
+    "janMin": 0.891513
+   },
+   {
+    "id": "w088",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.7604
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.239575
+     }
+    ],
+    "uncountedWeight": 0.000025,
+    "janMin": 0.891535
+   },
+   {
+    "id": "w089",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.776111
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.223324
+     }
+    ],
+    "uncountedWeight": 0.000565,
+    "janMin": 0.898311
+   },
+   {
+    "id": "w090",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.793741
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.202794
+     }
+    ],
+    "uncountedWeight": 0.003465,
+    "janMin": 0.904654
+   },
+   {
+    "id": "w091",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.816909
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.183091
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.916987
+   },
+   {
+    "id": "w092",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.831285
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.168604
+     }
+    ],
+    "uncountedWeight": 0.000111,
+    "janMin": 0.923398
+   },
+   {
+    "id": "w093",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.945601
+     }
+    ],
+    "uncountedWeight": 0.054399,
+    "janMin": 0.94491
+   },
+   {
+    "id": "w094",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.944812
+     },
+     {
+      "symbol": "TSLAx",
+      "coinId": "tesla-xstock",
+      "weight": 0.00376
+     },
+     {
+      "symbol": "SPYx",
+      "coinId": "sp500-xstock",
+      "weight": 0.002531
+     },
+     {
+      "symbol": "SPCX",
+      "coinId": "spacex-backpack-securities",
+      "weight": 0.002429
+     },
+     {
+      "symbol": "COINx",
+      "coinId": "coinbase-xstock",
+      "weight": 0.002342
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.00142
+     }
+    ],
+    "uncountedWeight": 0.042707,
+    "janMin": 0.953951
+   },
+   {
+    "id": "w095",
+    "holdings": [
+     {
+      "symbol": "USDT",
+      "coinId": "tether",
+      "weight": 0.924258
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.075619
+     }
+    ],
+    "uncountedWeight": 0.000123,
+    "janMin": 0.964748
+   },
+   {
+    "id": "w096",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.927286
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.072714
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.966674
+   },
+   {
+    "id": "w097",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.930915
+     },
+     {
+      "symbol": "TTWO",
+      "coinId": "take-two-interactive-software-backpack-securities",
+      "weight": 0.042699
+     }
+    ],
+    "uncountedWeight": 0.026386,
+    "janMin": 0.96692
+   },
+   {
+    "id": "w098",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.938409
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.061405
+     }
+    ],
+    "uncountedWeight": 0.000186,
+    "janMin": 0.971579
+   },
+   {
+    "id": "w099",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.967726
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "wrapped-solana",
+      "weight": 0.032274
+     }
+    ],
+    "uncountedWeight": 0,
+    "janMin": 0.984878
+   },
+   {
+    "id": "w100",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.976926
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.023067
+     }
+    ],
+    "uncountedWeight": 0.000007,
+    "janMin": 0.989017
+   },
+   {
+    "id": "w101",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.981274
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.018464
+     }
+    ],
+    "uncountedWeight": 0.000262,
+    "janMin": 0.990834
+   },
+   {
+    "id": "w102",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.992165
+     }
+    ],
+    "uncountedWeight": 0.007835,
+    "janMin": 0.99144
+   },
+   {
+    "id": "w103",
+    "holdings": [
+     {
+      "symbol": "USDT",
+      "coinId": "tether",
+      "weight": 0.985877
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.012639
+     }
+    ],
+    "uncountedWeight": 0.001484,
+    "janMin": 0.991706
+   },
+   {
+    "id": "w104",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.986295
+     },
+     {
+      "symbol": "SOL",
+      "coinId": "solana",
+      "weight": 0.013294
+     }
+    ],
+    "uncountedWeight": 0.000411,
+    "janMin": 0.993012
+   },
+   {
+    "id": "w105",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.994822
+     }
+    ],
+    "uncountedWeight": 0.005178,
+    "janMin": 0.994095
+   },
+   {
+    "id": "w106",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.996209
+     }
+    ],
+    "uncountedWeight": 0.003791,
+    "janMin": 0.99548
+   },
+   {
+    "id": "w107",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.998815
+     }
+    ],
+    "uncountedWeight": 0.001185,
+    "janMin": 0.998085
+   },
+   {
+    "id": "w108",
+    "holdings": [
+     {
+      "symbol": "USDC",
+      "coinId": "usd-coin",
+      "weight": 0.999699
+     }
+    ],
+    "uncountedWeight": 0.000301,
+    "janMin": 0.998968
+   }
+  ]
+ }
+}
