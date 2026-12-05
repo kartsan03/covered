@@ -23,7 +23,7 @@ import {
 import { SOL } from '../../lib/currencies.mjs';
 import { shortHash } from '../../lib/ui/base58.mjs';
 import {
-  formatProtectButtonLabel,
+  formatMoney,
   formatProtectExplanation,
   formatProtectLimitReason,
   formatProtectSource,
@@ -284,18 +284,18 @@ export default function ProtectFlow({ answer, checkedWallet }) {
   const solscanUrl = signature ? `https://solscan.io/tx/${signature}` : '';
 
   return (
-    <div className="action-block">
+    <div className="action-block card" aria-label="Protect action">
       {protect.possible ? (
         <>
           {phase === 'idle' || phase === 'error' ? (
             <button type="button" className="btn-primary" onClick={onStartProtect}>
-              {formatProtectButtonLabel(protect, currency)}
+              Protect {formatMoney(answer.shortBy, currency)}
             </button>
           ) : null}
 
           {phase !== 'quoted' ? (
             <>
-              <p className="meta">{formatProtectExplanation(answer)}</p>
+              <p className="base">{formatProtectExplanation(answer)} You sign it; nothing moves without you.</p>
               {formatProtectSource(protect) ? <p className="meta">{formatProtectSource(protect)}</p> : null}
               {limitReasonText ? (
                 <>
@@ -315,7 +315,7 @@ export default function ProtectFlow({ answer, checkedWallet }) {
                     {w.name}
                   </button>
                 ))}
-                <button type="button" className="btn-link" onClick={() => setPhase('idle')}>Cancel</button>
+                <button type="button" className="btn-secondary" onClick={() => setPhase('idle')}>Cancel</button>
               </div>
             </div>
           ) : null}
@@ -345,7 +345,7 @@ export default function ProtectFlow({ answer, checkedWallet }) {
                 </button>
                 <button
                   type="button"
-                  className="btn-link"
+                  className="btn-secondary"
                   onClick={() => { setPhase('idle'); setMessage(''); }}
                 >
                   Cancel

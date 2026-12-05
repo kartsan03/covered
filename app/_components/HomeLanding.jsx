@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { cohortRowForCurrency, formatCohortPct, sensitivityPct } from '../../lib/ui/cohort.mjs';
 import { formatFullDate } from '../../lib/ui/format.mjs';
 import CheckForm from '../check/CheckForm.jsx';
-import Footer from './Footer.jsx';
+import Footer, { PricesFrom } from './Footer.jsx';
 
 const EMPTY_INITIAL = Object.freeze({});
 
@@ -35,7 +35,7 @@ export default function HomeLanding({ cohort, samples = [], minDate, maxDate }) 
 
       {picked && meta ? (
         <section className="hero-metric" aria-label="Measured real-wallet finding">
-          <h1 className="pri">{formatCohortPct(picked.row.pctShort)}</h1>
+          <h1 className="pri key-number">{formatCohortPct(picked.row.pctShort)}</h1>
           <p className="scope-line base">
             of {meta.walletsKept} wallets trading on Solana's busiest pools would have missed a bill
             {picked.fallbackToUsd ? ' in US dollars' : ''} they held {meta.holdingsToBill} times over, if the past year&apos;s worst {meta.windowDays} days came back.
@@ -44,12 +44,14 @@ export default function HomeLanding({ cohort, samples = [], minDate, maxDate }) 
             Held 2 times over: {formatCohortPct(pct2)}. Held 1.25 times over: {formatCohortPct(pct125)}.{' '}
             <Link href="/method#real-wallets">How we measured</Link>
           </p>
+          <PricesFrom />
         </section>
       ) : (
         <section className="hero-metric">
           <h1 className="sec">
             Would your wallet still pay this bill if the worst stretch of the past year came back?
           </h1>
+          <PricesFrom />
         </section>
       )}
 

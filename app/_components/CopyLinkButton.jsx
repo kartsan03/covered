@@ -15,7 +15,7 @@ export default function CopyLinkButton({ path, label = 'Copy check-in link' }) {
 
   return (
     <div className={result?.status === 'manual' ? 'link-tool link-tool-manual' : 'link-tool'}>
-      <button type="button" className="btn-link" onClick={onCopy} aria-live="polite">
+      <button type="button" className="btn-secondary" onClick={onCopy} aria-live="polite">
         {result?.status === 'copied' ? 'Link copied' : label}
       </button>
       {result?.status === 'manual' ? (

@@ -518,6 +518,62 @@ test('empty replays have zero shortStretches and uncounted value leaves every ch
   assert.equal(result.funnel.shortStretches, result.funnel.windowsChecked);
 });
 
+test('worstPath follows two holdings and daily FX with the replay weights and exact endpoints', () => {
+  const holdings = [
+    { mint: 'a', counted: true, couldSellUsd: 60, valueUsd: 60, prices: series(i => 1 - Math.min(i, 7) * 0.05) },
+    { mint: 'b', counted: true, couldSellUsd: 40, valueUsd: 40, prices: series(i => 1 - Math.min(i, 7) * 0.1) },
+  ];
+  const fx = series(i => 1 + Math.min(i, 7) * 0.01);
+  const f = evaluate(holdings, fx, { bill: 140, window: 7 }, 2, NOW).funnel;
+  assert.equal(f.worstWindow.start, [...fx.keys()][0]);
+  assert.equal(f.worstPath.length, 8);
+  f.worstPath.forEach((value, i) => approx(value, (60 * (1 - i * 0.05) + 40 * (1 - i * 0.1)) * (1 + i * 0.01) * 2));
+  assert.equal(f.worstPath[0], f.couldSellNow);
+  approx(f.worstPath.at(-1), f.worstStretch, Math.max(1, f.worstStretch) * 1e-9);
+  assert.equal(f.worstPathFilled, false);
+  assert.equal(f.firstShortDay, 5);
+  assert.equal(evaluate(holdings, fx, { bill: 100, window: 7 }, 2, NOW).funnel.firstShortDay, null);
+  assert.equal(evaluate(holdings, fx, { bill: 201, window: 7 }, 2, NOW).funnel.firstShortDay, 0);
+});
+
+test('worstPath interpolates missing interior prices from one to the whole-stretch ratio', () => {
+  const prices = series(i => 1 - Math.min(i, 7) * 0.1);
+  prices.delete([...prices.keys()][3]);
+  const h = { mint: 'a', counted: true, couldSellUsd: 100, valueUsd: 100, prices };
+  const f = evaluate([h], series(() => 1), { bill: 75, window: 7 }, 1, NOW).funnel;
+  assert.equal(f.worstPathFilled, true);
+  f.worstPath.forEach((value, i) => approx(value, 100 - i * 10));
+  assert.equal(f.worstPath.at(-1), f.worstStretch);
+  assert.equal(f.firstShortDay, 3);
+});
+
+test('worstPath fills missing starts with each holding’s own fallback and excludes unchecked holdings', () => {
+  const { holdings, fx } = jointFixture();
+  holdings.forEach(h => { h.valueUsd = h.couldSellUsd; });
+  holdings.push({ mint: 'unchecked', counted: false, valueUsd: 50, couldSellUsd: 50 });
+  const f = evaluate(holdings, fx, { bill: 200, window: 7 }, 2, NOW).funnel;
+  assert.equal(f.worstPath[0], 300);
+  assert.equal(f.worstPath[1], 200);
+  assert.equal(f.worstPath.at(-1), f.worstStretch);
+  assert.equal(f.worstPathFilled, true);
+
+  const prices = new Map([...series(i => i < 250 ? 1 : 0.5)].slice(182));
+  const filled = evaluate([{ mint: 'a', counted: true, valueUsd: 100, couldSellUsd: 100, prices }], fx, { bill: 75, window: 7 }, 1, NOW).funnel;
+  assert.equal(filled.worstPathFilled, true);
+  filled.worstPath.forEach((value, i) => approx(value, 100 * (1 - 0.5 * i / 7)));
+  assert.equal(filled.worstPath.at(-1), filled.worstStretch);
+});
+
+test('worstPath handles empty and wholly unchecked wallets without invalid numbers', () => {
+  for (const holdings of [[], [{ mint: 'a', counted: false, valueUsd: 50, couldSellUsd: 50 }]]) {
+    const f = evaluate(holdings, series(() => 1), { bill: 1, window: 30 }, 1, NOW).funnel;
+    assert.equal(f.worstPath.length, 31);
+    assert.equal(f.worstPath[0], f.couldSellNow);
+    assert.equal(f.worstPath.at(-1), f.worstStretch);
+    assert.ok(f.worstPath.every(Number.isFinite));
+  }
+});
+
 // Protect's sale-cap inverse, full replay, cent boundary and SOL reserve.
 const sol = { mint: SOL.mint, amount: 10, priceUsd: 100, reserveUsd: 1e9 };
 const target = { ...TARGETS.USDC, priceUsd: 1, reserveUsd: 1e9, historyUsable: true };
@@ -685,7 +741,7 @@ test('every field of the example answer is present with the same type', async ()
   // The example's nullable reason/ratio union varies between counted and uncounted rows.
   const sampleShape = structuredClone(example); sampleShape.holdings = [example.holdings[0]];
   sampleShape.funnel.shortStretches = 0;
-  Object.assign(sampleShape.funnel, { shortMap: '', firstStart: '', lastStart: '' });
+  Object.assign(sampleShape.funnel, { shortMap: '', firstStart: '', lastStart: '', worstPath: [0], worstPathFilled: false, firstShortDay: 0 });
   shape(actual, sampleShape);
 });
 test('sentinel key never appears in answers, thrown errors, or console output', async () => {

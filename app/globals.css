@@ -1,9 +1,9 @@
-/* rails-ui: black canvas, one flat accent for problems only, 1px hairlines, 0 radius,
-   Space Grotesk 400/500, Space Mono 400 for addresses/hashes, four type sizes per medium. */
+/* Soft cards, one accent for the key number and primary action.
+   Space Grotesk 400/500; four type sizes per medium. */
 :root {
-  --bg: #000000;
-  --surface: #0b0b0b;
-  --line: rgba(255, 255, 255, 0.2);
+  --bg: #0A0C10;
+  --surface: #11141A;
+  --line: rgba(255, 255, 255, 0.08);
   --ink: #ffffff;
   --ink-2: #b2b2b2;
   --accent: #f2ff66;
@@ -108,15 +108,13 @@ select {
   font-weight: 400;
 }
 
-/* Problem highlight: the only chromatic color in the app */
-.bad {
-  background: var(--accent);
-  color: var(--accent-ink);
+.key-number {
+  color: var(--accent);
 }
 
-.bad a {
-  color: var(--accent-ink);
-  text-decoration-color: var(--accent-ink);
+.bad {
+  color: var(--ink);
+  font-weight: 500;
 }
 
 .dot {
@@ -196,21 +194,90 @@ select {
   border-bottom: 1px solid var(--line);
 }
 
-/* Primary metric block */
-.hero-metric {
-  padding: 24px 0 20px;
+/* Each card groups one job; rows inside share hairlines. */
+.card,
+.hero-metric,
+.shell > .section {
+  margin: 16px 0 20px;
+  padding: 20px 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.headline-sentence {
+  font-weight: 400;
+}
+
+.headline-sentence > span {
+  display: block;
+}
+
+.prices-from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.prices-from img {
+  display: block;
+  height: 18px;
+  width: auto;
+}
+
+.worst-chart {
+  margin-top: 12px;
+}
+
+.value-chart {
+  position: relative;
+  height: 140px;
+}
+
+.value-chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.chart-start,
+.chart-bill {
+  position: absolute;
+  color: var(--ink-2);
+}
+
+.chart-start {
+  top: 0;
+  left: 0;
+}
+
+.chart-bill {
+  right: 0;
+  background: var(--surface);
+}
+
+.chart-axis {
+  display: flex;
+  justify-content: space-between;
+}
+
+.chart-note {
+  margin-top: 4px;
 }
 
 .cohort-sub {
   margin-top: 8px;
 }
 
-/* Paper bill card: hairline frame, hairline-separated rows, 0 radius, no shadow */
+/* Bill form and answer: shared surface with hairline-separated rows. */
 .bill-card {
   width: 100%;
   margin: 16px 0 20px;
   border: 1px solid var(--line);
-  background: var(--bg);
+  border-radius: 8px;
+  background: var(--surface);
 }
 
 .bill-card.hero-metric {
@@ -286,8 +353,15 @@ select {
 }
 
 @media (max-width: 479px) {
-  .hero-metric {
-    padding: 16px 0 14px;
+  .card,
+  .hero-metric,
+  .shell > .section {
+    margin: 12px 0 16px;
+    padding: 14px;
+  }
+
+  .bill-card.hero-metric {
+    padding: 0;
   }
 
   .bill-card {
@@ -320,24 +394,9 @@ select {
     margin-top: 8px;
   }
 
-  .bill-stamp .pri-badge {
-    padding: 5px 10px;
-  }
-
   .bill-stamp .sample-label {
     margin-bottom: 6px;
   }
-}
-
-.verdict-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 12px 20px;
-}
-
-.verdict-row > * {
-  max-width: 100%;
 }
 
 .sample-label {
@@ -346,11 +405,6 @@ select {
 
 .hero-metric .money-nowrap {
   white-space: normal;
-}
-
-.pri-badge {
-  display: inline-block;
-  padding: 6px 14px;
 }
 
 .money-nowrap {
@@ -368,7 +422,7 @@ select {
   color: var(--ink-2);
 }
 
-/* The past year's stretches: grey where the bill was covered, accent where it would have been missed. */
+/* The year strip supports the hero chart: white short stretches, hairlines otherwise. */
 .stretch-strip-wrap {
   margin-top: 12px;
 }
@@ -376,7 +430,7 @@ select {
 .stretch-strip {
   display: block;
   width: 100%;
-  height: 24px;
+  height: 12px;
 }
 
 /* Runs of measured stretches are full height; filled stretches are drawn at half height (y and height in the SVG). */
@@ -384,8 +438,8 @@ select {
   fill: var(--line);
 }
 
-.stretch-strip rect.bad {
-  fill: var(--accent);
+.stretch-strip rect.short-stretch {
+  fill: var(--ink);
 }
 
 .stretch-strip-axis {
@@ -478,7 +532,7 @@ select {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: var(--accent);
+  background: var(--line);
 }
 
 .strip-mark-sell {
@@ -562,6 +616,11 @@ select {
   }
 }
 
+.answer-details > :first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
 .funnel-step {
   display: flex;
   flex-direction: column;
@@ -570,25 +629,18 @@ select {
 
 /* Action block (Protect button + quote/status) */
 .action-block {
-  padding: 20px 0;
-  border-top: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
 }
 
-.sample-swap-copy {
-  width: 100%;
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-}
-
 .btn-primary {
   display: inline-block;
-  background: var(--ink);
-  color: var(--bg);
-  border: 1px solid var(--ink);
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
   padding: 10px 18px;
   font-size: var(--fs-base);
   font-weight: 500;
@@ -598,8 +650,7 @@ select {
 }
 
 .btn-primary:hover {
-  background: var(--ink-2);
-  border-color: var(--ink-2);
+  text-decoration: underline;
 }
 
 .btn-primary:disabled {
@@ -610,9 +661,10 @@ select {
 
 .btn-secondary {
   display: inline-block;
-  background: var(--bg);
+  background: transparent;
   color: var(--ink);
-  border: 1px solid var(--line);
+  border: 1px solid var(--ink);
+  border-radius: 8px;
   padding: 8px 14px;
   font-size: var(--fs-base);
   font-weight: 400;
@@ -623,23 +675,6 @@ select {
 
 .btn-secondary:hover {
   border-color: var(--ink);
-}
-
-.btn-link {
-  background: none;
-  border: none;
-  color: var(--ink);
-  font-size: var(--fs-base);
-  font-weight: 400;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: var(--line);
-  cursor: pointer;
-  padding: 0;
-}
-
-.btn-link:hover {
-  text-decoration-color: var(--ink);
 }
 
 .inline-actions {
@@ -761,8 +796,7 @@ td.num {
 }
 
 td.bad {
-  color: var(--accent-ink);
-  border-bottom-color: var(--bg);
+  color: var(--ink);
 }
 
 .token-sub {
@@ -849,17 +883,24 @@ td.bad {
   border-top: 1px solid var(--line);
 }
 
-/* Footer (on every page) */
+/* Footnotes sit alongside the official footer attributions. */
 .ft {
   margin-top: 24px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 12px;
 }
 
+.ft > p {
+  flex: 1 1 180px;
+}
+
 .ft-attributions {
+  flex: 2 1 280px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -915,6 +956,11 @@ td.bad {
   border: 1px solid var(--line);
   background: var(--bg);
   color: var(--ink);
+}
+
+.field-input::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
 }
 
 select.field-input {

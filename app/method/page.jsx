@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { getCohort } from '../../lib/server/check.mjs';
 import { formatFullDate } from '../../lib/ui/format.mjs';
-import Footer from '../_components/Footer.jsx';
+import Footer, { PricesFrom } from '../_components/Footer.jsx';
 import BackToCheckLink from '../_components/BackToCheckLink.jsx';
 
 export const metadata = {
@@ -57,6 +57,7 @@ export default function MethodPage() {
         <p className="scope-line base">
           Plain rules behind the check, where the prices come from, and what this tool does not cover.
         </p>
+        <PricesFrom />
       </section>
 
       <section className="section">

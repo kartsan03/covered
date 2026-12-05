@@ -194,6 +194,13 @@ test('share cards show the exact count below the scope and retain both attributi
     const card = parseCardQuery(`c=ARS&b=450000&d=2026-12-23&${verdict === 'short' ? 'short=62000' : 'spare=2000'}&n=${count}&m=344`).card;
     for (const beforeShort of [null, 62000]) {
       const html = renderToStaticMarkup(buildTree({ ...card, beforeShort }));
+      assert.match(html, /background:#0A0C10/);
+      assert.match(html, /background:#11141A/);
+      assert.match(html, /border-radius:8px/);
+      assert.doesNotMatch(html, /background:#f2ff66/);
+      if (verdict === 'covered') assert.doesNotMatch(html, /#f2ff66/);
+      else assert.match(html, /<span style="color:#f2ff66">/);
+      assert.equal(html.split('History, not a forecast.').length - 1, 1);
       assert.ok(html.includes(text));
       assert.ok(html.indexOf('if the worst stretch') < html.indexOf(text));
       assert.ok(html.indexOf(text) < html.indexOf('Data provided by CoinGecko'));

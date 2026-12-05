@@ -3,7 +3,7 @@ import { CheckError, runCheck } from '../../lib/server/check.mjs';
 import { buildCheckSubmission, dueDateBounds, errorCodeToField, validateCheckParams } from '../../lib/ui/check-input.mjs';
 import AnswerView from '../_components/AnswerView.jsx';
 import CheckResultShell from '../_components/CheckResultShell.jsx';
-import Footer from '../_components/Footer.jsx';
+import Footer, { PricesFrom } from '../_components/Footer.jsx';
 import CheckForm from './CheckForm.jsx';
 
 export const dynamic = 'force-dynamic';
@@ -94,6 +94,7 @@ export default async function CheckPage({ searchParams }) {
 
       <section className="hero-metric">
         <h1 className="sec">Would your wallet still pay this bill if the worst stretch of the past year came back?</h1>
+        <PricesFrom />
       </section>
 
       <CheckForm

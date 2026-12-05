@@ -1,4 +1,4 @@
-// Pure presentational answer layout following rails-ui.
+// Shared answer layout for server rendering and completed swaps.
 // Used on the server by AnswerView (SSR for / and /check) and on the client after a completed swap.
 import Link from 'next/link';
 import { buildCardPath } from '../../lib/ui/card-query.mjs';
@@ -7,6 +7,7 @@ import { shortHash } from '../../lib/ui/base58.mjs';
 import {
   duplicateHoldingSymbols,
   formatDate,
+  formatFullDate,
   formatDateRange,
   formatHoldingAmount,
   formatHoldingDuplicateMint,
@@ -27,11 +28,40 @@ import {
   stripRuns,
 } from '../../lib/ui/format.mjs';
 import CopyLinkButton from './CopyLinkButton.jsx';
-import Footer from './Footer.jsx';
+import Footer, { PricesFrom } from './Footer.jsx';
 import LastCheckBanner from './LastCheckBanner.jsx';
 import LocalAsOf from './LocalAsOf.jsx';
 import ProtectFlow from './ProtectFlow.jsx';
 import ReminderLink from './ReminderLink.jsx';
+
+function WorstStretchChart({ answer }) {
+  const { worstPath: path, worstWindow, firstShortDay, worstPathFilled } = answer.funnel;
+  if (!Array.isArray(path) || path.length < 2 || !path.every(Number.isFinite) || !worstWindow) return null;
+  const { bill, currency, window: days } = answer.inputs;
+  const max = Math.max(...path, bill, 1);
+  const y = value => 28 + (1 - value / max) * 92;
+  const billY = y(bill);
+  const endY = y(path.at(-1));
+  const label = `Wallet sale value from ${formatMoney(path[0], currency)} to ${formatMoney(path.at(-1), currency)}, against a bill of ${formatMoney(bill, currency)}, from ${formatFullDate(worstWindow.start)} to ${formatFullDate(worstWindow.end)}.`;
+  return (
+    <figure className="worst-chart">
+      <div className="value-chart">
+        <svg role="img" aria-label={label} viewBox="0 0 560 140" preserveAspectRatio="none">
+          <line x1="0" x2="560" y1={billY} y2={billY} stroke="#b2b2b2" strokeWidth="1" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+          <polyline points={path.map((value, i) => `${i / (path.length - 1) * 536},${y(value)}`).join(' ')} fill="none" stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          {answer.verdict === 'short' && endY > billY ? (
+            <path d={`M542 ${billY} h12 M548 ${billY} V${endY} M542 ${endY} h12`} fill="none" stroke="#fff" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+          ) : null}
+        </svg>
+        <span className="chart-start meta">{formatMoney(path[0], currency)}</span>
+        <span className="chart-bill meta" style={{ top: `${billY < 48 ? billY + 4 : billY - 18}px` }}>Bill {formatMoney(bill, currency)}</span>
+      </div>
+      <div className="chart-axis meta"><span>{formatFullDate(worstWindow.start)}</span><span>{formatFullDate(worstWindow.end)}</span></div>
+      {firstShortDay != null ? <p className="meta chart-note">Below the bill from day {firstShortDay} of {days}</p> : null}
+      {worstPathFilled ? <p className="meta chart-note">{formatHistoryFill(answer) || "Some daily prices are estimated from the token's own worst stretch."}</p> : null}
+    </figure>
+  );
+}
 
 function clampPct(value, max) {
   if (!Number.isFinite(value) || !Number.isFinite(max) || max <= 0) return 0;
@@ -218,7 +248,7 @@ export default function AnswerDisplay({
           ) : (
             <span className="meta">Example wallet</span>
           )}
-          <Link href="/" className="meta">Check my own wallet</Link>
+          <Link href={sampleCheckPath} className="meta">Check my own wallet</Link>
         </div>
       ) : (
         <LastCheckBanner checkPath={checkPath} answer={answer} />
@@ -263,102 +293,66 @@ export default function AnswerDisplay({
             </div>
           ) : null}
 
-          <div className="verdict-row">
-            {isShort ? (
-              <div className="bad pri-badge">
-                {isSample ? <p className="base sample-label">Example wallet, not yours</p> : null}
-                <h1 className="pri">
-                  <span className="money-nowrap">{formatMoney(answer.shortBy, currency)}</span> short
-                </h1>
-              </div>
-            ) : (
-              <>
-                {isSample ? <p className="base sample-label">Example wallet, not yours</p> : null}
-                <h1 className="sec">{justProtected ? 'Now covered' : 'Bill covered'}</h1>
-                <p className="pri spare-line">
-                  <span className="money-nowrap">{formatMoney(answer.spare, currency)}</span> <span className="sec">to spare</span>
-                </p>
-              </>
-            )}
-          </div>
-
-          <p className="scope-line base">Before the fees to turn crypto into {currency}.</p>
-
-          <p className="scope-line base">
-            if the worst {answer.inputs.window} days of the past year came back before {formatDate(answer.inputs.dueDate)} {'\u00b7'} bill {formatMoney(answer.inputs.bill, currency)}
-          </p>
-
-          {stretchCountLine ? <p className="scope-line meta">{stretchCountLine}</p> : null}
-
-          {strip ? (
-            <div className="stretch-strip-wrap">
-              <svg className="stretch-strip" role="img" aria-label={stretchCountLine} viewBox={`0 0 ${strip.cells.length} 2`}
-                preserveAspectRatio="none" shapeRendering="crispEdges">
-                {stripRuns(strip).map(run => (
-                  <rect key={run.x} x={run.x} y={run.filled ? 1 : 0} width={run.width} height={run.filled ? 1 : 2}
-                    className={run.short ? 'bad' : undefined} />
-                ))}
-              </svg>
-              <div className="stretch-strip-axis meta"><span>{strip.startLabel}</span><span>{strip.endLabel}</span></div>
-              <p className="meta stretch-strip-caption">{strip.caption}</p>
-              {formatHistoryFill(answer) ? <p className="meta stretch-strip-caption">{formatHistoryFill(answer)}</p> : null}
-            </div>
-          ) : null}
+          {isSample ? <p className="base sample-label">Example wallet, not yours</p> : null}
+          {!isShort ? <p className="sec">{justProtected ? 'Now covered' : 'Bill covered'}</p> : null}
+          <h1 className="headline-sentence">
+            <span className={isShort ? 'pri key-number' : 'pri spare-line'}>{formatMoney(isShort ? answer.shortBy : answer.spare, currency)}</span>
+            <span className="scope-line base">
+              {isShort ? 'short of' : 'to spare for'} your {formatMoney(answer.inputs.bill, currency)} bill if the past year&apos;s worst {answer.inputs.window} days came back before {formatDate(answer.inputs.dueDate)}.
+            </span>
+          </h1>
+          <WorstStretchChart answer={answer} />
+          <PricesFrom />
         </div>
       </section>
 
       {!isShort ? (
-        <section className="action-block" aria-label="Next check">
+        <section className="action-block card" aria-label="Next check">
           <p className="base">Nothing to do now. Check again next week.</p>
-          <p className="base secondary">Not counted here: cash-out fees, a drop worse than last year&apos;s, or {currency === 'EUR' ? 'EURC' : 'USDC'} being frozen by its issuer.</p>
-          <nav className="inline-actions" aria-label="Check-in tools">{checkInTools}</nav>
         </section>
       ) : null}
 
-      <ScaleStrip answer={answer} />
-
-      <section className="funnel" aria-label="Value steps">
-        <div className="funnel-step">
-          <span className="meta">Wallet shows</span>
-          <span className="sec">{formatMoney(answer.funnel.walletShows, currency)}</span>
-        </div>
-        <div className="funnel-step">
-          <span className="meta">Could sell for now</span>
-          <span className="sec">{formatMoney(answer.funnel.couldSellNow, currency)}</span>
-          <span className="meta">what selling everything now would bring; lower when few people are buying that token</span>
-        </div>
-        <div className="funnel-step">
-          <span className="meta">Worst {answer.inputs.window} days of the past year</span>
-          <span className="sec">{formatMoney(answer.funnel.worstStretch, currency)}</span>
-          <span className="meta">
-            {worstWindowLabel ? `${worstWindowLabel}, ${worstPctLabel}` : worstPctLabel}
-          </span>
-        </div>
-      </section>
-
-      {isShort && protect ? (
+      {isShort ? (
         isSample ? (
-          <section className="action-block" aria-label="Protect action">
-            {protect.possible ? (
-              <>
-                <Link href={sampleCheckPath} className="btn-primary">
-                  Check my own wallet
-                </Link>
-                <p className="meta sample-swap-copy">{formatProtectExplanation(answer)}</p>
-                {formatProtectSource(protect) ? <p className="meta">{formatProtectSource(protect)}</p> : null}
-              </>
-            ) : null}
+          <section className="action-block card" aria-label="Protect action">
+            <Link href={sampleCheckPath} className="btn-primary">Protect {formatMoney(answer.shortBy, currency)}</Link>
+            <p className="base">Example wallet: this checks your own wallet with the same bill first.</p>
+          </section>
+        ) : (
+          <ProtectFlow answer={answer} checkedWallet={wallet} />
+        )
+      ) : null}
+
+      <section className="card answer-details" aria-label="Check details">
+        <section className="funnel" aria-label="Value steps">
+          <div className="funnel-step">
+            <span className="meta">Wallet shows</span>
+            <span className="sec">{formatMoney(answer.funnel.walletShows, currency)}</span>
+          </div>
+          <div className="funnel-step">
+            <span className="meta">Could sell for now</span>
+            <span className="sec">{formatMoney(answer.funnel.couldSellNow, currency)}</span>
+            <span className="meta">what selling everything now would bring; lower when few people are buying that token</span>
+          </div>
+          <div className="funnel-step">
+            <span className="meta">Worst {answer.inputs.window} days of the past year</span>
+            <span className="sec">{formatMoney(answer.funnel.worstStretch, currency)}</span>
+            <span className="meta">{worstWindowLabel ? `${worstWindowLabel}, ${worstPctLabel}` : worstPctLabel}</span>
+          </div>
+        </section>
+
+        {isShort && isSample && protect ? (
+          <div className="rate-block">
+            {protect.possible ? <p className="meta">{formatProtectExplanation(answer)}</p> : null}
+            {formatProtectSource(protect) ? <p className="meta">{formatProtectSource(protect)}</p> : null}
             {limitReasonText ? (
               <>
                 <p className="meta">{limitReasonText}</p>
                 <p className="meta">To sell other tokens, use the swap screen in your wallet app.</p>
               </>
             ) : null}
-          </section>
-        ) : (
-          <ProtectFlow answer={answer} checkedWallet={wallet} />
-        )
-      ) : null}
+          </div>
+        ) : null}
 
       {rateLine ? (
         <section className="rate-block" aria-label="Exchange rate">
@@ -449,6 +443,28 @@ export default function AnswerDisplay({
         ) : null}
       </section>
 
+      {stretchCountLine ? (
+        <section className="rate-block" aria-label="Past year stretches">
+          <p className="scope-line meta">{stretchCountLine}</p>
+          {strip ? (
+            <div className="stretch-strip-wrap">
+              <svg className="stretch-strip" role="img" aria-label={stretchCountLine} viewBox={`0 0 ${strip.cells.length} 2`}
+                preserveAspectRatio="none" shapeRendering="crispEdges">
+                {stripRuns(strip).map(run => (
+                  <rect key={run.x} x={run.x} y={run.filled ? 1 : 0} width={run.width} height={run.filled ? 1 : 2}
+                    className={run.short ? 'short-stretch' : undefined} />
+                ))}
+              </svg>
+              <div className="stretch-strip-axis meta"><span>{strip.startLabel}</span><span>{strip.endLabel}</span></div>
+              <p className="meta stretch-strip-caption">{strip.caption}</p>
+              {!answer.funnel.worstPathFilled && formatHistoryFill(answer) ? <p className="meta stretch-strip-caption">{formatHistoryFill(answer)}</p> : null}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      <ScaleStrip answer={answer} />
+
       {!isShort && answer.savings?.rows?.length > 0 ? (
         <details className="section" aria-label="Historical savings comparison">
           <summary className="base section-title">Compare with gold and cash</summary>
@@ -481,17 +497,19 @@ export default function AnswerDisplay({
         </details>
       ) : null}
 
-      {extraNotes.length > 0 ? (
-        <section className="rate-block">
+        <section className="rate-block" aria-label="Limits and notes">
+          <p className="meta">Before the fees to turn crypto into {currency}.</p>
+          <p className="meta">Not counted here: a drop worse than last year&apos;s, or {currency === 'EUR' ? 'EURC' : 'USDC'} being frozen by its issuer.</p>
           {extraNotes.map((note, idx) => (
             <p key={idx} className="meta">{note}</p>
           ))}
         </section>
-      ) : null}
+      </section>
+
+      <nav className="links-row" aria-label="Check-in tools">{checkInTools}</nav>
 
       <nav className="links-row" aria-label="Answer tools">
         <Link href="/method">Method</Link>
-        {isShort ? checkInTools : null}
         <a href={cardPath} target="_blank" rel="noopener noreferrer">Share card</a>
       </nav>
 

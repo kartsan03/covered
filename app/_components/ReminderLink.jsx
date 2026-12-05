@@ -38,7 +38,7 @@ export default function ReminderLink({ path, dueDate }) {
 
   return (
     <div className="link-tool">
-      <a href={path} download="covered-reminder.ics" onClick={onDownload} aria-busy={saving}>
+      <a className="btn-secondary" href={path} download="covered-reminder.ics" onClick={onDownload} aria-busy={saving}>
         {saving ? 'Saving reminder…' : 'Add a weekly reminder to my calendar'}
       </a>
       {message ? <p className={failed ? 'base bad status-msg' : 'base'} role="status">{message}</p> : null}

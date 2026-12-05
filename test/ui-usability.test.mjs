@@ -11,6 +11,7 @@ import * as checkInput from '../lib/ui/check-input.mjs';
 import * as base58 from '../lib/ui/base58.mjs';
 import * as currencies from '../lib/currencies.mjs';
 import * as walletClient from '../lib/client/wallet.mjs';
+import * as protectClient from '../lib/client/protect.mjs';
 import * as lastCheck from '../lib/client/last-check.mjs';
 import * as copyLink from '../lib/client/copy-link.mjs';
 import * as ical from '../lib/ui/ical.mjs';
@@ -51,11 +52,14 @@ function load(file, imports = {}, globals = {}) {
   runInNewContext(compiled.get(file), {
     module, exports: module.exports, URL, URLSearchParams, setTimeout, clearTimeout, ...globals,
     require(name) {
+      if (name.endsWith('/Footer.jsx') && name in modules) return {
+        __esModule: true, default: modules[name], PricesFrom: load('_components/Footer.jsx').PricesFrom,
+      };
       if (name in modules) return modules[name];
       throw new Error(`Unexpected import: ${name}`);
     },
   });
-  return module.exports.default;
+  return Object.assign(module.exports.default, module.exports.PricesFrom ? { PricesFrom: module.exports.PricesFrom } : {});
 }
 
 // Match the existing protect-flow tests: retain hook state and invoke the actual UI handlers.
@@ -395,22 +399,25 @@ function answerComponent() {
     './Footer.jsx': load('_components/Footer.jsx'),
     './LastCheckBanner.jsx': () => null,
     './LocalAsOf.jsx': load('_components/LocalAsOf.jsx'),
-    './ProtectFlow.jsx': () => null,
+    './ProtectFlow.jsx': load('_components/ProtectFlow.jsx', {
+      '../../lib/client/protect.mjs': protectClient,
+      './SwapResultContext.jsx': { useSwapResult: () => null },
+    }),
     './ReminderLink.jsx': load('_components/ReminderLink.jsx'),
   });
 }
 
-test('sample verdict identifies the example and uses an own-wallet button with the fees caveat', () => {
+test('sample verdict keeps its sentence together and moves caveats into details', () => {
   const Answer = answerComponent();
   const html = renderToStaticMarkup(React.createElement(Answer, { answer: example }));
   assert.match(html, /class="base sample-label">Example wallet, not yours/);
-  assert.match(html, /<div class="bad pri-badge"><p class="base sample-label">Example wallet, not yours<\/p><h1 class="pri">/);
+  assert.match(html, /<h1 class="headline-sentence"><span class="pri key-number">/);
   assert.equal(html.split('Example wallet, not yours').length - 1, 1);
   assert.match(html, />Check my own wallet<\/a>/);
   assert.doesNotMatch(html, />Move ARS/);
-  assert.match(html, /class="scope-line base">Before the fees to turn crypto into ARS\./);
+  assert.match(html, /class="meta">Before the fees to turn crypto into ARS\./);
   assert.match(html, /what selling everything now would bring; lower when few people are buying that token/);
-  assert.match(html, /class="meta sample-swap-copy">Swaps about/);
+  assert.match(html, /class="meta">Swaps about/);
   assert.doesNotMatch(html, /Money beyond the bill/);
 });
 
@@ -420,7 +427,7 @@ test('answer shows historical stretch counts as meta below the worst-stretch lin
   Object.assign(answer.funnel, { shortStretches: 1, windowsChecked: 344 });
   let html = renderToStaticMarkup(React.createElement(Answer, { answer }));
   assert.match(html, /class="scope-line meta">One drop in the past year would have left you short: the 21-day stretch starting 1 Feb 2026\.<\/p>/);
-  assert.ok(html.indexOf('if the worst 21 days') < html.indexOf('One drop in the past year'));
+  assert.ok(html.indexOf('bill if the past year') < html.indexOf('One drop in the past year'));
   assert.match(html, /n=1&amp;m=344/);
   Object.assign(answer, { verdict: 'covered', spare: 0, shortBy: 0, protect: null });
   answer.funnel.shortStretches = 0;
@@ -438,13 +445,13 @@ test('large VND answer uses the wrapping primary type and hides an unavailable s
   answer.inputs.currency = 'VND'; answer.inputs.bill = 26_000_000;
   answer.shortBy = 26_000_000; answer.savings = null;
   let html = renderToStaticMarkup(React.createElement(Answer, { answer }));
-  assert.match(html, /<h1 class="pri"><span class="money-nowrap">VND 26,000,000<\/span> short<\/h1>/);
+  assert.match(html, /<h1 class="headline-sentence"><span class="pri key-number">VND 26,000,000<\/span><span class="scope-line base">short of/);
   const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
   assert.match(css, /\.hero-metric \.money-nowrap\s*\{\s*white-space: normal;/);
   assert.match(css, /\.shell\s*\{[^}]*overflow-wrap: anywhere;/);
   Object.assign(answer, { verdict: 'covered', spare: 26_000_000, shortBy: 0, protect: null });
   html = renderToStaticMarkup(React.createElement(Answer, { answer }));
-  assert.match(html, /VND 26,000,000<\/span> <span class="sec">to spare/);
+  assert.match(html, /VND 26,000,000<\/span><span class="scope-line base">to spare/);
   assert.doesNotMatch(html, /Historical savings comparison|Compare with gold and cash/);
 });
 
@@ -478,20 +485,20 @@ test('short answer shows holding amounts, could sell now, duplicate short mints 
   assert.doesNotMatch(html, /Money beyond the bill/);
 });
 
-test('covered answer explains currency changes and puts check-in actions next to nothing-to-do copy', () => {
+test('covered answer explains currency changes and offers secondary check-in tools after details', () => {
   const Answer = answerComponent();
   const answer = structuredClone(example);
   Object.assign(answer, { verdict: 'covered', spare: 6560, shortBy: 0, protect: null });
   answer.inputs.currency = 'PHP';
   const html = renderToStaticMarkup(React.createElement(Answer, { answer, mode: 'wallet' }));
-  assert.match(html, /<h1 class="sec">Bill covered<\/h1>/);
+  assert.match(html, /<p class="sec">Bill covered<\/p>/);
   assert.match(html, /class="pri spare-line"/);
   assert.match(html, /Before the fees to turn crypto into PHP\./);
-  const nextCheck = html.match(/<section class="action-block" aria-label="Next check">.*?<\/section>/)?.[0];
+  const nextCheck = html.match(/<section class="action-block card" aria-label="Next check">.*?<\/section>/)?.[0];
   assert.match(nextCheck, /class="base">Nothing to do now\. Check again next week\./);
-  assert.match(nextCheck, /Nothing to do now\. Check again next week\.<\/p><p class="base secondary">Not counted here: cash-out fees, a drop worse than last year&#x27;s, or USDC being frozen by its issuer\./);
-  assert.match(nextCheck, /Copy check-in link/);
-  assert.match(nextCheck, /Add a weekly reminder to my calendar/);
+  assert.match(html, /Not counted here: a drop worse than last year&#x27;s, or USDC being frozen by its issuer\./);
+  assert.match(html, /class="btn-secondary"[^>]*>Copy check-in link/);
+  assert.match(html, /class="btn-secondary"[^>]*>Add a weekly reminder to my calendar/);
   assert.ok(html.indexOf('aria-label="Next check"') < html.indexOf('aria-label="Bill coverage scale"'));
   assert.equal(html.split('USDC is a digital US dollar: its changes here are the dollar against the Philippine peso.').length - 1, 1);
   assert.match(html, /<details class="section" aria-label="Historical savings comparison"><summary class="base section-title">Compare with gold and cash<\/summary>/);
@@ -575,7 +582,7 @@ test('covered EUR answer names EURC risk and does not repeat savings explanation
   assert.equal(html.split('USDC is a digital US dollar:').length - 1, 1);
 });
 
-test('all non-small zero-count reasons use yellow pills in desktop and phone holdings', () => {
+test('all non-small zero-count reasons retain emphasis without yellow in desktop and phone holdings', () => {
   const answer = structuredClone(example);
   answer.inputs.bill = 3000000;
   answer.holdings = [
@@ -589,12 +596,11 @@ test('all non-small zero-count reasons use yellow pills in desktop and phone hol
   assert.match(html, /class="holding-note">small: not checked/);
 });
 
-test('legend shapes, sample swap separator and manual-link wrapping follow the existing design tokens', () => {
+test('legend shapes and manual-link wrapping follow the existing design tokens', () => {
   const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
   const rule = name => css.match(new RegExp(`\\.${name} \\{([^}]+)\\}`))?.[1] || '';
   assert.match(rule('strip-tick'), /width: 8px;[\s\S]*height: 2px;/);
   assert.match(rule('strip-tick-muted'), /width: 1px;[\s\S]*height: 12px;/);
-  assert.match(rule('sample-swap-copy'), /border-top: 1px solid var\(--line\)/);
   assert.match(rule('link-tool-manual'), /width: 100%/);
   assert.match(rule('link-tool-manual'), /flex-basis: 100%/);
   assert.match(rule('copy-link-url'), /white-space: normal/);
@@ -609,10 +615,10 @@ test('filled history cells keep the short colour at half height and explain the 
   answer.holdings[0].historyFrom='2026-06-05';
   const html=renderToStaticMarkup(React.createElement(Answer,{answer}));
   // Runs: one short filled stretch, 181 covered filled ones (half height), then 162 measured ones (full height).
-  assert.match(html,/<rect x="0" y="1" width="1" height="1" class="bad"><\/rect><rect x="1" y="1" width="181" height="1"><\/rect><rect x="182" y="0" width="162" height="2"><\/rect>/);
+  assert.match(html,/<rect x="0" y="1" width="1" height="1" class="short-stretch"><\/rect><rect x="1" y="1" width="181" height="1"><\/rect><rect x="182" y="0" width="162" height="2"><\/rect>/);
   assert.match(html,/class="meta stretch-strip-caption">Before 5 Jun 2026: SOL has no CoinGecko prices yet, so its own worst 21 days stand in\./);
   const css=readFileSync(new URL('../app/globals.css',import.meta.url),'utf8');
-  assert.match(css,/\.stretch-strip rect\.bad\s*\{[^}]*fill: var\(--accent\);/);
+  assert.match(css,/\.stretch-strip rect\.short-stretch\s*\{[^}]*fill: var\(--ink\);/);
 });
 
 test('home landing shows measured cohort finding, updates with currency, falls back to USD, and degrades cleanly without cohort', () => {
@@ -650,7 +656,7 @@ test('home landing shows measured cohort finding, updates with currency, falls b
   const ars2 = cohortUi.formatCohortPct(cohortUi.sensitivityPct(cohort.ARS, 2));
   const ars125 = cohortUi.formatCohortPct(cohortUi.sensitivityPct(cohort.ARS, 1.25));
   assert.match(initialHtml, new RegExp(`Measured ${expectedDate} · ${meta.walletsKept} wallets trading on busy Solana pools`));
-  assert.match(initialHtml, new RegExp(`<h1 class="pri">${arsPct}</h1>`));
+  assert.match(initialHtml, new RegExp(`<h1 class="pri key-number">${arsPct}</h1>`));
   assert.doesNotMatch(initialHtml, /<h1 class="[^"]*\bbad\b/);
   assert.match(initialHtml, new RegExp(`of ${meta.walletsKept} wallets trading on Solana(?:&#x27;|')s busiest pools would have missed a bill they held ${meta.holdingsToBill} times over, if the past year&#x27;s worst ${meta.windowDays} days came back\\.`));
   assert.match(initialHtml, new RegExp(`Held 2 times over: ${ars2}\\. Held 1\\.25 times over: ${ars125}\\.`));
@@ -666,13 +672,13 @@ test('home landing shows measured cohort finding, updates with currency, falls b
   // Switching to another cohort currency (NGN) updates the metric without "in US dollars".
   triggerCurrency('NGN');
   const ngnHtml = ui.html();
-  assert.match(ngnHtml, new RegExp(`<h1 class="pri">${cohortUi.formatCohortPct(cohort.NGN.pctShort)}</h1>`));
+  assert.match(ngnHtml, new RegExp(`<h1 class="pri key-number">${cohortUi.formatCohortPct(cohort.NGN.pctShort)}</h1>`));
   assert.doesNotMatch(ngnHtml, /in US dollars/);
 
   // Switching to a non-cohort currency (VND) falls back to USD row and adds "in US dollars".
   triggerCurrency('VND');
   const vndHtml = ui.html();
-  assert.match(vndHtml, new RegExp(`<h1 class="pri">${cohortUi.formatCohortPct(cohort.USD.pctShort)}</h1>`));
+  assert.match(vndHtml, new RegExp(`<h1 class="pri key-number">${cohortUi.formatCohortPct(cohort.USD.pctShort)}</h1>`));
   assert.match(vndHtml, /would have missed a bill in US dollars they held/);
 
   // When cohort is null, metric block is omitted and bill card still renders.
@@ -738,7 +744,7 @@ test('answer display stamps the bill card with Bill, Due, and Paid from rows abo
   assert.match(html, new RegExp(`<dt class="meta">Paid from</dt><dd class="base bill-summary-val"><span class="code">${base58.shortHash(ACCOUNT, 6, 6)}</span></dd>`));
   assert.ok(html.indexOf('<dl class="bill-summary">') < html.indexOf('<div class="bill-stamp">'));
   assert.ok(html.indexOf('<div class="bill-stamp">') < html.indexOf('role="img"'));
-  assert.ok(html.indexOf('role="img"') < html.indexOf('aria-label="Value steps"'));
+  assert.ok(html.indexOf('role="img"') > html.indexOf('aria-label="Value steps"'), 'Legacy answers keep the year strip in details');
 
   // Sample mode shows example holdings in Paid from and compact switcher bar above the card.
   const sampleHtml = renderToStaticMarkup(React.createElement(Answer, {
@@ -797,10 +803,134 @@ test('method Real wallets section reads JSON dynamically including optional _met
   assert.doesNotMatch(renderToStaticMarkup(React.createElement(MethodNone)), /id="real-wallets"/);
 });
 
-test('layout CSS keeps 640px centered column, zero radius, no shadows and no gradients', () => {
+test('layout CSS keeps 640px centered column, soft cards, no shadows and no gradients', () => {
   const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
   assert.match(css, /\.shell\s*\{[^}]*max-width: 640px;/);
   assert.match(css, /\.bill-card\s*\{[^}]*border: 1px solid var\(--line\);/);
   assert.doesNotMatch(css, /box-shadow\s*:/);
   assert.doesNotMatch(css, /linear-gradient|radial-gradient|conic-gradient/);
+  assert.match(css, /--bg: #0A0C10/);
+  assert.match(css, /--surface: #11141A/);
+  assert.match(css, /--line: rgba\(255, 255, 255, 0\.08\)/);
+  assert.match(css, /\.bill-card\s*\{[^}]*border-radius: 8px;/);
+  assert.match(css, /\.btn-primary\s*\{[^}]*background: var\(--accent\);/);
+  assert.equal((css.match(/var\(--accent\)/g) || []).length, 3, 'Only the key number and primary button use the accent');
+});
+
+test('answer chart describes its values, bill and dates and omits itself for stored answers without a path', () => {
+  const Answer = answerComponent();
+  const answer = structuredClone(example);
+  const { currency, bill, window: days } = answer.inputs;
+  const f = answer.funnel;
+  f.worstPath = Array.from({ length: days + 1 }, (_, i) => f.couldSellNow + (f.worstStretch - f.couldSellNow) * i / days);
+  f.firstShortDay = 9;
+  let html = renderToStaticMarkup(React.createElement(Answer, { answer }));
+  const expected = `Wallet sale value from ${format.formatMoney(f.couldSellNow, currency)} to ${format.formatMoney(f.worstStretch, currency)}, against a bill of ${format.formatMoney(bill, currency)}, from ${format.formatFullDate(f.worstWindow.start)} to ${format.formatFullDate(f.worstWindow.end)}.`;
+  assert.ok(html.includes(`role="img" aria-label="${expected}"`));
+  assert.match(html, /stroke="#fff" stroke-width="2"/);
+  assert.match(html, /stroke="#b2b2b2" stroke-width="1" stroke-dasharray="4 4"/);
+  assert.ok(html.includes(`Below the bill from day 9 of ${days}`));
+  assert.match(html, /<path d="M542 /, 'Short chart marks the gap with a bracket');
+  f.worstPathFilled = true;
+  html = renderToStaticMarkup(React.createElement(Answer, { answer }));
+  assert.match(html, /Some daily prices are estimated from the token&#x27;s own worst stretch\./);
+  Object.assign(f, { fillMap: '1'.repeat(344), firstStart: '2025-12-05' });
+  answer.holdings[0].historyFrom = '2026-06-05';
+  const fillLine = format.formatHistoryFill(answer);
+  html = renderToStaticMarkup(React.createElement(Answer, { answer }));
+  assert.ok(fillLine.includes('Before 5 Jun 2026'));
+  assert.equal(html.split(fillLine).length - 1, 1, 'Filled-history wording appears once under the hero chart');
+  delete f.worstPath;
+  html = renderToStaticMarkup(React.createElement(Answer, { answer }));
+  assert.doesNotMatch(html, /class="worst-chart"|Below the bill from day/);
+
+  f.worstPath = Array(days + 1).fill(bill + 100);
+  f.firstShortDay = null; f.worstPathFilled = false;
+  answer.verdict = 'covered'; answer.spare = 100; answer.protect = null;
+  html = renderToStaticMarkup(React.createElement(Answer, { answer }));
+  assert.match(html, /class="worst-chart"/);
+  assert.doesNotMatch(html, /Below the bill from day|<path d="M542 /);
+});
+
+test('short answers have one Protect action, sample params prefill the form, and covered answers have none', async () => {
+  const Answer = answerComponent();
+  for (const mode of ['sample', 'wallet']) {
+    const answer = structuredClone(example);
+    const html = renderToStaticMarkup(React.createElement(Answer, { answer, mode, checkedWallet: ACCOUNT }));
+    assert.equal((html.match(/class="btn-primary"/g) || []).length, 1);
+    assert.ok(html.includes(`>Protect ${format.formatMoney(answer.shortBy, answer.inputs.currency)}</`));
+    assert.ok(html.indexOf('aria-label="Protect action"') < html.indexOf('aria-label="Check details"'));
+    const headline = html.match(/<h1 class="headline-sentence">.*?<\/h1>/)[0];
+    assert.match(headline, /short of your .* bill if the past year&#x27;s worst/);
+    assert.doesNotMatch(headline, /fees|freeze|History|forecast|financial advice|CoinGecko/);
+    const firstCard = html.match(/<section class="bill-card hero-metric".*?<\/section>/)[0];
+    assert.match(firstCard, /Prices from/);
+    assert.match(firstCard, /alt="CoinGecko"/);
+    assert.match(firstCard, /alt="GeckoTerminal"/);
+    assert.doesNotMatch(firstCard, /Before the fees/);
+    assert.equal(html.split('History, not a forecast. Not financial advice.').length - 1, 1);
+    if (mode === 'sample') {
+      const path = html.match(/href="([^"]+)" class="btn-primary"/)[1].replaceAll('&amp;', '&');
+      const url = new URL(path, 'https://covered.example');
+      assert.equal(url.pathname, '/check');
+      assert.equal(url.searchParams.get('b'), String(answer.inputs.bill));
+      assert.equal(url.searchParams.get('c'), answer.inputs.currency);
+      assert.equal(url.searchParams.get('d'), answer.inputs.dueDate);
+      assert.equal(url.searchParams.has('w'), false);
+      assert.equal((html.match(/>Check my own wallet<\/a>/g) || []).length, 1);
+      assert.match(html, /Example wallet: this checks your own wallet with the same bill first\./);
+      let initial;
+      const Page = load('check/page.jsx', {
+        'next/link': 'a',
+        '../_components/AnswerView.jsx': () => null,
+        '../_components/CheckResultShell.jsx': () => null,
+        '../_components/Footer.jsx': load('_components/Footer.jsx'),
+        './CheckForm.jsx': props => { initial = props.initial; return null; },
+      });
+      renderToStaticMarkup(await Page({ searchParams: Promise.resolve(Object.fromEntries(url.searchParams)) }));
+      assert.equal(initial.bill, String(answer.inputs.bill));
+      assert.equal(initial.currency, answer.inputs.currency);
+      assert.equal(initial.dueDate, answer.inputs.dueDate);
+      assert.equal(initial.wallet, '');
+    } else {
+      assert.match(html, /class="base">Swaps about/);
+      assert.match(html, /You sign it; nothing moves without you\./);
+    }
+  }
+  const covered = { ...example, verdict: 'covered', shortBy: 0, spare: 100, protect: null };
+  const html = renderToStaticMarkup(React.createElement(Answer, { answer: covered, mode: 'wallet' }));
+  assert.equal((html.match(/class="btn-primary"/g) || []).length, 0);
+  assert.doesNotMatch(html, /key-number/);
+  assert.match(html, /class="btn-secondary"[^>]*>Copy check-in link/);
+});
+
+test('home, check and method first cards contain official logos and each page has one footer disclaimer', async () => {
+  const Footer = load('_components/Footer.jsx');
+  const Home = load('_components/HomeLanding.jsx', {
+    'next/link': 'a', './Footer.jsx': Footer,
+    '../check/CheckForm.jsx': load('check/CheckForm.jsx', formImports),
+  });
+  const Check = load('check/page.jsx', {
+    'next/link': 'a', '../_components/Footer.jsx': Footer,
+    '../_components/AnswerView.jsx': () => null, '../_components/CheckResultShell.jsx': () => null,
+    './CheckForm.jsx': load('check/CheckForm.jsx', formImports),
+  });
+  const Method = load('method/page.jsx', {
+    'next/link': 'a', '../_components/Footer.jsx': Footer, '../_components/BackToCheckLink.jsx': () => null,
+  });
+  const pages = [
+    React.createElement(Home, { cohort: serverCheck.getCohort(), ...formProps }),
+    await Check({ searchParams: Promise.resolve({}) }),
+    React.createElement(Method),
+  ];
+  for (const page of pages) {
+    const html = renderToStaticMarkup(page);
+    const card = html.match(/<section class="hero-metric".*?<\/section>/)[0];
+    assert.match(card, /Prices from/);
+    for (const [site, brand] of [['https://www.coingecko.com/en/api', 'coingecko'], ['https://www.geckoterminal.com', 'geckoterminal']]) {
+      assert.ok(card.includes(`href="${site}"`));
+      assert.ok(card.includes(`src="/brand/${brand}-lockup-dark-bg.svg"`));
+    }
+    assert.equal(html.split('History, not a forecast. Not financial advice.').length - 1, 1);
+  }
 });

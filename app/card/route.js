@@ -1,5 +1,5 @@
 // Share card image generator (/card): 1200x630 PNG via next/og ImageResponse.
-// Uses rails-ui "Article image" medium strictly: sizes 24/30/44/120, weights 400/500, 0 radius.
+// Retains the share-image layout and type scale on a soft charcoal card.
 import { createElement as h } from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -67,15 +67,14 @@ function buildCardTree(card) {
           flexWrap: 'wrap',
           maxWidth: '100%',
           alignSelf: 'flex-start',
-          background: '#f2ff66',
-          color: '#191314',
+          color: '#ffffff',
           padding: '6px 20px',
           fontSize: shortFontSize,
           fontWeight: 500,
           lineHeight: 1,
           letterSpacing: '-0.02em',
         },
-      }, shortLine)
+      }, h('span', { style: { color: '#f2ff66' } }, formatMoney(card.shortBy, card.currency)), ' short')
       : h('div', {
         style: {
           display: 'flex',
@@ -112,15 +111,14 @@ function buildCardTree(card) {
           flexWrap: 'wrap',
           maxWidth: '100%',
           alignSelf: 'flex-start',
-          background: '#f2ff66',
-          color: '#191314',
+          color: '#ffffff',
           padding: '8px 22px',
           fontSize: shortFontSize,
           fontWeight: 500,
           lineHeight: 1,
           letterSpacing: '-0.02em',
         },
-      }, shortLine),
+      }, h('span', { style: { color: '#f2ff66' } }, formatMoney(card.shortBy, card.currency)), ' short'),
     );
   } else {
     center = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 20 } },
@@ -141,17 +139,19 @@ function buildCardTree(card) {
     );
   }
 
-  return h('div', {
+  return h('div', { style: { display: 'flex', width: 1200, height: 630, padding: 20, background: '#0A0C10' } }, h('div', {
     style: {
-      width: 1200,
-      height: 630,
-      background: '#000000',
+      width: '100%',
+      height: '100%',
+      background: '#11141A',
+      border: '1px solid rgba(255,255,255,0.08)',
+      borderRadius: 8,
       color: '#ffffff',
       fontFamily: 'Space Grotesk',
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'space-between',
-      padding: '44px 56px',
+      padding: '23px 35px',
     },
   },
     h('div', {
@@ -160,7 +160,7 @@ function buildCardTree(card) {
         flexShrink: 0,
         justifyContent: 'space-between',
         alignItems: 'center',
-        borderBottom: '1px solid rgba(255,255,255,0.2)',
+        borderBottom: '1px solid rgba(255,255,255,0.08)',
         paddingBottom: 16,
         fontSize: 24,
         fontWeight: 400,
@@ -186,7 +186,7 @@ function buildCardTree(card) {
         flexDirection: 'column',
         flexShrink: 0,
         gap: 6,
-        borderTop: '1px solid rgba(255,255,255,0.2)',
+        borderTop: '1px solid rgba(255,255,255,0.08)',
         paddingTop: 14,
         fontSize: 24,
         fontWeight: 400,
@@ -199,7 +199,7 @@ function buildCardTree(card) {
       ),
       h('div', { style: { display: 'flex' } }, 'On-chain data provided by GeckoTerminal'),
     ),
-  );
+  ));
 }
 
 export async function GET(request) {
