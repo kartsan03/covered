@@ -85,6 +85,8 @@ export async function buildRecheck({ rowsFile, outDir, client = createClient({ c
       holdings: counted.map(h => ({ symbol: h.symbol, coinId: h.coinId ?? null, ...(h.coinId ? {} : { mint: h.mint }), weight: round(h.couldSellUsd / total) })),
       uncountedWeight: round(holdings.filter(h => !h.counted).reduce((s, h) => s + h.couldSellUsd, 0) / total),
       janMin: round(row.janMinRatio),
+      // The same minimum over January stretches where every counted token has a real price at both ends; null if none.
+      janMinReal: base.janMinReal === null ? null : round(base.janMinReal),
     });
     analysis.push({ janMinPublished: row.janMinRatio, janMin: base.janMin, janMinReal: base.janMinReal, janFilled: base.janFilled, sale: base.sale, lossByClass: base.lossByClass,
       doubled, priceTag, solShare: row.solShare });
@@ -125,7 +127,8 @@ export async function buildRecheck({ rowsFile, outDir, client = createClient({ c
     })),
   };
   const cohort = { asOf, yearStart: utcDay(midnight(now) - 364 * DAY), window: WINDOW, currency: 'usd',
-    january: { from: '2026-01-01', to: '2026-01-31' }, published: { of: rows.length, short: summary.published }, wallets: published };
+    january: { from: '2026-01-01', to: '2026-01-31' }, published: { of: rows.length, short: summary.published },
+    realPriceSet: { wallets: summary.realPriceSet.wallets, short: summary.realPriceSet.short }, wallets: published };
   const target = new URL('../data/recheck.json', import.meta.url);
   const current = await readFile(target, 'utf8').then(JSON.parse).catch(() => ({}));
   await writeFile(target, JSON.stringify({ ...current, _meta: { ...(current._meta || {}), tolerancePct: 0.5, note: 'Derived numbers only: no price series, no wallet addresses.' }, cohort }, null, 1) + '\n');

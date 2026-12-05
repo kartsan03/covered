@@ -21,6 +21,14 @@
     "1.25": 80
    }
   },
+  "realPriceSet": {
+   "wallets": 79,
+   "short": {
+    "2": 2,
+    "1.5": 40,
+    "1.25": 54
+   }
+  },
   "wallets": [
    {
     "id": "w001",
@@ -44,7 +52,8 @@
      }
     ],
     "uncountedWeight": 0.018889,
-    "janMin": 0.074164
+    "janMin": 0.074164,
+    "janMinReal": null
    },
    {
     "id": "w002",
@@ -62,7 +71,8 @@
      }
     ],
     "uncountedWeight": 0.006478,
-    "janMin": 0.07814
+    "janMin": 0.07814,
+    "janMinReal": null
    },
    {
     "id": "w003",
@@ -91,7 +101,8 @@
      }
     ],
     "uncountedWeight": 0.003874,
-    "janMin": 0.129095
+    "janMin": 0.129095,
+    "janMinReal": null
    },
    {
     "id": "w004",
@@ -108,7 +119,8 @@
      }
     ],
     "uncountedWeight": 0.000068,
-    "janMin": 0.158562
+    "janMin": 0.158562,
+    "janMinReal": 0.158577
    },
    {
     "id": "w005",
@@ -130,7 +142,8 @@
      }
     ],
     "uncountedWeight": 0.03874,
-    "janMin": 0.199298
+    "janMin": 0.199298,
+    "janMinReal": null
    },
    {
     "id": "w006",
@@ -152,7 +165,8 @@
      }
     ],
     "uncountedWeight": 0.007223,
-    "janMin": 0.283568
+    "janMin": 0.283568,
+    "janMinReal": null
    },
    {
     "id": "w007",
@@ -164,7 +178,8 @@
      }
     ],
     "uncountedWeight": 0.008619,
-    "janMin": 0.307324
+    "janMin": 0.307324,
+    "janMinReal": 0.307324
    },
    {
     "id": "w008",
@@ -186,7 +201,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.315025
+    "janMin": 0.315025,
+    "janMinReal": null
    },
    {
     "id": "w009",
@@ -239,7 +255,8 @@
      }
     ],
     "uncountedWeight": 0.011568,
-    "janMin": 0.354882
+    "janMin": 0.354882,
+    "janMinReal": null
    },
    {
     "id": "w010",
@@ -267,7 +284,8 @@
      }
     ],
     "uncountedWeight": 0.000112,
-    "janMin": 0.461514
+    "janMin": 0.461514,
+    "janMinReal": null
    },
    {
     "id": "w011",
@@ -284,7 +302,8 @@
      }
     ],
     "uncountedWeight": 0.006626,
-    "janMin": 0.472434
+    "janMin": 0.472434,
+    "janMinReal": null
    },
    {
     "id": "w012",
@@ -301,7 +320,8 @@
      }
     ],
     "uncountedWeight": 0.009488,
-    "janMin": 0.503676
+    "janMin": 0.503676,
+    "janMinReal": null
    },
    {
     "id": "w013",
@@ -318,7 +338,8 @@
      }
     ],
     "uncountedWeight": 0.053387,
-    "janMin": 0.520636
+    "janMin": 0.520636,
+    "janMinReal": null
    },
    {
     "id": "w014",
@@ -392,7 +413,8 @@
      }
     ],
     "uncountedWeight": 0.001959,
-    "janMin": 0.523501
+    "janMin": 0.523501,
+    "janMinReal": null
    },
    {
     "id": "w015",
@@ -404,7 +426,8 @@
      }
     ],
     "uncountedWeight": 0.031331,
-    "janMin": 0.532038
+    "janMin": 0.532038,
+    "janMinReal": 0.533434
    },
    {
     "id": "w016",
@@ -426,7 +449,8 @@
      }
     ],
     "uncountedWeight": 0.029108,
-    "janMin": 0.533358
+    "janMin": 0.533358,
+    "janMinReal": null
    },
    {
     "id": "w017",
@@ -438,7 +462,8 @@
      }
     ],
     "uncountedWeight": 0.015647,
-    "janMin": 0.540652
+    "janMin": 0.540652,
+    "janMinReal": 0.542071
    },
    {
     "id": "w018",
@@ -450,7 +475,8 @@
      }
     ],
     "uncountedWeight": 0.006278,
-    "janMin": 0.545798
+    "janMin": 0.545798,
+    "janMinReal": 0.54723
    },
    {
     "id": "w019",
@@ -472,7 +498,8 @@
      }
     ],
     "uncountedWeight": 0.008808,
-    "janMin": 0.546973
+    "janMin": 0.546973,
+    "janMinReal": 0.54839
    },
    {
     "id": "w020",
@@ -484,7 +511,8 @@
      }
     ],
     "uncountedWeight": 0.003925,
-    "janMin": 0.547091
+    "janMin": 0.547091,
+    "janMinReal": 0.548526
    },
    {
     "id": "w021",
@@ -496,7 +524,8 @@
      }
     ],
     "uncountedWeight": 0.003886,
-    "janMin": 0.547112
+    "janMin": 0.547112,
+    "janMinReal": 0.548548
    },
    {
     "id": "w022",
@@ -508,7 +537,8 @@
      }
     ],
     "uncountedWeight": 0.003098,
-    "janMin": 0.547545
+    "janMin": 0.547545,
+    "janMinReal": 0.548982
    },
    {
     "id": "w023",
@@ -520,7 +550,8 @@
      }
     ],
     "uncountedWeight": 0.00303,
-    "janMin": 0.547582
+    "janMin": 0.547582,
+    "janMinReal": 0.549019
    },
    {
     "id": "w024",
@@ -532,7 +563,8 @@
      }
     ],
     "uncountedWeight": 0.002731,
-    "janMin": 0.547746
+    "janMin": 0.547746,
+    "janMinReal": 0.549184
    },
    {
     "id": "w025",
@@ -544,7 +576,8 @@
      }
     ],
     "uncountedWeight": 0.002648,
-    "janMin": 0.547792
+    "janMin": 0.547792,
+    "janMinReal": 0.549229
    },
    {
     "id": "w026",
@@ -556,7 +589,8 @@
      }
     ],
     "uncountedWeight": 0.002585,
-    "janMin": 0.547826
+    "janMin": 0.547826,
+    "janMinReal": 0.549264
    },
    {
     "id": "w027",
@@ -568,7 +602,8 @@
      }
     ],
     "uncountedWeight": 0.001769,
-    "janMin": 0.548275
+    "janMin": 0.548275,
+    "janMinReal": 0.549713
    },
    {
     "id": "w028",
@@ -580,7 +615,8 @@
      }
     ],
     "uncountedWeight": 0.001614,
-    "janMin": 0.54836
+    "janMin": 0.54836,
+    "janMinReal": 0.549799
    },
    {
     "id": "w029",
@@ -592,7 +628,8 @@
      }
     ],
     "uncountedWeight": 0.000954,
-    "janMin": 0.548723
+    "janMin": 0.548723,
+    "janMinReal": 0.550163
    },
    {
     "id": "w030",
@@ -604,7 +641,8 @@
      }
     ],
     "uncountedWeight": 0.000871,
-    "janMin": 0.548768
+    "janMin": 0.548768,
+    "janMinReal": 0.550208
    },
    {
     "id": "w031",
@@ -616,7 +654,8 @@
      }
     ],
     "uncountedWeight": 0.000827,
-    "janMin": 0.548792
+    "janMin": 0.548792,
+    "janMinReal": 0.550232
    },
    {
     "id": "w032",
@@ -638,7 +677,8 @@
      }
     ],
     "uncountedWeight": 0.009941,
-    "janMin": 0.548839
+    "janMin": 0.548839,
+    "janMinReal": 0.550249
    },
    {
     "id": "w033",
@@ -650,7 +690,8 @@
      }
     ],
     "uncountedWeight": 0.000589,
-    "janMin": 0.548923
+    "janMin": 0.548923,
+    "janMinReal": 0.550364
    },
    {
     "id": "w034",
@@ -662,7 +703,8 @@
      }
     ],
     "uncountedWeight": 0.000216,
-    "janMin": 0.549127
+    "janMin": 0.549127,
+    "janMinReal": 0.550569
    },
    {
     "id": "w035",
@@ -674,7 +716,8 @@
      }
     ],
     "uncountedWeight": 0.000019,
-    "janMin": 0.549236
+    "janMin": 0.549236,
+    "janMinReal": 0.550677
    },
    {
     "id": "w036",
@@ -686,7 +729,8 @@
      }
     ],
     "uncountedWeight": 0.00001,
-    "janMin": 0.549241
+    "janMin": 0.549241,
+    "janMinReal": 0.550682
    },
    {
     "id": "w037",
@@ -698,7 +742,8 @@
      }
     ],
     "uncountedWeight": 0.000002,
-    "janMin": 0.549245
+    "janMin": 0.549245,
+    "janMinReal": 0.550687
    },
    {
     "id": "w038",
@@ -710,7 +755,8 @@
      }
     ],
     "uncountedWeight": 0.000002,
-    "janMin": 0.549245
+    "janMin": 0.549245,
+    "janMinReal": 0.550687
    },
    {
     "id": "w039",
@@ -722,7 +768,8 @@
      }
     ],
     "uncountedWeight": 0.000002,
-    "janMin": 0.549245
+    "janMin": 0.549245,
+    "janMinReal": 0.550687
    },
    {
     "id": "w040",
@@ -734,7 +781,8 @@
      }
     ],
     "uncountedWeight": 0.000003,
-    "janMin": 0.549245
+    "janMin": 0.549245,
+    "janMinReal": 0.550686
    },
    {
     "id": "w041",
@@ -746,7 +794,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.549246
+    "janMin": 0.549246,
+    "janMinReal": 0.550688
    },
    {
     "id": "w042",
@@ -758,7 +807,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.549246
+    "janMin": 0.549246,
+    "janMinReal": 0.550688
    },
    {
     "id": "w043",
@@ -770,7 +820,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.549246
+    "janMin": 0.549246,
+    "janMinReal": 0.550688
    },
    {
     "id": "w044",
@@ -782,7 +833,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.549246
+    "janMin": 0.549246,
+    "janMinReal": 0.550688
    },
    {
     "id": "w045",
@@ -794,7 +846,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.549246
+    "janMin": 0.549246,
+    "janMinReal": 0.550688
    },
    {
     "id": "w046",
@@ -806,7 +859,8 @@
      }
     ],
     "uncountedWeight": 0.000001,
-    "janMin": 0.549246
+    "janMin": 0.549246,
+    "janMinReal": 0.550687
    },
    {
     "id": "w047",
@@ -823,7 +877,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.551371
+    "janMin": 0.551371,
+    "janMinReal": null
    },
    {
     "id": "w048",
@@ -841,7 +896,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.554241
+    "janMin": 0.554241,
+    "janMinReal": null
    },
    {
     "id": "w049",
@@ -859,7 +915,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.555334
+    "janMin": 0.555334,
+    "janMinReal": null
    },
    {
     "id": "w050",
@@ -877,7 +934,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.555486
+    "janMin": 0.555486,
+    "janMinReal": null
    },
    {
     "id": "w051",
@@ -909,7 +967,8 @@
      }
     ],
     "uncountedWeight": 0.058323,
-    "janMin": 0.56184
+    "janMin": 0.56184,
+    "janMinReal": null
    },
    {
     "id": "w052",
@@ -951,7 +1010,8 @@
      }
     ],
     "uncountedWeight": 0.010426,
-    "janMin": 0.571024
+    "janMin": 0.571024,
+    "janMinReal": null
    },
    {
     "id": "w053",
@@ -968,7 +1028,8 @@
      }
     ],
     "uncountedWeight": 0.000636,
-    "janMin": 0.573457
+    "janMin": 0.573457,
+    "janMinReal": 0.574819
    },
    {
     "id": "w054",
@@ -985,7 +1046,8 @@
      }
     ],
     "uncountedWeight": 0.003209,
-    "janMin": 0.586416
+    "janMin": 0.586416,
+    "janMinReal": 0.587729
    },
    {
     "id": "w055",
@@ -1027,7 +1089,8 @@
      }
     ],
     "uncountedWeight": 0.022728,
-    "janMin": 0.587053
+    "janMin": 0.587053,
+    "janMinReal": null
    },
    {
     "id": "w056",
@@ -1044,7 +1107,8 @@
      }
     ],
     "uncountedWeight": 0.000001,
-    "janMin": 0.588008
+    "janMin": 0.588008,
+    "janMinReal": 0.589325
    },
    {
     "id": "w057",
@@ -1066,7 +1130,8 @@
      }
     ],
     "uncountedWeight": 0.000004,
-    "janMin": 0.596772
+    "janMin": 0.596772,
+    "janMinReal": 0.598061
    },
    {
     "id": "w058",
@@ -1083,7 +1148,8 @@
      }
     ],
     "uncountedWeight": 0.000027,
-    "janMin": 0.603933
+    "janMin": 0.603933,
+    "janMinReal": 0.605199
    },
    {
     "id": "w059",
@@ -1105,7 +1171,8 @@
      }
     ],
     "uncountedWeight": 0.001359,
-    "janMin": 0.60503
+    "janMin": 0.60503,
+    "janMinReal": 0.606289
    },
    {
     "id": "w060",
@@ -1122,7 +1189,8 @@
      }
     ],
     "uncountedWeight": 0.004293,
-    "janMin": 0.619703
+    "janMin": 0.619703,
+    "janMinReal": 0.620905
    },
    {
     "id": "w061",
@@ -1144,7 +1212,8 @@
      }
     ],
     "uncountedWeight": 0.014979,
-    "janMin": 0.62924
+    "janMin": 0.62924,
+    "janMinReal": null
    },
    {
     "id": "w062",
@@ -1171,7 +1240,8 @@
      }
     ],
     "uncountedWeight": 0.003437,
-    "janMin": 0.689218
+    "janMin": 0.689218,
+    "janMinReal": 0.690201
    },
    {
     "id": "w063",
@@ -1259,7 +1329,8 @@
      }
     ],
     "uncountedWeight": 0.008098,
-    "janMin": 0.689989
+    "janMin": 0.689989,
+    "janMinReal": null
    },
    {
     "id": "w064",
@@ -1276,7 +1347,8 @@
      }
     ],
     "uncountedWeight": 0.000009,
-    "janMin": 0.693619
+    "janMin": 0.693619,
+    "janMinReal": 0.694598
    },
    {
     "id": "w065",
@@ -1368,7 +1440,8 @@
      }
     ],
     "uncountedWeight": 0.00531,
-    "janMin": 0.699979
+    "janMin": 0.699979,
+    "janMinReal": null
    },
    {
     "id": "w066",
@@ -1390,7 +1463,8 @@
      }
     ],
     "uncountedWeight": 0.000032,
-    "janMin": 0.70418
+    "janMin": 0.70418,
+    "janMinReal": 0.705125
    },
    {
     "id": "w067",
@@ -1407,7 +1481,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.720276
+    "janMin": 0.720276,
+    "janMinReal": 0.72117
    },
    {
     "id": "w068",
@@ -1424,7 +1499,8 @@
      }
     ],
     "uncountedWeight": 0.000078,
-    "janMin": 0.72158
+    "janMin": 0.72158,
+    "janMinReal": 0.722469
    },
    {
     "id": "w069",
@@ -1441,7 +1517,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.729508
+    "janMin": 0.729508,
+    "janMinReal": 0.730371
    },
    {
     "id": "w070",
@@ -1463,7 +1540,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.74474
+    "janMin": 0.74474,
+    "janMinReal": 0.745556
    },
    {
     "id": "w071",
@@ -1485,7 +1563,8 @@
      }
     ],
     "uncountedWeight": 0.001996,
-    "janMin": 0.749745
+    "janMin": 0.749745,
+    "janMinReal": 0.750538
    },
    {
     "id": "w072",
@@ -1555,7 +1634,8 @@
      }
     ],
     "uncountedWeight": 0.010605,
-    "janMin": 0.760865
+    "janMin": 0.760865,
+    "janMinReal": null
    },
    {
     "id": "w073",
@@ -1577,7 +1657,8 @@
      }
     ],
     "uncountedWeight": 0.008442,
-    "janMin": 0.770614
+    "janMin": 0.770614,
+    "janMinReal": 0.771315
    },
    {
     "id": "w074",
@@ -1639,7 +1720,8 @@
      }
     ],
     "uncountedWeight": 0.008813,
-    "janMin": 0.775754
+    "janMin": 0.775754,
+    "janMinReal": null
    },
    {
     "id": "w075",
@@ -1713,7 +1795,8 @@
      }
     ],
     "uncountedWeight": 0.006279,
-    "janMin": 0.778585
+    "janMin": 0.778585,
+    "janMinReal": null
    },
    {
     "id": "w076",
@@ -1730,7 +1813,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.785306
+    "janMin": 0.785306,
+    "janMinReal": 0.785992
    },
    {
     "id": "w077",
@@ -1752,7 +1836,8 @@
      }
     ],
     "uncountedWeight": 0.006122,
-    "janMin": 0.790295
+    "janMin": 0.790295,
+    "janMinReal": 0.790945
    },
    {
     "id": "w078",
@@ -1769,7 +1854,8 @@
      }
     ],
     "uncountedWeight": 0.00923,
-    "janMin": 0.792948
+    "janMin": 0.792948,
+    "janMinReal": 0.79358
    },
    {
     "id": "w079",
@@ -1786,7 +1872,8 @@
      }
     ],
     "uncountedWeight": 0.000034,
-    "janMin": 0.793004
+    "janMin": 0.793004,
+    "janMinReal": 0.793664
    },
    {
     "id": "w080",
@@ -1803,7 +1890,8 @@
      }
     ],
     "uncountedWeight": 0.00005,
-    "janMin": 0.794263
+    "janMin": 0.794263,
+    "janMinReal": 0.794919
    },
    {
     "id": "w081",
@@ -1850,7 +1938,8 @@
      }
     ],
     "uncountedWeight": 0.008101,
-    "janMin": 0.800947
+    "janMin": 0.800947,
+    "janMinReal": 0.801472
    },
    {
     "id": "w082",
@@ -1872,7 +1961,8 @@
      }
     ],
     "uncountedWeight": 0.000468,
-    "janMin": 0.818783
+    "janMin": 0.818783,
+    "janMinReal": 0.81936
    },
    {
     "id": "w083",
@@ -1894,7 +1984,8 @@
      }
     ],
     "uncountedWeight": 0.004034,
-    "janMin": 0.8198
+    "janMin": 0.8198,
+    "janMinReal": 0.820354
    },
    {
     "id": "w084",
@@ -1911,7 +2002,8 @@
      }
     ],
     "uncountedWeight": 0.002027,
-    "janMin": 0.825657
+    "janMin": 0.825657,
+    "janMinReal": 0.826207
    },
    {
     "id": "w085",
@@ -1928,7 +2020,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.849362
+    "janMin": 0.849362,
+    "janMinReal": 0.849362
    },
    {
     "id": "w086",
@@ -1945,7 +2038,8 @@
      }
     ],
     "uncountedWeight": 0.000131,
-    "janMin": 0.878261
+    "janMin": 0.878261,
+    "janMinReal": 0.878649
    },
    {
     "id": "w087",
@@ -2082,7 +2176,8 @@
      }
     ],
     "uncountedWeight": 0.017051,
-    "janMin": 0.891513
+    "janMin": 0.891513,
+    "janMinReal": null
    },
    {
     "id": "w088",
@@ -2099,7 +2194,8 @@
      }
     ],
     "uncountedWeight": 0.000025,
-    "janMin": 0.891535
+    "janMin": 0.891535,
+    "janMinReal": 0.89188
    },
    {
     "id": "w089",
@@ -2116,7 +2212,8 @@
      }
     ],
     "uncountedWeight": 0.000565,
-    "janMin": 0.898311
+    "janMin": 0.898311,
+    "janMinReal": 0.898633
    },
    {
     "id": "w090",
@@ -2133,7 +2230,8 @@
      }
     ],
     "uncountedWeight": 0.003465,
-    "janMin": 0.904654
+    "janMin": 0.904654,
+    "janMinReal": 0.904947
    },
    {
     "id": "w091",
@@ -2150,7 +2248,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.916987
+    "janMin": 0.916987,
+    "janMinReal": 0.91725
    },
    {
     "id": "w092",
@@ -2167,7 +2266,8 @@
      }
     ],
     "uncountedWeight": 0.000111,
-    "janMin": 0.923398
+    "janMin": 0.923398,
+    "janMinReal": 0.923641
    },
    {
     "id": "w093",
@@ -2179,7 +2279,8 @@
      }
     ],
     "uncountedWeight": 0.054399,
-    "janMin": 0.94491
+    "janMin": 0.94491,
+    "janMinReal": 0.94491
    },
    {
     "id": "w094",
@@ -2216,7 +2317,8 @@
      }
     ],
     "uncountedWeight": 0.042707,
-    "janMin": 0.953951
+    "janMin": 0.953951,
+    "janMinReal": null
    },
    {
     "id": "w095",
@@ -2233,7 +2335,8 @@
      }
     ],
     "uncountedWeight": 0.000123,
-    "janMin": 0.964748
+    "janMin": 0.964748,
+    "janMinReal": 0.964857
    },
    {
     "id": "w096",
@@ -2250,7 +2353,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.966674
+    "janMin": 0.966674,
+    "janMinReal": 0.966779
    },
    {
     "id": "w097",
@@ -2267,7 +2371,8 @@
      }
     ],
     "uncountedWeight": 0.026386,
-    "janMin": 0.96692
+    "janMin": 0.96692,
+    "janMinReal": null
    },
    {
     "id": "w098",
@@ -2284,7 +2389,8 @@
      }
     ],
     "uncountedWeight": 0.000186,
-    "janMin": 0.971579
+    "janMin": 0.971579,
+    "janMinReal": 0.971668
    },
    {
     "id": "w099",
@@ -2301,7 +2407,8 @@
      }
     ],
     "uncountedWeight": 0,
-    "janMin": 0.984878
+    "janMin": 0.984878,
+    "janMinReal": 0.984925
    },
    {
     "id": "w100",
@@ -2318,7 +2425,8 @@
      }
     ],
     "uncountedWeight": 0.000007,
-    "janMin": 0.989017
+    "janMin": 0.989017,
+    "janMinReal": 0.98905
    },
    {
     "id": "w101",
@@ -2335,7 +2443,8 @@
      }
     ],
     "uncountedWeight": 0.000262,
-    "janMin": 0.990834
+    "janMin": 0.990834,
+    "janMinReal": 0.99086
    },
    {
     "id": "w102",
@@ -2347,7 +2456,8 @@
      }
     ],
     "uncountedWeight": 0.007835,
-    "janMin": 0.99144
+    "janMin": 0.99144,
+    "janMinReal": 0.99144
    },
    {
     "id": "w103",
@@ -2364,7 +2474,8 @@
      }
     ],
     "uncountedWeight": 0.001484,
-    "janMin": 0.991706
+    "janMin": 0.991706,
+    "janMinReal": 0.991724
    },
    {
     "id": "w104",
@@ -2381,7 +2492,8 @@
      }
     ],
     "uncountedWeight": 0.000411,
-    "janMin": 0.993012
+    "janMin": 0.993012,
+    "janMinReal": 0.993031
    },
    {
     "id": "w105",
@@ -2393,7 +2505,8 @@
      }
     ],
     "uncountedWeight": 0.005178,
-    "janMin": 0.994095
+    "janMin": 0.994095,
+    "janMinReal": 0.994095
    },
    {
     "id": "w106",
@@ -2405,7 +2518,8 @@
      }
     ],
     "uncountedWeight": 0.003791,
-    "janMin": 0.99548
+    "janMin": 0.99548,
+    "janMinReal": 0.99548
    },
    {
     "id": "w107",
@@ -2417,7 +2531,8 @@
      }
     ],
     "uncountedWeight": 0.001185,
-    "janMin": 0.998085
+    "janMin": 0.998085,
+    "janMinReal": 0.998085
    },
    {
     "id": "w108",
@@ -2429,7 +2544,8 @@
      }
     ],
     "uncountedWeight": 0.000301,
-    "janMin": 0.998968
+    "janMin": 0.998968,
+    "janMinReal": 0.998968
    }
   ]
  },
