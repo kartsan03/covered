@@ -29,6 +29,7 @@ export default function CheckForm({
   errors = {},
   formError = '',
   currentPath = '',
+  besideSubmit = null,
   onCurrencyChange,
 }) {
   const router = useRouter();
@@ -316,9 +317,12 @@ export default function CheckForm({
       </div>
 
       <div className="bill-row bill-action">
-        <button type="submit" className="btn-primary bill-submit" disabled={isPending}>
-          {isPending ? 'Checking your wallet\u2026' : 'Check this bill'}
-        </button>
+        <div className="submit-line">
+          <button type="submit" className="btn-primary bill-submit" disabled={isPending}>
+            {isPending ? 'Checking your wallet\u2026' : 'Check this bill'}
+          </button>
+          {besideSubmit}
+        </div>
         <p className="base secondary">
           We only read balances. Nothing moves unless you approve a swap later.
         </p>

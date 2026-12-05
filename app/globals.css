@@ -361,6 +361,35 @@ select {
   padding-top: 4px;
 }
 
+.submit-line {
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.submit-line .examples-line {
+  padding-top: 0;
+}
+
+.examples-top {
+  display: none;
+}
+
+/* Where the check button is below the first screen (phones, short laptop windows), the example links sit above the
+   form instead, so they show without scrolling. */
+@media (max-width: 479px), (max-height: 819px) {
+  .examples-top {
+    display: block;
+    padding: 0 0 12px;
+  }
+
+  .examples-beside {
+    display: none;
+  }
+}
+
 @media (max-width: 479px) {
   .bill-summary-row {
     padding: 6px 14px;

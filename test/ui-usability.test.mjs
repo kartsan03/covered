@@ -127,6 +127,13 @@ const formImports = {
   '../../lib/client/wallet.mjs': { ...walletClient, isMobileBrowser: () => false, subscribeWallets: () => () => {} },
 };
 
+test('the check form puts an optional line right beside its submit button', () => {
+  const plain = mountable('check/CheckForm.jsx', formProps, formImports).html();
+  assert.match(plain, /Check this bill<\/button><\/div><p class="base secondary">/);
+  const beside = mountable('check/CheckForm.jsx', { ...formProps, besideSubmit: React.createElement('nav', { className: 'beside-test' }, 'No wallet?') }, formImports).html();
+  assert.match(beside, /<div class="submit-line"><button[^>]*>Check this bill<\/button><nav class="beside-test">No wallet\?<\/nav><\/div>/);
+});
+
 test('form hydrates with ARS then applies locale currency without replacing an explicit currency', () => {
   const server = mountable('check/CheckForm.jsx', formProps, formImports);
   const client = mountable('check/CheckForm.jsx', formProps, formImports, browser);
@@ -668,9 +675,10 @@ test('home landing shows the measured headline from data/headline.json and degra
   let triggerCurrency = null;
   const landingStubImports = {
     'next/link': 'a',
-    '../check/CheckForm.jsx': ({ onCurrencyChange }) => {
+    '../check/CheckForm.jsx': ({ onCurrencyChange, besideSubmit }) => {
       triggerCurrency = onCurrencyChange;
-      return React.createElement('form', { className: 'bill-card', 'data-bill-card': '1' }, 'Bill card');
+      return React.createElement('form', { className: 'bill-card', 'data-bill-card': '1' }, 'Bill card',
+        React.createElement('button', { type: 'submit' }, 'Check this bill'), besideSubmit);
     },
     './Footer.jsx': load('_components/Footer.jsx'),
   };
@@ -692,7 +700,11 @@ test('home landing shows the measured headline from data/headline.json and degra
   assert.match(initialHtml, new RegExp(esc(lines.detail)));
   assert.match(lines.lead, /wallets trading on Solana's busiest pools/);
   assert.match(initialHtml, /href="\/method#real-wallets">How we measured<\/a>/);
-  assert.match(initialHtml, /Or open an example wallet:/);
+  // One line beside the check button (desktop) and one above the form (phone); CSS shows one of them.
+  assert.equal(initialHtml.match(/No wallet\? Open an example:/g)?.length, 2);
+  assert.match(initialHtml, /<nav class="examples-line examples-top meta"[^>]*>.*?<\/nav><form/);
+  assert.match(initialHtml, /Check this bill<\/button><nav class="examples-line examples-beside meta"/);
+  assert.doesNotMatch(initialHtml, /Or open an example wallet/);
   assert.match(initialHtml, /href="\/\?s=ars">ARS<\/a>/);
   assert.match(initialHtml, /href="\/\?s=try">TRY<\/a>/);
   assert.match(initialHtml, /href="\/\?s=php">PHP<\/a>/);
