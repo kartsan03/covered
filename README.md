@@ -28,6 +28,24 @@ How the wallets were picked, on 4 Dec 2026: recent trades on the 20 busiest Sola
 
 Full rules and filters are in the [Real wallets section of the method page](app/method/page.jsx) (`/method#real-wallets`) and the measurement scripts are [scripts/build-cohort.mjs](scripts/build-cohort.mjs) (the 4 Dec selection) [scripts/headline-probe.mjs](scripts/headline-probe.mjs) (the 5 Dec read with Jupiter quotes) and [scripts/build-recheck.mjs](scripts/build-recheck.mjs) (which wallets have real January prices, the SOL-only contrast, and `data/recheck.json`: each anonymous wallet's token mix and January result, no addresses). History, not a forecast.
 
+## Check it yourself
+
+[scripts/recheck.mjs](scripts/recheck.mjs) reruns the published numbers. It is a second implementation of the method, written from a description of the method without the app's code, and it reads only `data/recheck.json` and `data/samples.json` (no wallet addresses). It needs Node 20.9 or later and nothing to install:
+
+```sh
+node scripts/recheck.mjs --cohort
+```
+
+Without a key it checks the published arithmetic. For the three example wallets it rebuilds the worst stretch, the shortfall and the drops from the published value of every stretch. For the wallets it recounts 40 of 79 (and 11, 61, 80 of 108) from each wallet's January low. With a CoinGecko key it also refetches every price series and recomputes all of it:
+
+```sh
+COINGECKO_DEMO_API_KEY=your-key node scripts/recheck.mjs --cohort
+```
+
+A free Demo key reaches back 365 days, so stretches older than that are skipped and counted in the report. It makes about 65 calls, spaced to the Demo limit, so expect about 3 minutes. The key is sent only in the request header and never printed. Exit code 0 means every comparison agreed within 0.5%, 1 means one did not, and 2 means a file or request failed.
+
+Run on 5 Dec 2026 with a key, it passed 275 checks with 0 failures. Every stretch of the three examples matched, with the largest gap 0.0000%. It recomputed 96 of the 108 wallets within 0.5%, and the 79 wallets with real January prices gave the same 2, 40 and 54. It skips 12 wallets holding a token with no CoinGecko coin id, priced only from on-chain trades (none of them is in the 79). It also skips the replay after the protecting swap, because the published files do not carry the holdings after the swap yet.
+
 ## One bill, checked
 
 Three example wallets are linked on the home page ("No wallet? Open an example"), no wallet needed. The first sample (priced on 5 Dec 2026) holds 1.5 SOL, 6,000,000 HUAHUA (a thinly traded long-tail token) and 60 USDC and has a bill of ARS 450,000 due in 21 days. Covered looks at every 21-day stretch of the past year and asks: if the same thing happened to these tokens and the peso before the bill is due, what would be left?
