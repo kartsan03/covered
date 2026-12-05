@@ -74,7 +74,7 @@ function buildCardTree(card) {
           lineHeight: 1,
           letterSpacing: '-0.02em',
         },
-      }, h('span', { style: { color: '#f2ff66' } }, formatMoney(card.shortBy, card.currency)), ' short')
+      }, h('span', { style: { color: '#f2ff66' } }, formatMoney(card.shortBy, card.currency)), h('span', { style: { marginLeft: '0.25em' } }, 'short'))
       : h('div', {
         style: {
           display: 'flex',
@@ -118,7 +118,7 @@ function buildCardTree(card) {
           lineHeight: 1,
           letterSpacing: '-0.02em',
         },
-      }, h('span', { style: { color: '#f2ff66' } }, formatMoney(card.shortBy, card.currency)), ' short'),
+      }, h('span', { style: { color: '#f2ff66' } }, formatMoney(card.shortBy, card.currency)), h('span', { style: { marginLeft: '0.25em' } }, 'short')),
     );
   } else {
     center = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 20 } },

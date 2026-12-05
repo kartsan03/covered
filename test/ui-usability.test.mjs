@@ -831,6 +831,9 @@ test('answer chart describes its values, bill and dates and omits itself for sto
   assert.match(html, /stroke="#b2b2b2" stroke-width="1" stroke-dasharray="4 4"/);
   assert.ok(html.includes(`Below the bill from day 9 of ${days}`));
   assert.match(html, /<path d="M542 /, 'Short chart marks the gap with a bracket');
+  f.firstShortDay = days;
+  html = renderToStaticMarkup(React.createElement(Answer, { answer }));
+  assert.ok(html.includes(`Below the bill on day ${days}, the due date`));
   f.worstPathFilled = true;
   html = renderToStaticMarkup(React.createElement(Answer, { answer }));
   assert.match(html, /Some daily prices are estimated from the token&#x27;s own worst stretch\./);
@@ -842,14 +845,14 @@ test('answer chart describes its values, bill and dates and omits itself for sto
   assert.equal(html.split(fillLine).length - 1, 1, 'Filled-history wording appears once under the hero chart');
   delete f.worstPath;
   html = renderToStaticMarkup(React.createElement(Answer, { answer }));
-  assert.doesNotMatch(html, /class="worst-chart"|Below the bill from day/);
+  assert.doesNotMatch(html, /class="worst-chart"|Below the bill (from|on) day/);
 
   f.worstPath = Array(days + 1).fill(bill + 100);
   f.firstShortDay = null; f.worstPathFilled = false;
   answer.verdict = 'covered'; answer.spare = 100; answer.protect = null;
   html = renderToStaticMarkup(React.createElement(Answer, { answer }));
   assert.match(html, /class="worst-chart"/);
-  assert.doesNotMatch(html, /Below the bill from day|<path d="M542 /);
+  assert.doesNotMatch(html, /Below the bill (from|on) day|<path d="M542 /);
 });
 
 test('short answers have one Protect action, sample params prefill the form, and covered answers have none', async () => {

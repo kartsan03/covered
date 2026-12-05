@@ -233,7 +233,7 @@ select {
 
 .value-chart {
   position: relative;
-  height: 140px;
+  height: 120px;
 }
 
 .value-chart svg {
@@ -254,7 +254,7 @@ select {
 }
 
 .chart-bill {
-  right: 0;
+  left: 0;
   background: var(--surface);
 }
 
