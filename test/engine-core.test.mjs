@@ -1133,3 +1133,68 @@ test('strip runs merge equal neighbours and keep every cell', async () => {
     { x: 2, width: 2, short: true, filled: false }, { x: 4, width: 1, short: false, filled: false }]);
   assert.equal(runs.reduce((s, r) => s + r.width, 0), 5);
 });
+
+// Token-2022 mint rules: paused by the issuer, transfer fees, permanent delegates and transfer hooks.
+const { mintRulesFromAccounts, loadMintRules, PAUSED_REASON, RULES_CHECK_NOTE } = await import('../lib/server/token-accounts.mjs');
+const T22 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
+const mintAccount = (owner, extensions) => ({ owner, data: { parsed: { type: 'mint', info: { decimals: 6, extensions } } } });
+
+test('mint rules: paused, the higher transfer fee, delegate and an active hook are read; plain and inactive ones are not', () => {
+  const rules = mintRulesFromAccounts(['P', 'F', 'D', 'H', 'Inactive', 'Spl', 'Missing'], [
+    mintAccount(T22, [{ extension: 'pausableConfig', state: { authority: 'a', paused: true } }]),
+    mintAccount(T22, [{ extension: 'transferFeeConfig', state: { newerTransferFee: { epoch: 9, maximumFee: 5, transferFeeBasisPoints: 150 },
+      olderTransferFee: { epoch: 8, maximumFee: 5, transferFeeBasisPoints: 300 } } }]),
+    mintAccount(T22, [{ extension: 'permanentDelegate', state: { delegate: 'd' } }]),
+    mintAccount(T22, [{ extension: 'transferHook', state: { authority: 'a', programId: 'Prog111' } }]),
+    mintAccount(T22, [{ extension: 'pausableConfig', state: { paused: false } }, { extension: 'transferHook', state: { programId: null } },
+      { extension: 'transferFeeConfig', state: { newerTransferFee: { transferFeeBasisPoints: 0 }, olderTransferFee: { transferFeeBasisPoints: 0 } } }]),
+    mintAccount('TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA', [{ extension: 'pausableConfig', state: { paused: true } }]),
+    null,
+  ]);
+  assert.deepEqual(Object.fromEntries(rules), {
+    P: { paused: true, feeBps: 0, delegate: false, hook: false },
+    F: { paused: false, feeBps: 300, delegate: false, hook: false },
+    D: { paused: false, feeBps: 0, delegate: true, hook: false },
+    H: { paused: false, feeBps: 0, delegate: false, hook: true },
+  });
+});
+
+test('mint rules are read in chunks of 100 with getMultipleAccounts; any error means unchecked', async () => {
+  const calls = [];
+  const mints = Array.from({ length: 150 }, (_, i) => `M${i}`);
+  const rpc = async (url, init) => {
+    const body = JSON.parse(init.body); calls.push(body);
+    return ok({ result: { value: body.params[0].map(m => m === 'M120' ? mintAccount(T22, [{ extension: 'pausableConfig', state: { paused: true } }]) : null) } });
+  };
+  const result = await loadMintRules([...mints, 'M0'], { fetchImpl: rpc, rpcUrl: 'https://rpc.test' });
+  assert.equal(result.checked, true); assert.deepEqual([...result.rules.keys()], ['M120']);
+  assert.deepEqual(calls.map(c => [c.method, c.params[0].length, c.params[1].encoding]), [['getMultipleAccounts', 100, 'jsonParsed'], ['getMultipleAccounts', 50, 'jsonParsed']]);
+  const short = await loadMintRules(['A', 'B'], { fetchImpl: async () => ok({ result: { value: [null] } }), rpcUrl: 'https://rpc.test' });
+  assert.deepEqual(short, { checked: false, rules: new Map() });
+  const thrown = await loadMintRules(['A'], { fetchImpl: async () => { throw new TypeError('network'); }, rpcUrl: 'https://rpc.test' });
+  assert.equal(thrown.checked, false);
+});
+
+test('a paused token counts as zero, a transfer fee comes off the sale value, and each rule is named in the notes', async () => {
+  const f = fake();
+  const rules = new Map([[TARGETS.USDC.mint, { paused: false, feeBps: 200, delegate: true, hook: true }]]);
+  const before = await runCheck(input(), f.deps);
+  const withFee = await runCheck(input(), { ...f.deps, loadMintRules: async () => ({ checked: true, rules }) });
+  const usdcBefore = before.holdings.find(h => h.mint === TARGETS.USDC.mint), usdc = withFee.holdings.find(h => h.mint === TARGETS.USDC.mint);
+  approx(usdc.couldSellLocal, usdcBefore.couldSellLocal * 0.98, 1e-6);
+  approx(withFee.funnel.walletShows, before.funnel.walletShows, 1e-6);
+  assert.ok(withFee.notes.includes('USDC takes up to 2% of every transfer; its sale value has that taken off.'));
+  assert.ok(withFee.notes.includes("USDC's issuer can move it out of any wallet (a permanent delegate)."));
+  assert.ok(withFee.notes.includes("USDC runs its issuer's program on every transfer, which can stop a sale."));
+  const paused = await runCheck(input(), { ...f.deps, loadMintRules: async () => ({ checked: true, rules: new Map([[TARGETS.USDC.mint, { paused: true, feeBps: 0, delegate: false, hook: false }]]) }) });
+  const p = paused.holdings.find(h => h.mint === TARGETS.USDC.mint);
+  assert.equal(p.reason, PAUSED_REASON); assert.equal(p.counted, false); assert.equal(p.couldSellLocal, 0);
+  approx(paused.funnel.walletShows, before.funnel.walletShows, 1e-6);
+  const unknown = await runCheck(input(), { ...f.deps, loadMintRules: async () => ({ checked: false, rules: new Map() }) });
+  approx(unknown.funnel.couldSellNow, before.funnel.couldSellNow, 1e-6);
+  assert.ok(unknown.notes.includes(RULES_CHECK_NOTE)); assert.ok(!before.notes.includes(RULES_CHECK_NOTE));
+  // Stated holdings (samples) are checked too.
+  let asked = null;
+  await runCheck(stated(), { ...f.deps, loadMintRules: async mints => { asked = mints; return { checked: true, rules: new Map() }; } });
+  assert.ok(asked.includes(SOL.mint) && asked.includes(TARGETS.USDC.mint));
+});
