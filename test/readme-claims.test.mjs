@@ -66,6 +66,10 @@ test('README quotes the headline exactly as data/headline.json has it, and the 4
     `1.25 times, ${rp.short['1.25']} of ${rp.wallets}.`,
     `**Which wallets:** ${rp.wallets} of the ${hm.walletsKept} wallets read on ${hDate} had a real CoinGecko price for every token`,
     `The other ${rp.of - rp.wallets} hold a token with no CoinGecko price in January 2026`,
+    `What a simpler check would have said about the same ${rp.wallets} wallets`,
+    ...[['Today\'s prices only', 'todayOnly'], [`Every token falls like SOL (−${Math.abs(rp.solOnlyRule.solJanuaryWorstPct)}%)`, 'solOnly'], ['Covered: each token replayed on the same dates', 'replay']]
+      .map(([label, key]) => `| ${label} | ${['2', '1.5', '1.25'].map(m => rp.baselines[key][m]).join(' | ')} |`),
+    `| Covered, with the price impact of selling doubled, or left out | ${['2', '1.5', '1.25'].map(m => `${rp.baselines.haircutDoubled[m]}, ${rp.baselines.noHaircut[m]}`).join(' | ')} |`,
     `Counted with stand-ins, all ${hm.walletsKept} give ${at(2).januaryShort} at twice the bill, ${at(1.5).januaryShort} at 1.5 times and ${at(1.25).januaryShort} at 1.25 times.`,
     `**Measured on ${hDate}** (${time(hm.readFrom)} to ${time(hm.readTo)} UTC), in US dollars`,
     `On ${hDate} the same ${hm.walletsReread} were read again: ${hm.walletsKept} still qualified (${hm.dropped.underMinimum} now held under $100 and ${hm.dropped.shortHistory} had too little price history).`,

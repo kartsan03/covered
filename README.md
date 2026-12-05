@@ -16,6 +16,15 @@ Holding 1.5 times the bill, about half of the wallets trading on Solana's busies
 - **Which wallets:** 79 of the 108 wallets read on 5 Dec 2026 had a real CoinGecko price for every token at the start and end of at least one 21-day stretch beginning in January 2026, and only those stretches count. The other 29 hold a token with no CoinGecko price in January 2026, so their January could only be filled with stand-ins (that token's own worst 21 days); they are left out. Counted with stand-ins, all 108 give 11 at twice the bill, 61 at 1.5 times and 80 at 1.25 times.
 - **Measured on 5 Dec 2026** (04:03 to 04:16 UTC), in US dollars, with Jupiter quotes at full size for every holding worth $1 or more. Tokens CoinGecko gives no value, such as look-alike tokens airdropped to many wallets, count as zero.
 
+What a simpler check would have said about the same 79 wallets (number short in a 21-day stretch starting in January 2026):
+
+| Check | Holding 2 times the bill | 1.5 times | 1.25 times |
+|---|---|---|---|
+| Today's prices only | 0 | 0 | 0 |
+| Every token falls like SOL (−44.9%) | 0 | 79 | 79 |
+| Covered: each token replayed on the same dates | 2 | 40 | 54 |
+| Covered, with the price impact of selling doubled, or left out | 2, 2 | 40, 40 | 54, 54 |
+
 How the wallets were picked, on 4 Dec 2026: recent trades on the 20 busiest Solana pools on CoinGecko (6,000 trades), leaving out trades CoinGecko flags as anomalous and 197 addresses that traded 3 or more times in those lists (likely automated). From 1,082 remaining addresses, 922 were checked in a shuffled order to keep 150 wallets worth $100 to $25,000 with at least 90% of sale value in tokens with 30 or more days of CoinGecko prices. Of the others, 628 held under $100, 44 held over $25,000, 99 had too little price history and 1 did not load. On 5 Dec 2026 the same 150 were read again: 108 still qualified (32 now held under $100 and 10 had too little price history). Wallet addresses are never published, and wallets that traded today on busy pools are not all Solana users.
 
 Full rules and filters are in the [Real wallets section of the method page](app/method/page.jsx) (`/method#real-wallets`) and the measurement scripts are [scripts/build-cohort.mjs](scripts/build-cohort.mjs) (the 4 Dec selection) [scripts/headline-probe.mjs](scripts/headline-probe.mjs) (the 5 Dec read with Jupiter quotes) and [scripts/build-recheck.mjs](scripts/build-recheck.mjs) (which wallets have real January prices, the SOL-only contrast, and `data/recheck.json`: each anonymous wallet's token mix and January result, no addresses). History, not a forecast.

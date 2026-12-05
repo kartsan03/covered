@@ -63,6 +63,33 @@
       "replayShortAt15": 40,
       "disagreeAt15": 39
     },
+    "baselines": {
+      "todayOnly": {
+        "2": 0,
+        "1.5": 0,
+        "1.25": 0
+      },
+      "solOnly": {
+        "2": 0,
+        "1.5": 79,
+        "1.25": 79
+      },
+      "replay": {
+        "2": 2,
+        "1.5": 40,
+        "1.25": 54
+      },
+      "haircutDoubled": {
+        "2": 2,
+        "1.5": 40,
+        "1.25": 54
+      },
+      "noHaircut": {
+        "2": 2,
+        "1.5": 40,
+        "1.25": 54
+      }
+    },
     "script": "scripts/build-recheck.mjs"
   }
 }
