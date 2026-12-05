@@ -258,6 +258,15 @@ select {
   background: var(--surface);
 }
 
+.chart-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink);
+  transform: translate(-50%, -50%);
+}
+
 .chart-axis {
   display: flex;
   justify-content: space-between;
@@ -353,6 +362,22 @@ select {
 }
 
 @media (max-width: 479px) {
+  .bill-summary-row {
+    padding: 6px 14px;
+  }
+
+  .bill-stamp {
+    padding: 14px;
+  }
+
+  .value-chart {
+    height: 96px;
+  }
+
+  .worst-chart {
+    margin-top: 8px;
+  }
+
   .card,
   .hero-metric,
   .shell > .section {

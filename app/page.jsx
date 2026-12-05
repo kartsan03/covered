@@ -1,4 +1,4 @@
-import { getCohort, getSamples } from '../lib/server/check.mjs';
+import { getHeadline, getSamples } from '../lib/server/check.mjs';
 import { dueDateBounds } from '../lib/ui/check-input.mjs';
 import AnswerView from './_components/AnswerView.jsx';
 import HomeLanding from './_components/HomeLanding.jsx';
@@ -20,12 +20,12 @@ export default async function HomePage({ searchParams }) {
     return <AnswerView answer={selected} mode="sample" samples={samples} />;
   }
 
-  const cohort = getCohort();
+  const headline = getHeadline();
   const bounds = dueDateBounds();
 
   return (
     <HomeLanding
-      cohort={cohort}
+      headline={headline}
       samples={samples}
       minDate={bounds.min}
       maxDate={bounds.max}

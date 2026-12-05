@@ -6,13 +6,17 @@ Will the crypto in your Solana wallet pay your next bill, if the past year's wor
 
 <img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 41,623 short"> <img src="docs/check-form-phone.png" width="260" alt="The bill card check form on a phone">
 
-## 150 trading wallets, one bill
+## 108 trading wallets, one bill
 
-On 4 Dec 2026, **63% of 150 wallets trading on Solana's busiest pools (95 of 150, in US dollars)** would have missed a bill they held 1.5 times over, due in 21 days, if the past year's worst 21 days came back (median worst 21-day fall: 44.8%). Held 2 times over: **11% (17 of 150)** still missed it. Held 1.25 times over: **79% (119 of 150)** missed it. The six measured currencies (ARS, TRY, PHP, NGN, USD, EUR) all land between 62% and 67%; the home page shows the one for the bill card's currency (US dollars for the others).
+Even holding twice the bill, about 1 in 10 wallets trading on Solana's busiest pools would have come up short if January 2026 came back. At 1.5 times, more than half would, mostly from SOL's own fall.
 
-How the wallets were picked: recent trades on the 20 busiest Solana pools on CoinGecko (6,000 trades), leaving out trades CoinGecko flags as anomalous and 197 addresses that traded 3 or more times in those lists (likely automated). From 1,082 remaining addresses, 922 were checked in a shuffled order to keep 150 wallets worth $100 to $25,000 with at least 90% of sale value in tokens with 30 or more days of CoinGecko prices. Of the others, 628 held under $100, 44 held over $25,000, 99 had too little price history and 1 did not load. Sale values here use CoinGecko's pool-reserve estimate, not Jupiter quotes. Wallet addresses are never published, and wallets that traded today on busy pools are not all Solana users.
+- **Twice the bill:** 11 of 108 wallets would have missed a bill due in 21 days, in a stretch starting in January 2026.
+- **1.5 times the bill:** 61 of 108 would have. SOL's own fall was 71.8% of their shortfall. Held 1.25 times over: 80 of 108.
+- **Measured on 5 Dec 2026** (04:03 to 04:16 UTC), in US dollars, with Jupiter quotes at full size for every holding worth $1 or more. Tokens CoinGecko gives no value, such as look-alike tokens airdropped to many wallets, count as zero.
 
-Full rules and filters are in the [Real wallets section of the method page](app/method/page.jsx) (`/method#real-wallets`) and the measurement script is [scripts/build-cohort.mjs](scripts/build-cohort.mjs). History, not a forecast.
+How the wallets were picked, on 4 Dec 2026: recent trades on the 20 busiest Solana pools on CoinGecko (6,000 trades), leaving out trades CoinGecko flags as anomalous and 197 addresses that traded 3 or more times in those lists (likely automated). From 1,082 remaining addresses, 922 were checked in a shuffled order to keep 150 wallets worth $100 to $25,000 with at least 90% of sale value in tokens with 30 or more days of CoinGecko prices. Of the others, 628 held under $100, 44 held over $25,000, 99 had too little price history and 1 did not load. On 5 Dec 2026 the same 150 were read again: 108 still qualified (32 now held under $100 and 10 had too little price history). Wallet addresses are never published, and wallets that traded today on busy pools are not all Solana users.
+
+Full rules and filters are in the [Real wallets section of the method page](app/method/page.jsx) (`/method#real-wallets`) and the measurement scripts are [scripts/build-cohort.mjs](scripts/build-cohort.mjs) (the 4 Dec selection) and [scripts/headline-probe.mjs](scripts/headline-probe.mjs) (the 5 Dec read with Jupiter quotes). History, not a forecast.
 
 ## One bill, checked
 

@@ -101,6 +101,9 @@ export async function probe({ addresses, client, fetchImpl, now = Date.now(), bu
       const rep = replay(jup, fx, WINDOW, now);
       for (const h of jup) h.worstInWindow = rep.worstWindowRatios.get(h.mint);
       const { path, filled } = rep.worstWindow ? stretchPath(jup, rep.worstWindow.start, WINDOW) : { path: [], filled: false };
+      // Worst ratio among the stretches that start in January 2026 ("if January 2026 came back").
+      const janRatios = rep.ratios.filter((_, k) => utcDay(Date.parse(rep.firstStart) + k * DAY).startsWith('2026-01'));
+      const janMinRatio = janRatios.length ? Math.min(...janRatios) : null;
       const firstShortDay = path.findIndex(r => r < 1 / HOLD);
       const lowestDay = path.length ? path.indexOf(Math.min(...path)) : -1;
       // Loss inside the worst stretch, per token: sale value times the fall (uncounted sellable tokens count as lost).
@@ -117,7 +120,7 @@ export async function probe({ addresses, client, fetchImpl, now = Date.now(), bu
       rows.push({ address, shownUsd: shown, sellUsd: sell, sellPoolUsd: sellPool, notCheckedUsd: loaded.notChecked.valueUsd,
         haircut: 1 - sell / shown, solShare,
         shortSale: bySale.verdict === 'short', shortShown: byShown.verdict === 'short', shortPool: byPool.verdict === 'short',
-        worstRatio: rep.worstRatio, worstStart: rep.worstWindow?.start ?? null, firstShortDay, lowestDay, pathFilled: filled,
+        worstRatio: rep.worstRatio, janMinRatio, worstStart: rep.worstWindow?.start ?? null, firstShortDay, lowestDay, pathFilled: filled,
         flatTailShort: flatTail < sell / HOLD,
         holdings: jup.map(h => ({ mint: h.mint, symbol: h.symbol, coinId: h.coinId, cls: tokenClass(h), valueUsd: h.valueUsd,
           couldSellUsd: h.couldSellUsd, saleSource: h.saleSource ?? null, impactPct: h.impactPct ?? null, reason: h.reason ?? null,
@@ -166,6 +169,11 @@ export function summarise({ rows, dropped, calls, quoteCounts }, asOf) {
       gapByClassUsd: Object.fromEntries(Object.entries(gapByClass).map(([k, v]) => [k, Math.round(v)])),
       topTokensByGap: [...tokens.values()].sort((a, b) => b.gapUsd - a.gapUsd).slice(0, 12).map(t => ({ ...t, shownUsd: Math.round(t.shownUsd), sellUsd: Math.round(t.sellUsd), gapUsd: Math.round(t.gapUsd), shareOfGap: pct(t.gapUsd, totalGap) })),
     },
+    sensitivity: [2, 1.5, 1.25].map(times => {
+      const anyShort = rows.filter(r => r.worstRatio < 1 / times).length;
+      const janShort = rows.filter(r => r.janMinRatio !== null && r.janMinRatio < 1 / times).length;
+      return { holdingsToBill: times, walletsShort: anyShort, janStretchShort: janShort, of: n, pct: pct(anyShort, n), janPct: pct(janShort, n) };
+    }),
     b_noMoveShort: { n: rows.filter(r => r.sellUsd < r.shownUsd / HOLD).length, of: n, pct: pct(rows.filter(r => r.sellUsd < r.shownUsd / HOLD).length, n) },
     shortCounts: { billFromJupiterSale: short.length, billFromShownValue: rows.filter(r => r.shortShown).length, billFromPoolSale: rows.filter(r => r.shortPool).length, of: n },
     c_speed: { shortWallets: short.length, withPath: days.length, filledPaths: short.filter(r => r.pathFilled).length,
@@ -179,7 +187,28 @@ export function summarise({ rows, dropped, calls, quoteCounts }, asOf) {
   };
 }
 
+// Aggregates only, for data/headline.json: the home headline and the README quote these numbers.
+export function publicHeadline(summary, startedAt, selectedOn = '2026-12-04') {
+  const s = summary.sensitivity;
+  return {
+    _meta: {
+      date: summary.asOf.slice(0, 10), readFrom: startedAt, readTo: summary.asOf, selectedOn,
+      walletsReread: summary.walletsKept + Object.values(summary.dropped).reduce((a, b) => a + b, 0) - (summary.dropped.notTried || 0),
+      walletsKept: summary.walletsKept,
+      dropped: { underMinimum: summary.dropped.underMinimum, overMaximum: summary.dropped.overMaximum, shortHistory: summary.dropped.shortHistory, failed: summary.dropped.failed },
+      windowDays: WINDOW, currency: 'USD', january: 'Stretches of 21 days that start between 1 and 31 Jan 2026',
+      saleValues: "Jupiter quotes at full size for each holding worth $1 or more; CoinGecko's pool-reserve estimate for the rest; tokens CoinGecko gives no value count as zero",
+      jupiterQuotes: summary.jupiterQuotes, coingeckoCalls: summary.coingeckoCalls,
+      source: 'Derived from CoinGecko, GeckoTerminal and Jupiter data', script: 'scripts/headline-probe.mjs',
+    },
+    sensitivity: s.map(x => ({ holdingsToBill: x.holdingsToBill, walletsShort: x.walletsShort, januaryShort: x.janStretchShort, walletsChecked: x.of })),
+    solShareOfShortfallPct: summary.d_tail.lossShareByClassPct.sol,
+    shortAtOnePointFive: summary.d_tail.shortWallets,
+  };
+}
+
 async function main() {
+  const startedAt = new Date().toISOString();
   const args = Object.fromEntries(process.argv.slice(2).reduce((acc, v, i, a) => (v.startsWith('--') ? [...acc, [v.slice(2), a[i + 1]]] : acc), []));
   if (!args.rows || !args.out) throw new Error('Usage: --rows <private rows.json> --out <dir> [--budget N]');
   const source = JSON.parse(await readFile(args.rows, 'utf8'));
@@ -196,6 +225,7 @@ async function main() {
   const summary = summarise(result, asOf);
   if (args.limit) summary.limitedTo = Number(args.limit);
   await writeFile(join(args.out, 'headline-probe.json'), `${JSON.stringify(summary, null, 2)}\n`);
+  await writeFile(join(args.out, 'headline.json'), `${JSON.stringify(publicHeadline(summary, startedAt), null, 2)}\n`);
   process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
 }
 

@@ -17,6 +17,7 @@ import * as copyLink from '../lib/client/copy-link.mjs';
 import * as ical from '../lib/ui/ical.mjs';
 import * as cardQuery from '../lib/ui/card-query.mjs';
 import * as cohortUi from '../lib/ui/cohort.mjs';
+import * as headlineUi from '../lib/ui/headline.mjs';
 import * as serverCheck from '../lib/server/check.mjs';
 import example from '../data/fixtures/answer-example.json' with { type: 'json' };
 
@@ -33,6 +34,7 @@ const shared = {
   '../../lib/ui/ical.mjs': ical,
   '../../lib/ui/card-query.mjs': cardQuery,
   '../../lib/ui/cohort.mjs': cohortUi,
+  '../../lib/ui/headline.mjs': headlineUi,
   '../../lib/server/check.mjs': serverCheck,
 };
 
@@ -621,10 +623,12 @@ test('filled history cells keep the short colour at half height and explain the 
   assert.match(css,/\.stretch-strip rect\.short-stretch\s*\{[^}]*fill: var\(--ink\);/);
 });
 
-test('home landing shows measured cohort finding, updates with currency, falls back to USD, and degrades cleanly without cohort', () => {
-  const cohort = serverCheck.getCohort();
+test('home landing shows the measured headline from data/headline.json and degrades cleanly without it', () => {
+  const headline = serverCheck.getHeadline();
   const samples = serverCheck.getSamples();
-  const meta = cohort._meta;
+  const meta = headline._meta;
+  const lines = headlineUi.headlineLines(headline);
+  const esc = text => text.replace(/'/g, '&#x27;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const CheckFormComponent = load('check/CheckForm.jsx', formImports, browser);
   const landingImports = {
     'next/link': 'a',
@@ -644,7 +648,7 @@ test('home landing shows measured cohort finding, updates with currency, falls b
   };
 
   const ui = mountable('_components/HomeLanding.jsx', {
-    cohort,
+    headline,
     samples,
     minDate: '2026-12-04',
     maxDate: '2027-12-04',
@@ -652,14 +656,13 @@ test('home landing shows measured cohort finding, updates with currency, falls b
 
   const initialHtml = ui.html();
   const expectedDate = format.formatFullDate(meta.date);
-  const arsPct = cohortUi.formatCohortPct(cohort.ARS.pctShort);
-  const ars2 = cohortUi.formatCohortPct(cohortUi.sensitivityPct(cohort.ARS, 2));
-  const ars125 = cohortUi.formatCohortPct(cohortUi.sensitivityPct(cohort.ARS, 1.25));
-  assert.match(initialHtml, new RegExp(`Measured ${expectedDate} · ${meta.walletsKept} wallets trading on busy Solana pools`));
-  assert.match(initialHtml, new RegExp(`<h1 class="pri key-number">${arsPct}</h1>`));
+  assert.match(initialHtml, new RegExp(`Measured ${expectedDate} · ${meta.walletsKept} wallets trading on Solana(?:&#x27;|')s busiest pools`));
+  assert.match(initialHtml, new RegExp(`<h1 class="pri key-number">${esc(lines.key)}</h1>`));
   assert.doesNotMatch(initialHtml, /<h1 class="[^"]*\bbad\b/);
-  assert.match(initialHtml, new RegExp(`of ${meta.walletsKept} wallets trading on Solana(?:&#x27;|')s busiest pools would have missed a bill they held ${meta.holdingsToBill} times over, if the past year&#x27;s worst ${meta.windowDays} days came back\\.`));
-  assert.match(initialHtml, new RegExp(`Held 2 times over: ${ars2}\\. Held 1\\.25 times over: ${ars125}\\.`));
+  assert.match(initialHtml, new RegExp(esc(lines.lead)));
+  assert.match(initialHtml, new RegExp(esc(lines.second)));
+  assert.match(initialHtml, new RegExp(esc(lines.detail)));
+  assert.match(lines.lead, /wallets trading on Solana's busiest pools/);
   assert.match(initialHtml, /href="\/method#real-wallets">How we measured<\/a>/);
   assert.match(initialHtml, /Or open an example wallet:/);
   assert.match(initialHtml, /href="\/\?s=ars">ARS<\/a>/);
@@ -669,34 +672,22 @@ test('home landing shows measured cohort finding, updates with currency, falls b
   assert.match(initialHtml, /Data provided by CoinGecko/);
   assert.match(initialHtml, /On-chain data provided by GeckoTerminal/);
 
-  // Switching to another cohort currency (NGN) updates the metric without "in US dollars".
-  triggerCurrency('NGN');
-  const ngnHtml = ui.html();
-  assert.match(ngnHtml, new RegExp(`<h1 class="pri key-number">${cohortUi.formatCohortPct(cohort.NGN.pctShort)}</h1>`));
-  assert.doesNotMatch(ngnHtml, /in US dollars/);
-
-  // Switching to a non-cohort currency (VND) falls back to USD row and adds "in US dollars".
-  triggerCurrency('VND');
-  const vndHtml = ui.html();
-  assert.match(vndHtml, new RegExp(`<h1 class="pri key-number">${cohortUi.formatCohortPct(cohort.USD.pctShort)}</h1>`));
-  assert.match(vndHtml, /would have missed a bill in US dollars they held/);
-
-  // When cohort is null, metric block is omitted and bill card still renders.
+  // Without a headline, the metric block is omitted and the bill card still renders.
   const noCohortUi = mountable('_components/HomeLanding.jsx', {
-    cohort: null,
+    headline: null,
     samples,
     minDate: '2026-12-04',
     maxDate: '2027-12-04',
   }, landingStubImports);
   const noCohortHtml = noCohortUi.html();
-  assert.doesNotMatch(noCohortHtml, /wallets trading on Solana(?:&#x27;|')s busiest pools would have missed/);
+  assert.doesNotMatch(noCohortHtml, /would have come up short/);
   assert.doesNotMatch(noCohortHtml, /How we measured/);
   assert.match(noCohortHtml, /data-bill-card="1"/);
 
   // Full render with real CheckForm confirms no hydration or render errors.
   const FullHome = load('_components/HomeLanding.jsx', landingImports, browser);
   const fullHtml = renderToStaticMarkup(React.createElement(FullHome, {
-    cohort,
+    headline,
     samples,
     minDate: '2026-12-04',
     maxDate: '2027-12-04',
@@ -711,13 +702,13 @@ test('home page routes default / to HomeLanding and /?s=ars to sample AnswerView
     '../lib/ui/check-input.mjs': checkInput,
     './_components/AnswerView.jsx': ({ answer, mode }) =>
       React.createElement('div', { 'data-route': 'sample', 'data-mode': mode, 'data-id': answer.inputs.sampleId }),
-    './_components/HomeLanding.jsx': ({ cohort, samples }) =>
-      React.createElement('div', { 'data-route': 'home', 'data-kept': cohort?._meta?.walletsKept, 'data-samples': samples.length }),
+    './_components/HomeLanding.jsx': ({ headline, samples }) =>
+      React.createElement('div', { 'data-route': 'home', 'data-kept': headline?._meta?.walletsKept, 'data-samples': samples.length }),
   });
 
   const homeHtml = renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({}) }));
   assert.match(homeHtml, /data-route="home"/);
-  assert.match(homeHtml, new RegExp(`data-kept="${serverCheck.getCohort()._meta.walletsKept}"`));
+  assert.match(homeHtml, new RegExp(`data-kept="${serverCheck.getHeadline()._meta.walletsKept}"`));
 
   const sampleHtml = renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({ s: 'php' }) }));
   assert.match(sampleHtml, /data-route="sample"/);
@@ -830,7 +821,7 @@ test('answer chart describes its values, bill and dates and omits itself for sto
   assert.match(html, /stroke="#fff" stroke-width="2"/);
   assert.match(html, /stroke="#b2b2b2" stroke-width="1" stroke-dasharray="4 4"/);
   assert.ok(html.includes(`Below the bill from day 9 of ${days}`));
-  assert.match(html, /<path d="M542 /, 'Short chart marks the gap with a bracket');
+  assert.match(html, /class="chart-dot"/, 'Short chart marks where the line crosses the bill');
   f.firstShortDay = days;
   html = renderToStaticMarkup(React.createElement(Answer, { answer }));
   assert.ok(html.includes(`Below the bill on day ${days}, the due date`));
@@ -852,7 +843,7 @@ test('answer chart describes its values, bill and dates and omits itself for sto
   answer.verdict = 'covered'; answer.spare = 100; answer.protect = null;
   html = renderToStaticMarkup(React.createElement(Answer, { answer }));
   assert.match(html, /class="worst-chart"/);
-  assert.doesNotMatch(html, /Below the bill (from|on) day|<path d="M542 /);
+  assert.doesNotMatch(html, /Below the bill (from|on) day|chart-dot/);
 });
 
 test('short answers have one Protect action, sample params prefill the form, and covered answers have none', async () => {
@@ -922,7 +913,7 @@ test('home, check and method first cards contain official logos and each page ha
     'next/link': 'a', '../_components/Footer.jsx': Footer, '../_components/BackToCheckLink.jsx': () => null,
   });
   const pages = [
-    React.createElement(Home, { cohort: serverCheck.getCohort(), ...formProps }),
+    React.createElement(Home, { headline: serverCheck.getHeadline(), ...formProps }),
     await Check({ searchParams: Promise.resolve({}) }),
     React.createElement(Method),
   ];

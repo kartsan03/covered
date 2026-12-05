@@ -1,7 +1,7 @@
 // Every number the README quotes about the first sample and real-wallet cohort must match data/*.json.
 import test from 'node:test';
 import { shortDrops } from '../lib/engine/replay.mjs';
-import { formatCohortPct, sensitivityPct } from '../lib/ui/cohort.mjs';
+import { headlineLines } from '../lib/ui/headline.mjs';
 import { formatHoldingAmount } from '../lib/ui/format.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const [ars] = JSON.parse(readFileSync(new URL('../data/samples.json', import.meta.url), 'utf8'));
 const cohort = JSON.parse(readFileSync(new URL('../data/cohort.json', import.meta.url), 'utf8'));
+const headline = JSON.parse(readFileSync(new URL('../data/headline.json', import.meta.url), 'utf8'));
 const n = v => Math.round(v).toLocaleString('en-US');
 const pct = r => `${Math.abs((r - 1) * 100).toFixed(1)}%`;
 const day = d => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -45,22 +46,28 @@ test('README quotes the first sample exactly as data/samples.json has it', () =>
   assert.deepEqual(new Set(ars.rate.exchanges.map(e => e.name)), new Set(['Bitso', 'Binance']));
 });
 
-test('README quotes the real-wallet cohort exactly as data/cohort.json has it', () => {
-  const meta = cohort._meta;
-  const usd = cohort.USD;
-  const s2 = usd.sensitivity.find(s => s.holdingsToBill === 2);
-  const s125 = usd.sensitivity.find(s => s.holdingsToBill === 1.25);
-  assert.ok(s2 && s125);
-
-  const dateLabel = `${day(meta.date)} ${meta.date.slice(0, 4)}`;
+test('README quotes the headline exactly as data/headline.json has it, and the 4 Dec selection as data/cohort.json has it', () => {
+  const hm = headline._meta;
+  const lines = headlineLines(headline);
+  const at = t => headline.sensitivity.find(s => s.holdingsToBill === t);
+  const hDate = `${day(hm.date)} ${hm.date.slice(0, 4)}`;
+  const time = iso => iso.slice(11, 16);
   const claims = [
-    `## ${meta.walletsKept} trading wallets, one bill`,
-    `On ${dateLabel}, **${formatCohortPct(usd.pctShort)} of ${meta.walletsKept} wallets trading on Solana's busiest pools (${usd.walletsShort} of ${usd.walletsChecked}, in US dollars)**`,
-    `held ${meta.holdingsToBill} times over`,
-    `worst ${meta.windowDays} days`,
-    `median worst ${meta.windowDays}-day fall: ${usd.medianWorstFallPct.toFixed(1)}%`,
-    `Held 2 times over: **${formatCohortPct(sensitivityPct(usd, 2))} (${s2.walletsShort} of ${s2.walletsChecked})**`,
-    `Held 1.25 times over: **${formatCohortPct(sensitivityPct(usd, 1.25))} (${s125.walletsShort} of ${s125.walletsChecked})**`,
+    `## ${hm.walletsKept} trading wallets, one bill`,
+    `${lines.lead} ${lines.second}`,
+    `**Twice the bill:** ${at(2).januaryShort} of ${hm.walletsKept} wallets would have missed a bill due in ${hm.windowDays} days, in a stretch starting in January 2026.`,
+    `**1.5 times the bill:** ${at(1.5).januaryShort} of ${hm.walletsKept} would have. SOL's own fall was ${headline.solShareOfShortfallPct}% of their shortfall. Held 1.25 times over: ${at(1.25).januaryShort} of ${hm.walletsKept}.`,
+    `**Measured on ${hDate}** (${time(hm.readFrom)} to ${time(hm.readTo)} UTC), in US dollars`,
+    `On ${hDate} the same ${hm.walletsReread} were read again: ${hm.walletsKept} still qualified (${hm.dropped.underMinimum} now held under $100 and ${hm.dropped.shortHistory} had too little price history).`,
+  ];
+  // The headline counts shortfalls in January stretches; every number in it is from the one 5 Dec dataset.
+  assert.equal(headline.shortAtOnePointFive, at(1.5).walletsShort);
+  const meta = cohort._meta;
+  const sDate = `${day(meta.date)} ${meta.date.slice(0, 4)}`;
+  assert.equal(hm.selectedOn, meta.date);
+  assert.equal(hm.walletsReread, meta.walletsKept);
+  claims.push(
+    `How the wallets were picked, on ${sDate}:`,
     `${meta.poolsUsed} busiest Solana pools`,
     `${n(meta.tradesRead)} trades`,
     `${n(meta.highFrequencyDropped)} addresses`,
@@ -73,11 +80,8 @@ test('README quotes the real-wallet cohort exactly as data/cohort.json has it', 
     `${n(meta.dropped.underMinimum)} held under $${n(meta.filters.walletShowsUsd.min)}`,
     `${n(meta.dropped.overMaximum)} held over $${n(meta.filters.walletShowsUsd.max)}`,
     `${n(meta.dropped.shortHistory)} had too little price history`,
-  ];
-  // The cross-currency range quoted in the README.
-  const pcts = ['ARS', 'TRY', 'PHP', 'NGN', 'USD', 'EUR'].map(code => Math.round(cohort[code].pctShort));
-  claims.push(`between ${Math.min(...pcts)}% and ${Math.max(...pcts)}%`);
-  for (const claim of claims) assert.ok(readme.includes(claim), `README is missing cohort claim: ${claim}`);
+  );
+  for (const claim of claims) assert.ok(readme.includes(claim), `README is missing headline claim: ${claim}`);
 });
 
 test('README follows Covered voice and wording rules', () => {

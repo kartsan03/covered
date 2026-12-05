@@ -1,0 +1,50 @@
+{
+  "_meta": {
+    "date": "2026-12-05",
+    "readFrom": "2026-12-05T04:03:18Z",
+    "readTo": "2026-12-05T04:16:20.470Z",
+    "selectedOn": "2026-12-04",
+    "walletsReread": 150,
+    "walletsKept": 108,
+    "dropped": {
+      "underMinimum": 32,
+      "overMaximum": 0,
+      "shortHistory": 10,
+      "failed": 0
+    },
+    "windowDays": 21,
+    "currency": "USD",
+    "january": "Stretches of 21 days that start between 1 and 31 Jan 2026",
+    "saleValues": "Jupiter quotes at full size for each holding worth $1 or more; CoinGecko's pool-reserve estimate for the rest; tokens CoinGecko gives no value count as zero",
+    "jupiterQuotes": {
+      "quoted": 470,
+      "no_route": 62,
+      "unanswered": 0
+    },
+    "coingeckoCalls": 482,
+    "source": "Derived from CoinGecko, GeckoTerminal and Jupiter data",
+    "script": "scripts/headline-probe.mjs"
+  },
+  "sensitivity": [
+    {
+      "holdingsToBill": 2,
+      "walletsShort": 11,
+      "januaryShort": 11,
+      "walletsChecked": 108
+    },
+    {
+      "holdingsToBill": 1.5,
+      "walletsShort": 61,
+      "januaryShort": 61,
+      "walletsChecked": 108
+    },
+    {
+      "holdingsToBill": 1.25,
+      "walletsShort": 80,
+      "januaryShort": 80,
+      "walletsChecked": 108
+    }
+  ],
+  "solShareOfShortfallPct": 71.8,
+  "shortAtOnePointFive": 61
+}

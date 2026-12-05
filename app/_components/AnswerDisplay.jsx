@@ -43,7 +43,11 @@ function WorstStretchChart({ answer }) {
   const pad = (hi - lo) * 0.1 || hi * 0.05 || 1;
   const y = value => 22 + (hi + pad - value) / (hi - lo + 2 * pad) * 90;
   const billY = y(bill);
-  const endY = y(path.at(-1));
+  // Where the line first crosses below the bill (a dot there; none if it starts below or never crosses).
+  const i = firstShortDay;
+  const crossX = answer.verdict === 'short' && i > 0 && path[i - 1] > path[i]
+    ? (i - 1 + Math.min(1, Math.max(0, (path[i - 1] - bill) / (path[i - 1] - path[i])))) / (path.length - 1) * 536 / 560 * 100 : null;
+  const billTop = `${billY / 120 * 100}%`;
   const label = `Wallet sale value from ${formatMoney(path[0], currency)} to ${formatMoney(path.at(-1), currency)}, against a bill of ${formatMoney(bill, currency)}, from ${formatFullDate(worstWindow.start)} to ${formatFullDate(worstWindow.end)}.`;
   return (
     <figure className="worst-chart">
@@ -51,12 +55,10 @@ function WorstStretchChart({ answer }) {
         <svg role="img" aria-label={label} viewBox="0 0 560 120" preserveAspectRatio="none">
           <line x1="0" x2="560" y1={billY} y2={billY} stroke="#b2b2b2" strokeWidth="1" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
           <polyline points={path.map((value, i) => `${i / (path.length - 1) * 536},${y(value)}`).join(' ')} fill="none" stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-          {answer.verdict === 'short' && endY > billY ? (
-            <path d={`M542 ${billY} h12 M548 ${billY} V${endY} M542 ${endY} h12`} fill="none" stroke="#fff" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-          ) : null}
         </svg>
         <span className="chart-start meta">{formatMoney(path[0], currency)}</span>
-        <span className="chart-bill meta" style={{ top: `${Math.min(102, Math.max(0, path[0] >= bill ? billY + 4 : billY - 18))}px` }}>Bill {formatMoney(bill, currency)}</span>
+        <span className="chart-bill meta" style={{ top: path[0] >= bill ? `calc(${billTop} + 4px)` : `calc(${billTop} - 18px)` }}>Bill {formatMoney(bill, currency)}</span>
+        {crossX != null ? <span className="chart-dot" style={{ left: `${crossX}%`, top: billTop }} /> : null}
       </div>
       <div className="chart-axis meta"><span>{formatFullDate(worstWindow.start)}</span><span>{formatFullDate(worstWindow.end)}</span></div>
       {firstShortDay != null ? <p className="meta chart-note">{firstShortDay === days ? `Below the bill on day ${days}, the due date` : `Below the bill from day ${firstShortDay} of ${days}`}</p> : null}

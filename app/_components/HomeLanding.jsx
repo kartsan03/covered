@@ -1,22 +1,16 @@
 'use client';
 
-import { useState } from 'react';
 import Link from 'next/link';
-import { cohortRowForCurrency, formatCohortPct, sensitivityPct } from '../../lib/ui/cohort.mjs';
+import { headlineLines } from '../../lib/ui/headline.mjs';
 import { formatFullDate } from '../../lib/ui/format.mjs';
 import CheckForm from '../check/CheckForm.jsx';
 import Footer, { PricesFrom } from './Footer.jsx';
 
 const EMPTY_INITIAL = Object.freeze({});
 
-export default function HomeLanding({ cohort, samples = [], minDate, maxDate }) {
-  const [currency, setCurrency] = useState('ARS');
-
-  const meta = cohort?._meta || null;
-  const picked = cohort ? cohortRowForCurrency(cohort, currency) : null;
-  const pct2 = picked ? sensitivityPct(picked.row, 2) : null;
-  const pct125 = picked ? sensitivityPct(picked.row, 1.25) : null;
-  const measuredDate = meta ? formatFullDate(meta.date) : '';
+export default function HomeLanding({ headline, samples = [], minDate, maxDate }) {
+  const meta = headline?._meta || null;
+  const lines = headline ? headlineLines(headline) : null;
 
   return (
     <main className="shell">
@@ -25,7 +19,7 @@ export default function HomeLanding({ cohort, samples = [], minDate, maxDate }) 
         <div className="hd-right">
           {meta ? (
             <span>
-              Measured {measuredDate} {'\u00b7'} {meta.walletsKept} wallets trading on busy Solana pools
+              Measured {formatFullDate(meta.date)} {'\u00b7'} {meta.walletsKept} wallets trading on Solana's busiest pools
             </span>
           ) : (
             <Link href="/method">Method</Link>
@@ -33,15 +27,13 @@ export default function HomeLanding({ cohort, samples = [], minDate, maxDate }) 
         </div>
       </header>
 
-      {picked && meta ? (
+      {lines ? (
         <section className="hero-metric" aria-label="Measured real-wallet finding">
-          <h1 className="pri key-number">{formatCohortPct(picked.row.pctShort)}</h1>
-          <p className="scope-line base">
-            of {meta.walletsKept} wallets trading on Solana's busiest pools would have missed a bill
-            {picked.fallbackToUsd ? ' in US dollars' : ''} they held {meta.holdingsToBill} times over, if the past year&apos;s worst {meta.windowDays} days came back.
-          </p>
+          <h1 className="pri key-number">{lines.key}</h1>
+          <p className="scope-line base">{lines.lead}</p>
+          <p className="scope-line base">{lines.second}</p>
           <p className="cohort-sub meta">
-            Held 2 times over: {formatCohortPct(pct2)}. Held 1.25 times over: {formatCohortPct(pct125)}.{' '}
+            {lines.detail}{' '}
             <Link href="/method#real-wallets">How we measured</Link>
           </p>
           <PricesFrom />
@@ -59,7 +51,6 @@ export default function HomeLanding({ cohort, samples = [], minDate, maxDate }) 
         initial={EMPTY_INITIAL}
         minDate={minDate}
         maxDate={maxDate}
-        onCurrencyChange={setCurrency}
       />
 
       {samples.length > 0 ? (

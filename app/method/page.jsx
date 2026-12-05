@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getCohort } from '../../lib/server/check.mjs';
+import { getCohort, getHeadline } from '../../lib/server/check.mjs';
 import { formatFullDate } from '../../lib/ui/format.mjs';
 import Footer, { PricesFrom } from '../_components/Footer.jsx';
 import BackToCheckLink from '../_components/BackToCheckLink.jsx';
@@ -12,6 +12,9 @@ const intFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 
 export default function MethodPage() {
   const cohort = getCohort();
+  const headline = getHeadline();
+  const hm = headline?._meta || null;
+  const atTimes = times => headline?.sensitivity.find(s => s.holdingsToBill === times);
   const meta = cohort?._meta || null;
   const filters = meta?.filters || null;
   const dropped = meta?.dropped || null;
@@ -125,6 +128,14 @@ export default function MethodPage() {
         <section className="section" id="real-wallets">
           <h2 className="sec section-title">Real wallets</h2>
           <div className="method-list">
+            {hm ? (
+              <div className="method-row">
+                <p className="method-term">Headline numbers</p>
+                <p className="method-def">
+                  On {formatFullDate(hm.date)}, the {intFmt.format(hm.walletsReread)} wallets kept on {formatFullDate(hm.selectedOn)} were read again; {intFmt.format(hm.walletsKept)} still qualified ({intFmt.format(hm.dropped.underMinimum)} now held under $100 and {intFmt.format(hm.dropped.shortHistory)} had too little price history). Sale values use Jupiter quotes at full size for each holding worth $1 or more and CoinGecko&apos;s pool-reserve estimate for the rest. Tokens CoinGecko gives no value, such as look-alike tokens airdropped to many wallets, count as zero. A wallet counts as short if a {hm.windowDays}-day stretch starting in January 2026 would have left it below a bill it held that many times over, in US dollars: {atTimes(2).januaryShort} of {hm.walletsKept} at 2 times, {atTimes(1.5).januaryShort} of {hm.walletsKept} at 1.5 times, {atTimes(1.25)?.januaryShort ?? 0} of {hm.walletsKept} at 1.25 times. SOL&apos;s own fall was {headline.solShareOfShortfallPct}% of the shortfall of the wallets short at 1.5 times.
+                </p>
+              </div>
+            ) : null}
             <div className="method-row">
               <p className="method-term">Where the wallets came from</p>
               <p className="method-def">
