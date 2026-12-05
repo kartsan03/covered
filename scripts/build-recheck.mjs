@@ -141,7 +141,6 @@ export async function buildRecheck({ rowsFile, outDir, client = createClient({ c
       replayShortAt15: rule.replayShort, disagreeAt15: rule.ruleWrongFor },
     // What simpler checks would have said on the same wallets, per multiple of the bill (counts of wallets short).
     baselines: {
-      todayOnly: Object.fromEntries(MULTIPLES.map(m => [String(m), 0])),
       solOnly: Object.fromEntries(MULTIPLES.map(m => [String(m), solJanMin < 1 / m ? real.length : 0])),
       replay: summary.realPriceSet.short,
       haircutDoubled: Object.fromEntries(MULTIPLES.map(m => [String(m), real.filter(x => x.doubled.janMinReal !== null && x.doubled.sale * x.doubled.janMinReal < x.sale / m).length])),

@@ -16,11 +16,10 @@ Holding 1.5 times the bill, about half of the wallets trading on Solana's busies
 - **Which wallets:** 79 of the 108 wallets read on 5 Dec 2026 had a real CoinGecko price for every token at the start and end of at least one 21-day stretch beginning in January 2026, and only those stretches count. The other 29 hold a token with no CoinGecko price in January 2026, so their January could only be filled with stand-ins (that token's own worst 21 days); they are left out. Counted with stand-ins, all 108 give 11 at twice the bill, 61 at 1.5 times and 80 at 1.25 times.
 - **Measured on 5 Dec 2026** (04:03 to 04:16 UTC), in US dollars, with Jupiter quotes at full size for every holding worth $1 or more. Tokens CoinGecko gives no value, such as look-alike tokens airdropped to many wallets, count as zero.
 
-What a simpler check would have said about the same 79 wallets (number short in a 21-day stretch starting in January 2026):
+What a simpler check would have said about the same 79 wallets (number short in a 21-day stretch starting in January 2026). A check at today's prices alone sees none of this risk: each bill here is set below what the wallet holds today.
 
 | Check | Holding 2 times the bill | 1.5 times | 1.25 times |
 |---|---|---|---|
-| Today's prices only | 0 | 0 | 0 |
 | Every token falls like SOL (−44.9%) | 0 | 79 | 79 |
 | Covered: each token replayed on the same dates | 2 | 40 | 54 |
 | Covered, with the price impact of selling doubled, or left out | 2, 2 | 40, 40 | 54, 54 |
