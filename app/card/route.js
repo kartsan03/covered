@@ -33,7 +33,7 @@ function buildCardTree(card) {
   // The replay checks 365 - D calendar windows, so m also preserves the original D.
   const stretchCountLine = formatStretchCount(card.verdict, card.shortStretches, card.windowsChecked, 365 - card.windowsChecked, card.drops);
   const headerRight = card.mode === 'answer'
-    ? `Bill ${formatMoney(card.bill, card.currency)} \u00b7 due ${formatDate(card.dueDate)}`
+    ? `${card.sample ? 'Example wallet \u00b7 ' : ''}Bill ${formatMoney(card.bill, card.currency)} \u00b7 due ${formatDate(card.dueDate)}`
     : 'Bill protection on Solana';
 
   let center;

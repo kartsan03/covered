@@ -120,7 +120,7 @@ test('card query validation bounds inputs, ignores wallets, and /card renders va
 
   // buildCardPath never puts wallet in query
   const cardPath = buildCardPath(example, { beforeShort: 62000 });
-  assert.equal(cardPath, '/card?c=ARS&b=450000&d=2026-12-23&short=62000&before=62000&drops=1');
+  assert.equal(cardPath, '/card?c=ARS&b=450000&d=2026-12-23&short=62000&before=62000&drops=1&ex=1');
   assert.equal(cardPath.includes('w='), false);
 
   // Invalid queries rejected
@@ -164,7 +164,7 @@ test('card counts round-trip from answers and invalid optional counts are ignore
   const answer = structuredClone(example);
   Object.assign(answer.funnel, { shortStretches: 7, windowsChecked: 344 });
   const query = buildCardPath(answer).split('?')[1];
-  assert.match(query, /n=7&m=344$/);
+  assert.match(query, /n=7&m=344&ex=1$/);
   const parsed = parseCardQuery(query);
   assert.equal(parsed.card.shortStretches, 7);
   assert.equal(parsed.card.windowsChecked, 344);
@@ -303,4 +303,18 @@ test('share cards use separate-drop words and accept drop counts without legacy 
     assert.ok(html.includes(text));assert.ok(html.indexOf('if the worst stretch')<html.indexOf(text));
     assert.ok(html.indexOf(text)<html.indexOf('Data provided by CoinGecko'));
   }
+});
+
+test('sample share cards keep the example-wallet label; own-wallet cards never carry it', () => {
+  const source=readFileSync(new URL('../app/card/route.js',import.meta.url),'utf8');
+  const buildTree=runInNewContext(`(${source.slice(source.indexOf('function buildCardTree'),source.indexOf('export async function GET')).trim()})`,{h,formatDate,formatMoney,formatStretchCount});
+  const sample=structuredClone(example); sample.inputs={...sample.inputs,kind:'sample',sampleId:'ars',wallet:null};
+  const own=structuredClone(example); own.inputs={...own.inputs,kind:'wallet'};
+  const samplePath=buildCardPath(sample); const ownPath=buildCardPath(own);
+  assert.match(samplePath,/&ex=1$/); assert.doesNotMatch(ownPath,/ex=/);
+  const sampleCard=parseCardQuery(samplePath.split('?')[1]).card; const ownCard=parseCardQuery(ownPath.split('?')[1]).card;
+  assert.equal(sampleCard.sample,true); assert.equal('sample' in ownCard,false);
+  assert.ok(renderToStaticMarkup(buildTree(sampleCard)).includes('Example wallet'));
+  assert.ok(!renderToStaticMarkup(buildTree(ownCard)).includes('Example wallet'));
+  for (const bad of ['ex=0','ex=yes','ex=1&ex=1']) assert.equal('sample' in parseCardQuery(`c=ARS&b=450000&d=2026-12-23&short=62000&${bad}`).card,false);
 });

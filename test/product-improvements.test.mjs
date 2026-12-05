@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DAY, utcDay } from '../lib/engine/time.mjs';
 import { shortDrops, prepareHoldings, applyHistory, evaluate, replay } from '../lib/engine/replay.mjs';
-import { formatStretchCount, stretchStrip, formatHistoryFill } from '../lib/ui/format.mjs';
+import { formatStretchCount, stretchStrip, formatHistoryFill, formatObserved, formatChartPrices, formatFullDate } from '../lib/ui/format.mjs';
 import { parseCardQuery, buildCardPath } from '../lib/ui/card-query.mjs';
 
 const now = Date.parse('2026-12-04T00:00:00Z');
@@ -53,8 +53,9 @@ test('filled stretches mark missing token endpoints and disclose the first measu
   assert.equal(a.funnel.filledStretches,182);
   assert.equal(a.funnel.fillMap,'1'.repeat(182)+'0'.repeat(162));
   assert.equal(stretchStrip(a).filled.filter(Boolean).length,182);
-  assert.equal(formatHistoryFill(a),`Before 5 Jun 2026: AAA has no CoinGecko prices yet, so its own worst 21 days stand in.`);
-  const several={...a,holdings:[...a.holdings,{...a.holdings[0],symbol:'BBB',historyFrom:'2026-06-10'}]};
+  assert.equal(formatHistoryFill(a),`No CoinGecko price for AAA before 5 Jun 2026, so in 182 of 344 stretches its own worst 21 days stand in.`);
+  // Answers stored before missing days were listed keep the late-start wording.
+  const several={...a,funnel:{...a.funnel,estimated:undefined},holdings:[...a.holdings,{...a.holdings[0],symbol:'BBB',historyFrom:'2026-06-10'}]};
   assert.match(formatHistoryFill(several),/^Before 10 Jun 2026: AAA, BBB have no/);
   for(const fillMap of ['x'.repeat(344),'0','']) assert.equal(stretchStrip({...a,funnel:{...a.funnel,fillMap}}),null);
   const legacy={...a,funnel:{...a.funnel}}; delete legacy.funnel.fillMap;
@@ -154,10 +155,17 @@ test('source ranks losses on the joint worst dates, skips target, locked and unc
 });
 
 test('source ratios in the joint worst window include missing-price fallback', () => {
-  const h=prepareHoldings([{...token,amount:400,priceUsd:1}]);
-  applyHistory(h[0],new Map([...series(i=>i<250?1:0.5)].slice(182)));
+  // JUP (own worst 0.8) has no prices on days 195-205 while BBB halves on day 200: the worst stretch needs JUP's stand-in.
+  const h=prepareHoldings([{...token,amount:400,priceUsd:1},{mint:'b',symbol:'BBB',amount:400,priceUsd:1,reserveUsd:1e12}]);
+  const jup=series(i=>i>=100&&i<120?0.8:1); for (let i=195;i<206;i++) jup.delete(dates[i]);
+  applyHistory(h[0],jup); applyHistory(h[1],series(i=>i<200?1:0.5));
   const r=replay(h,series(()=>1),21,now);
-  assert.equal(r.worstWindow.start,dates[0]); assert.equal(r.worstWindowRatios.get(JUP),0.5);
+  assert.equal(r.fills[r.worstIndex],true); assert.equal(r.worstWindowRatios.get(JUP),0.8);
+  // A single token's stand-in ties its own real worst: the stretch with real prices is kept.
+  const one=prepareHoldings([{...token,amount:400,priceUsd:1}]);
+  applyHistory(one[0],new Map([...series(i=>i<250?1:0.5)].slice(182)));
+  const r1=replay(one,series(()=>1),21,now);
+  assert.equal(r1.fills[r1.worstIndex],false); assert.equal(r1.worstWindowRatios.get(JUP),0.5);
 });
 
 test('generic protect client forwards an atomic ceiling, renders the source and checks refreshed ceilings exactly', async () => {
@@ -184,4 +192,57 @@ test('risk share includes unchecked losses and stays between zero and one when a
 test('quote review identifies native SOL by mint even when another token shares its symbol', () => {
   const line=formatQuoteSummary({inputIn:90,inputMax:91,outAmount:'20.000000'},'USDC',{protect:{fromSymbol:'SOL',fromMint:JUP}});
   assert.match(line,/Swaps about 90 SOL \(at most 91\)/);
+});
+
+test('observed-only replay: real-price stretches, missing days named, drops marked, wrong late-start note gone', () => {
+  // Price falls by half on day 250; days 100-101 and 300 have no price (scattered gaps, history starts on day 0).
+  const prices=series(i=>i<250?1:0.5); for (const i of [100,101,300]) prices.delete(dates[i]);
+  const a=assess(prices);
+  const f=a.funnel;
+  assert.deepEqual(f.estimated,[{mint:'a',symbol:'AAA',missingDays:3,ranges:[{from:dates[100],to:dates[101]},{from:dates[300],to:dates[300]}]}]);
+  // A stretch is filled when its start or end has no price: starts 100,101,300 and ends 100,101,300 (starts 79,80,279).
+  assert.equal(f.filledStretches,6);
+  assert.equal(f.observed.stretches,f.windowsChecked-6);
+  assert.equal(f.observed.worstIsObserved,true);
+  assert.equal(f.observed.worst,f.worstStretch);
+  assert.equal(f.observed.shortStretches,[...f.shortMap].filter((c,i)=>c==='1'&&f.fillMap[i]==='0').length);
+  // The stand-in (the token's own worst 21 days) makes short stretches around each gap: those drops are marked.
+  assert.deepEqual(f.shortDrops.map(d=>d.observed),[false,true,false,false]);
+  assert.equal(f.worstWindow.start,f.observed.worstWindow.start);
+  // The holding starts on the first day of the year, so the old "Before <first day>" note must not appear.
+  assert.equal(a.holdings[0].historyFrom,dates[0]);
+  assert.equal(formatHistoryFill(a),`No CoinGecko price for AAA on ${formatFullDate(dates[100])}, ${formatFullDate(dates[101])} and ${formatFullDate(dates[300])}, so in 6 of 344 stretches its own worst 21 days stand in.`);
+  const legacy={...a,funnel:{...f,estimated:undefined}};
+  assert.equal(formatHistoryFill(legacy),'Some days have no CoinGecko price for AAA, so its own worst 21 days stand in.');
+  assert.equal(formatObserved(a),`${f.windowsChecked-6} of 344 stretches use real CoinGecko prices only, the worst one included. 1 of 4 drops show in real prices; the others need a stand-in.`);
+  // Many missing days read as a count and a span.
+  const many=series(i=>1); for (let i=40;i<50;i++) many.delete(dates[i]); for (let i=200;i<203;i++) many.delete(dates[i]);
+  assert.match(formatHistoryFill(assess(many)),/^No CoinGecko price for AAA on 13 days between \d+ \w+ and \d+ \w+ 2026, so in \d+ of 344 stretches/);
+});
+
+test('when the worst stretch needs a stand-in, the real-price worst is shown beside it', () => {
+  // AAA (mild fall to 0.8 in spring) has no prices on days 195-205, exactly when BBB halves on day 200.
+  const a1=series(i=>i>=100&&i<120?0.8:1); for (let i=195;i<206;i++) a1.delete(dates[i]);
+  const h=prepareHoldings([{mint:'a',symbol:'AAA',amount:100,priceUsd:1,reserveUsd:1e12},{mint:'b',symbol:'BBB',amount:100,priceUsd:1,reserveUsd:1e12}]);
+  applyHistory(h[0],a1); applyHistory(h[1],series(i=>i<200?1:0.5));
+  const a={...evaluate(h,series(()=>1),{...inputs,bill:140},1,now),inputs:{...inputs,bill:140}};
+  const f=a.funnel;
+  assert.equal(f.observed.worstIsObserved,false);
+  assert.ok(Math.abs(f.worstStretch-130)<1e-6, String(f.worstStretch)); // 100*0.8 + 100*0.5
+  assert.ok(Math.abs(f.observed.worst-150)<1e-6, String(f.observed.worst)); // 100*1 + 100*0.5
+  assert.match(formatObserved(a),/^\d+ of 344 stretches use real CoinGecko prices only; the worst of those leaves ARS 150(\.00)?, ARS 10(\.00)? to spare\. The worst stretch overall uses a stand-in\. The drop shows only with a stand-in\.$/);
+  assert.equal(formatChartPrices(a),formatHistoryFill(a));
+});
+
+test('chart line says every price is real only when the drawn stretch has no stand-in, and the switch turns it off', () => {
+  const a=assess(series(i=>i<250?1:0.5));
+  assert.equal(a.funnel.worstPathFilled,false); assert.equal(a.funnel.observed.worstIsObserved,true);
+  assert.equal(formatChartPrices(a),'Every price in this stretch is a real CoinGecko price.');
+  const saved=process.env.NEXT_PUBLIC_COVERED_EXTRAS;
+  try { process.env.NEXT_PUBLIC_COVERED_EXTRAS='off'; assert.equal(formatChartPrices(a),''); }
+  finally { if (saved===undefined) delete process.env.NEXT_PUBLIC_COVERED_EXTRAS; else process.env.NEXT_PUBLIC_COVERED_EXTRAS=saved; }
+  // Old stored answers without the observed block show nothing new.
+  const old={...a,funnel:{...a.funnel,observed:undefined}};
+  assert.equal(formatChartPrices(old),'');
+  assert.equal(formatObserved(old),'');
 });

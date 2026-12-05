@@ -469,7 +469,12 @@ test('joint replay applies the FX ratio at both endpoints', () => {
 });
 test('missing endpoints use own worst ratio, without forward filling', () => {
   const { dates, holdings, fx } = jointFixture(); holdings[0].counted = false; holdings[1].counted = false;
-  const r = replay(holdings, fx, 7, NOW); approx(r.worstRatio, 0.1); assert.equal(r.worstWindow.start, dates[94]);
+  const r = replay(holdings, fx, 7, NOW); approx(r.worstRatio, 0.1);
+  // The stretch starting dates[94] lacks a price: it takes the token's own worst (0.1), not the last known price.
+  const i94 = (Date.parse(dates[94]) - Date.parse(r.firstStart)) / DAY;
+  assert.equal(r.fills[i94], true); approx(r.ratios[i94], 0.1);
+  // It ties the real worst, and the stretch with real prices is the one kept.
+  assert.equal(r.fills[r.worstIndex], false); approx(r.ratios[r.worstIndex], 0.1);
 });
 test('no valid pair for an eligible holding contributes zero', () => {
   const r = replay([{ mint: 'young', counted: true, couldSellUsd: 100, prices: new Map([['2026-06-01', 1]]) }], series(() => 1), 30, NOW);
@@ -557,10 +562,13 @@ test('worstPath fills missing starts with each holding’s own fallback and excl
   assert.equal(f.worstPath.at(-1), f.worstStretch);
   assert.equal(f.worstPathFilled, true);
 
-  const prices = new Map([...series(i => i < 250 ? 1 : 0.5)].slice(182));
-  const filled = evaluate([{ mint: 'a', counted: true, valueUsd: 100, couldSellUsd: 100, prices }], fx, { bill: 75, window: 7 }, 1, NOW).funnel;
-  assert.equal(filled.worstPathFilled, true);
-  filled.worstPath.forEach((value, i) => approx(value, 100 * (1 - 0.5 * i / 7)));
+  // a has no prices before day 182 (own worst 0.5 later); b halves on day 100, inside a's gap, so the worst stretch needs a's stand-in.
+  const pa = new Map([...series(i => i < 250 ? 1 : 0.5)].slice(182));
+  const pb = series(i => i < 100 ? 1 : 0.5);
+  const filled = evaluate([{ mint: 'a', counted: true, valueUsd: 50, couldSellUsd: 50, prices: pa }, { mint: 'b', counted: true, valueUsd: 50, couldSellUsd: 50, prices: pb }],
+    fx, { bill: 75, window: 7 }, 1, NOW).funnel;
+  assert.equal(filled.worstPathFilled, true); assert.equal(filled.observed.worstIsObserved, false);
+  filled.worstPath.forEach((value, i) => approx(value, 50 * (1 - 0.5 * i / 7) + 50 * (i < 7 ? 1 : 0.5)));
   assert.equal(filled.worstPath.at(-1), filled.worstStretch);
 });
 

@@ -13,7 +13,9 @@ import {
   formatHoldingDuplicateMint,
   isNotableUncounted,
   formatHoldingQuantity,
+  formatChartPrices,
   formatHistoryFill,
+  formatObserved,
   formatMoney,
   formatProtectExplanation,
   formatProtectLimitReason,
@@ -62,7 +64,7 @@ function WorstStretchChart({ answer }) {
       </div>
       <div className="chart-axis meta"><span>{formatFullDate(worstWindow.start)}</span><span>{formatFullDate(worstWindow.end)}</span></div>
       {firstShortDay != null ? <p className="meta chart-note">{firstShortDay === days ? `Below the bill on day ${days}, the due date` : `Below the bill from day ${firstShortDay} of ${days}`}</p> : null}
-      {worstPathFilled ? <p className="meta chart-note">{formatHistoryFill(answer) || "Some daily prices are estimated from the token's own worst stretch."}</p> : null}
+      {formatChartPrices(answer) ? <p className="meta chart-note">{formatChartPrices(answer)}</p> : null}
     </figure>
   );
 }
@@ -461,7 +463,8 @@ export default function AnswerDisplay({
               </svg>
               <div className="stretch-strip-axis meta"><span>{strip.startLabel}</span><span>{strip.endLabel}</span></div>
               <p className="meta stretch-strip-caption">{strip.caption}</p>
-              {!answer.funnel.worstPathFilled && formatHistoryFill(answer) ? <p className="meta stretch-strip-caption">{formatHistoryFill(answer)}</p> : null}
+              {formatChartPrices(answer) !== formatHistoryFill(answer) && formatHistoryFill(answer) ? <p className="meta stretch-strip-caption">{formatHistoryFill(answer)}</p> : null}
+              {formatObserved(answer) ? <p className="meta stretch-strip-caption">{formatObserved(answer)}</p> : null}
             </div>
           ) : null}
         </section>
