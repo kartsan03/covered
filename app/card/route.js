@@ -87,7 +87,7 @@ function buildCardTree(card) {
           letterSpacing: '-0.02em',
           color: '#ffffff',
         },
-      }, 'Now covered');
+      }, card.partial ? 'Covered' : 'Now covered');
 
     center = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } },
       h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 12 } },
@@ -100,6 +100,9 @@ function buildCardTree(card) {
           ? h('div', { style: { display: 'flex', fontSize: 24, fontWeight: 400, color: '#b2b2b2' } }, 'Now')
           : null,
         nowLine,
+        card.partial
+          ? h('div', { style: { display: 'flex', fontSize: 30, fontWeight: 400, color: '#b2b2b2' } }, 'On a partial check')
+          : null,
         card.verdict === 'covered' && card.spare > 0
           ? h('div', { style: { display: 'flex', fontSize: 30, fontWeight: 400, color: '#ffffff' } },
             `${formatMoney(card.spare, card.currency)} to spare`)
@@ -135,6 +138,9 @@ function buildCardTree(card) {
           color: '#ffffff',
         },
       }, 'Covered'),
+      card.partial
+        ? h('div', { style: { display: 'flex', fontSize: 30, fontWeight: 400, color: '#b2b2b2' } }, 'On a partial check')
+        : null,
       card.spare > 0
         ? h('div', { style: { display: 'flex', fontSize: 44, fontWeight: 400, color: '#ffffff' } },
           `${formatMoney(card.spare, card.currency)} to spare`)

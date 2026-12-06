@@ -22,6 +22,9 @@ import {
   formatProtectSource,
   formatSwapCosts,
   formatSwapSize,
+  formatSwapMove,
+  formatCoveredHeading,
+  formatPartialCheck,
   answerExtrasOn,
   formatUnchecked,
   formatOfframp,
@@ -64,7 +67,8 @@ function WorstStretchChart({ answer }) {
           <polyline points={path.map((value, i) => `${i / (path.length - 1) * 536},${y(value)}`).join(' ')} fill="none" stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke" />
         </svg>
         <span className="chart-start meta">{formatMoney(path[0], currency)}</span>
-        <span className="chart-bill meta" style={{ top: path[0] >= bill ? `calc(${billTop} + 4px)` : `calc(${billTop} - 18px)` }}>Bill {formatMoney(bill, currency)}</span>
+        {/* Below the dashed line only when it sits high in the chart: low down, a label under it would run into the dates. */}
+        <span className="chart-bill meta" style={{ top: path[0] >= bill && billY / 120 <= 0.6 ? `calc(${billTop} + 4px)` : `calc(${billTop} - 18px)` }}>Bill {formatMoney(bill, currency)}</span>
         {crossX != null ? <span className="chart-dot" style={{ left: `${crossX}%`, top: billTop }} /> : null}
       </div>
       <div className="chart-axis meta"><span>{formatFullDate(worstWindow.start)}</span><span>{formatFullDate(worstWindow.end)}</span></div>
@@ -306,14 +310,15 @@ export default function AnswerDisplay({
           ) : null}
 
           {isSample ? <p className="base sample-label">Example wallet, not yours</p> : null}
-          {!isShort ? <p className="sec">{justProtected ? 'Now covered' : 'Bill covered'}</p> : null}
+          {!isShort ? <p className="sec">{formatCoveredHeading(answer, justProtected)}</p> : null}
           <h1 className="headline-sentence">
             <span className={isShort ? 'pri key-number' : 'pri spare-line'}>{formatMoney(isShort ? answer.shortBy : answer.spare, currency)}</span>
             <span className="scope-line base">
               {isShort ? 'short of' : 'to spare for'} your {formatMoney(answer.inputs.bill, currency)} bill if the past year&apos;s worst {answer.inputs.window} days came back before {formatDate(answer.inputs.dueDate)}.
             </span>
           </h1>
-          {formatUnchecked(answer) ? <p className="base unchecked-line">{formatUnchecked(answer)}</p> : null}
+          {!isShort && formatPartialCheck(answer) ? <p className="base unchecked-line">{formatPartialCheck(answer)}</p>
+            : formatUnchecked(answer) ? <p className="base unchecked-line">{formatUnchecked(answer)}</p> : null}
           <WorstStretchChart answer={answer} />
           <PricesFrom />
         </div>
@@ -328,8 +333,11 @@ export default function AnswerDisplay({
       {isShort ? (
         isSample ? (
           <section className="action-block card" aria-label="Protect action">
-            <Link href={sampleCheckPath} className="btn-primary">Protect {formatMoney(answer.shortBy, currency)}</Link>
-            {formatSwapSize(answer) ? <p className="base">{formatProtectExplanation(answer)} {formatSwapSize(answer)}</p> : null}
+            <div className="protect-line">
+              <Link href={sampleCheckPath} className="btn-primary">Protect {formatMoney(answer.shortBy, currency)}</Link>
+              {formatSwapMove(answer) ? <p className="swap-move"><span className="meta">Moves about</span> <span className="sec">{formatSwapMove(answer)}</span></p> : null}
+            </div>
+            {formatSwapMove(answer) ? <p className="base">{formatProtectExplanation(answer)}{formatSwapSize(answer) ? ` ${formatSwapSize(answer)}` : ''}</p> : null}
             {formatSwapCosts(answer) ? <p className="meta">{formatSwapCosts(answer)}</p> : null}
             <p className="base">Example wallet: this checks your own wallet with the same bill first.</p>
           </section>

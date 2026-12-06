@@ -267,6 +267,10 @@ select {
   transform: translate(-50%, -50%);
 }
 
+/* The Protect button with what the swap moves beside it (on one row while it fits, as on a phone's first screen). */
+.protect-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.swap-move { display: flex; flex-direction: column; line-height: 1.15; }
+
 .chart-axis {
   display: flex;
   justify-content: space-between;

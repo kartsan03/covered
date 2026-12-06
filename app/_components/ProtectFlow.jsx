@@ -29,6 +29,7 @@ import {
   formatProtectSource,
   formatSwapCosts,
   formatSwapSize,
+  formatSwapMove,
   formatHoldingAmount,
   formatSol,
   formatSwapCustodyLine,
@@ -290,9 +291,12 @@ export default function ProtectFlow({ answer, checkedWallet }) {
       {protect.possible ? (
         <>
           {phase === 'idle' || phase === 'error' ? (
-            <button type="button" className="btn-primary" onClick={onStartProtect}>
-              Protect {formatMoney(answer.shortBy, currency)}
-            </button>
+            <div className="protect-line">
+              <button type="button" className="btn-primary" onClick={onStartProtect}>
+                Protect {formatMoney(answer.shortBy, currency)}
+              </button>
+              {formatSwapMove(answer) ? <p className="swap-move"><span className="meta">Moves about</span> <span className="sec">{formatSwapMove(answer)}</span></p> : null}
+            </div>
           ) : null}
 
           {phase !== 'quoted' ? (

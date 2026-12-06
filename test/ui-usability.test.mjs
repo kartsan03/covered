@@ -429,7 +429,9 @@ test('sample verdict keeps its sentence together and moves caveats into details'
   assert.doesNotMatch(html, /Money beyond the bill/);
   // The swap explanation sits under the Protect button (flag on, the default), with why it is bigger than the gap.
   const action = html.slice(html.indexOf('aria-label="Protect action"'), html.indexOf('aria-label="Check details"'));
-  assert.match(action, /class="base">Swaps about [^<]+ That is about ARS 71,600 today, more than the ARS 62,000 gap, because the SOL you sell would have fallen in those days too\.<\/p>/);
+  // What moves sits right under the button, as plainly as the gap; the paragraph says why it is bigger.
+  assert.match(action, /Protect ARS 62,000<\/a><p class="swap-move"><span class="meta">Moves about<\/span> <span class="sec">ARS 71,600<\/span><\/p>/);
+  assert.match(action, /class="base">Swaps about [^<]+ More than the ARS 62,000 gap, because the SOL you sell would have fallen in those days too\.<\/p>/);
   assert.match(action, /class="meta">Network fee: a few cents, plus about 0\.002 SOL the first time this wallet holds USDC\.<\/p>/);
   assert.equal(html.split('Swaps about').length - 1, 1);
 });
@@ -441,7 +443,7 @@ test('the answer-screen additions turn off with NEXT_PUBLIC_COVERED_EXTRAS=off a
     process.env.NEXT_PUBLIC_COVERED_EXTRAS = 'off';
     const off = renderToStaticMarkup(React.createElement(Answer, { answer: example }));
     assert.match(off, /class="meta">Swaps about/);
-    assert.doesNotMatch(off, /more than the ARS 62,000 gap|Network fee: a few cents/);
+    assert.doesNotMatch(off, /More than the ARS 62,000 gap|Moves about|Network fee: a few cents/);
     const unchecked = { ...structuredClone(example), notes: [...example.notes, 'Solana did not answer in time, so frozen tokens could not be checked; none were left out.'] };
     assert.doesNotMatch(renderToStaticMarkup(React.createElement(Answer, { answer: unchecked })), /unchecked-line/);
     delete process.env.NEXT_PUBLIC_COVERED_EXTRAS;
@@ -988,4 +990,95 @@ test('off-ramp line: old answers keep the old caveat, a set fee is named, and on
   assert.doesNotMatch(renderToStaticMarkup(React.createElement(Answer, { answer: example })), /fee-form/);
   const none = structuredClone(example); Object.assign(none.rate, { offrampPct: 0, sellCostPct: 0 });
   assert.match(renderToStaticMarkup(React.createElement(Answer, { answer: none })), /Not counted: the cost to turn crypto into ARS \(no exchange showed a buy-sell gap\) and your exchange&#x27;s fee\./);
+});
+
+// End to end through the UI code (no browser, no network): Protect -> live quote -> a refreshed quote that changed or
+// failed -> approval -> confirmation -> fresh balances -> the answer screen shown after the swap.
+test('full swap flow: a changed quote stops for review, a failed one sends nothing, and a partial fresh check never says "Now covered"', async () => {
+  const Answer = answerComponent();
+  const wallet = { ...structuredClone(example), inputs: { ...example.inputs, kind: 'wallet', wallet: ACCOUNT } };
+  const session = { wallet: { name: 'Phantom' }, account: { address: ACCOUNT } };
+  const covered = notes => ({ ...structuredClone(wallet), verdict: 'covered', shortBy: 0, spare: 4_100, protect: null,
+    notes: ['History, not a forecast. Not financial advice.', ...notes] });
+  async function run({ refresh, freshAnswer }) {
+    let quotes = 0;
+    const sent = [];
+    let protectedWith = null;
+    const ui = mountable('_components/ProtectFlow.jsx', { answer: wallet }, {
+      '../../lib/client/wallet.mjs': { ...walletClient, findSessionForAddress: () => session, subscribeWallets: () => () => {}, isMobileBrowser: () => false },
+      '../../lib/client/protect.mjs': {
+        ...protectClient,
+        // The first quote is already old by the time the reader approves, so approval asks for a fresh one.
+        fetchProtectQuote: async () => (++quotes === 1
+          ? { quote: { transaction: 'first', solIn: 0.5, solMax: 0.51, outAmount: '41.250000' }, quotedAt: 0 }
+          : refresh(quotes)),
+        signAndSendSwap: async input => { sent.push(input.transactionBase64); return 'SIGNATURE'; },
+        pollTxConfirmation: async () => ({ confirmed: true }),
+        pollBalanceUpdate: async () => ({ updated: true, answer: freshAnswer }),
+      },
+      './SwapResultContext.jsx': { useSwapResult: () => ({ onProtected: result => { protectedWith = result; } }) },
+    }, { AbortController });
+    const text = () => ui.html().replace(/<[^>]+>/g, ' ');
+    const approve = () => ui.find(node => node.type === 'button' && node.props.children === 'Approve in Phantom').props.onClick();
+    assert.match(ui.html(), /Protect ARS 62,000<\/button><p class="swap-move"><span class="meta">Moves about<\/span> <span class="sec">ARS 71,600<\/span><\/p>/);
+    await ui.find(node => node.type === 'button' && node.props.className === 'btn-primary').props.onClick();
+    await approve();
+    return { ui, text, approve, sent, quotes: () => quotes, protectedWith: () => protectedWith };
+  }
+  const screenAfter = result => renderToStaticMarkup(React.createElement(Answer, {
+    answer: result.answer, mode: 'wallet', checkedWallet: ACCOUNT, beforeShort: result.beforeShort, signature: result.signature, justProtected: true,
+  }));
+
+  // A failed refresh: nothing is sent and no after-swap screen appears.
+  const failed = await run({ refresh: async () => { throw new Error('Could not refresh the quote. Please try again.'); }, freshAnswer: covered([]) });
+  assert.deepEqual(failed.sent, []);
+  assert.equal(failed.protectedWith(), null);
+  assert.match(failed.text(), /Could not refresh the quote/);
+
+  // A changed refresh stops for review; the second approval sends the new transaction. The fresh check after the swap
+  // could not read frozen tokens and had no Jupiter price for one token: the screen says covered on a partial check.
+  const partial = covered([
+    'Solana did not answer in time, so frozen tokens could not be checked; none were left out.',
+    "Jupiter did not answer for 1 token; their sale value uses CoinGecko's pool-reserve estimate.",
+  ]);
+  const changed = await run({ refresh: async n => ({ quote: { transaction: `refreshed-${n}`, solIn: 0.5, solMax: 0.52, outAmount: '41.250000' }, quotedAt: Date.now() }), freshAnswer: partial });
+  assert.deepEqual(changed.sent, []);
+  assert.match(changed.text(), /The price moved: now at most 0\.52 SOL\. Review and approve again\./);
+  await changed.approve();
+  assert.deepEqual(changed.sent, ['refreshed-2']);
+  assert.equal(changed.protectedWith().signature, 'SIGNATURE');
+  const after = screenAfter(changed.protectedWith());
+  assert.doesNotMatch(after, /Now covered/);
+  assert.match(after, /<p class="sec">Covered on a partial check<\/p>/);
+  assert.match(after, /Not checked just now: frozen tokens \(Solana did not answer\) and the sale price of 1 token \(Jupiter did not answer; CoinGecko&#x27;s pool estimate used\)\. Check again in a minute for a full answer\./);
+  assert.match(after, /Before: ARS 62,000 short/);
+  // Its share card carries the qualifier too (pc=1).
+  assert.match(renderToStaticMarkup(React.createElement(Answer, { answer: partial })), /\/card\?[^"]*pc=1/);
+
+  // The same flow with a complete fresh check says "Now covered".
+  const clean = await run({ refresh: async () => ({ quote: { transaction: 'same', solIn: 0.5, solMax: 0.51, outAmount: '41.250000' }, quotedAt: Date.now() }), freshAnswer: covered([]) });
+  assert.deepEqual(clean.sent, ['same']);
+  assert.match(screenAfter(clean.protectedWith()), /<p class="sec">Now covered<\/p>/);
+});
+
+test('a covered answer is qualified for each kind of partial check, and its share card carries it', () => {
+  const base = { inputs: { currency: 'ARS', bill: 1000, dueDate: '2027-01-01', kind: 'wallet' }, verdict: 'covered', shortBy: 0, spare: 10, funnel: {}, notes: [] };
+  assert.equal(format.formatCoveredHeading(base, true), 'Now covered');
+  assert.equal(format.formatCoveredHeading(base, false), 'Bill covered');
+  assert.equal(format.formatPartialCheck(base), '');
+  const cases = [
+    [{ notes: ['Solana did not answer in time, so paused tokens and transfer fees could not be checked; none were left out.'] }, /paused tokens and transfer fees/],
+    [{ notes: ["Jupiter did not answer for 2 tokens; their sale value uses CoinGecko's pool-reserve estimate."] }, /the sale price of 2 tokens/],
+    [{ rate: { source: 'reference' } }, /a fresh ARS rate \(CoinGecko's reference rate used\)/],
+  ];
+  for (const [extra, line] of cases) {
+    const answer = { ...base, ...extra };
+    assert.equal(format.formatCoveredHeading(answer, true), 'Covered on a partial check');
+    assert.match(format.formatPartialCheck(answer), line);
+    assert.match(cardQuery.buildCardPath(answer), /[?&]pc=1(&|$)/);
+    const parsed = cardQuery.parseCardQuery(new URLSearchParams(cardQuery.buildCardPath(answer).split('?')[1]));
+    assert.equal(parsed.card.partial, true);
+  }
+  assert.doesNotMatch(cardQuery.buildCardPath({ ...base, verdict: 'short', shortBy: 5, spare: 0, notes: cases[0][0].notes }), /pc=1/);
+  assert.doesNotMatch(cardQuery.buildCardPath(base), /pc=1/);
 });
