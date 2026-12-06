@@ -2,15 +2,17 @@
 // docs/SWAP-PROOF.md. It calls the same client code the Protect button runs: a fresh /api/check, /api/protect for the
 // unsigned Jupiter transaction (with the same SOL ceiling check), /api/tx until Solana confirms, then fresh checks
 // until the stablecoin shows. Without --send it is a dry run: it signs and asks Solana to simulate; nothing is sent.
+// Like the Protect button, it never sends a quote older than 30 seconds (--hold waits that long first, to show it).
 // The secret key is read from the file only to sign; it is never printed or written anywhere.
 // Usage: node scripts/swap-run.mjs --key <keypair.json> --currency EUR --bill 12 --due 2026-12-27
-//          [--base http://127.0.0.1:4820] [--rpc <url>] [--send] [--out <report.json>]
+//          [--base http://127.0.0.1:4820] [--rpc <url>] [--send] [--hold <seconds>] [--out <report.json>]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createPrivateKey, sign } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { base64ToBytes, encodeBase58 } from '../lib/ui/base58.mjs';
-import { fetchFreshCheck, fetchProtectQuote, getTargetBalance, pollBalanceUpdate, pollTxConfirmation } from '../lib/client/protect.mjs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fetchFreshCheck, fetchProtectQuote, getTargetBalance, isQuoteStale, pollBalanceUpdate, pollTxConfirmation } from '../lib/client/protect.mjs';
 import { SOL } from '../lib/currencies.mjs';
 
 const DEFAULT_RPC_URL = 'https://api.mainnet-beta.solana.com';
@@ -89,10 +91,12 @@ async function main() {
     options: {
       key: { type: 'string' }, currency: { type: 'string' }, bill: { type: 'string' }, due: { type: 'string' },
       base: { type: 'string', default: 'http://127.0.0.1:4820' }, rpc: { type: 'string', default: DEFAULT_RPC_URL },
-      send: { type: 'boolean', default: false }, out: { type: 'string' },
+      send: { type: 'boolean', default: false }, hold: { type: 'string', default: '0' }, out: { type: 'string' },
     },
   });
   if (!values.key || !values.currency || !values.bill || !values.due) throw new Error('need --key, --currency, --bill and --due');
+  const holdSeconds = Number(values.hold);
+  if (!(holdSeconds >= 0 && holdSeconds <= 120)) throw new Error('--hold must be 0 to 120 seconds');
   const key = loadKeypair(values.key);
   const fetchImpl = (path, opts) => fetch(new URL(path, values.base), opts);
   const checkParams = { currency: values.currency, bill: values.bill, dueDate: values.due, wallet: key.address };
@@ -126,6 +130,16 @@ async function main() {
   if (!values.send) {
     console.log(JSON.stringify(report, null, 2));
     console.log('Dry run green: signed and simulated; nothing was sent.');
+    return;
+  }
+
+  if (holdSeconds) await sleep(holdSeconds * 1000);
+  if (isQuoteStale(quotedAt)) {
+    report.refused = { at: new Date().toISOString(), quoteAgeSeconds: (Date.now() - quotedAt) / 1000, rule: 'a quote older than 30 seconds is never sent' };
+    save();
+    console.log(JSON.stringify(report, null, 2));
+    console.log(`Not sent: the quote is ${report.refused.quoteAgeSeconds.toFixed(1)} s old; the Protect button gets a fresh one first.`);
+    process.exitCode = 2;
     return;
   }
 

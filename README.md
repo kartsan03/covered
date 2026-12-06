@@ -52,6 +52,8 @@ A free Demo key reaches back 365 days, so stretches older than that are skipped 
 
 Run on 6 Dec 2026 with a key, it passed 281 checks with 0 failures. Every stretch of the three examples matched, with the largest gap 0.0000%. Replaying each example's holdings after its protecting swap gave the app's own worst stretch: ARS and TRY covered, PHP still PHP 409.75 short (all its SOL is not enough, as that answer says). It recomputed 96 of the 108 wallets within 0.5%, and the 79 wallets with real January prices gave the same 2, 40 and 54. It skips 12 wallets holding a token with no CoinGecko coin id, priced only from on-chain trades (none of them is in the 79). The holdings after each swap are rebuilt from the answer by [scripts/build-after-swap.mjs](scripts/build-after-swap.mjs), which stops unless its worst stretch equals the app's figure.
 
+One real swap: on 6 Dec 2026 the Protect swap ran once on Solana mainnet, from a new wallet, through the app's own routes. The wallet was EUR 4.26 short of a EUR 12 bill; it swapped about 0.174 SOL for 9.95 EURC and came out covered. [docs/SWAP-PROOF.md](docs/SWAP-PROOF.md) has the signature, the balances before and after, a quote refused for being too old, and both answers rerun from the balances Solana recorded.
+
 ## One bill, checked
 
 Three example wallets are linked on the home page ("No wallet? Open an example"), no wallet needed. The first sample (priced on 5 Dec 2026) holds 1.5 SOL, 6,000,000 HUAHUA (a thinly traded long-tail token) and 60 USDC and has a bill of ARS 450,000 due in 21 days. Covered looks at every 21-day stretch of the past year and asks: if the same thing happened to these tokens and the peso before the bill is due, what would be left?
@@ -131,7 +133,7 @@ Price histories are fetched once per coin per day, prices and exchange rates eve
 | Usefulness: a real problem for a specific user | People paid in crypto who pay household bills or tuition in pesos, lira or naira; the measured finding and bill card open first |
 | CoinGecko data at work | Every number on the answer and the real-wallet finding comes from the endpoints above |
 | Runs end to end from the README | One command above; the samples need no key |
-| Solana integration | Wallet connect, token accounts read on Solana (frozen tokens count as zero), Jupiter swap signed in the user's wallet, signature follow-up, Blink |
+| Solana integration | Wallet connect, token accounts read on Solana (frozen tokens count as zero), Jupiter swap signed in the user's wallet, signature follow-up, Blink; one real mainnet swap in [docs/SWAP-PROOF.md](docs/SWAP-PROOF.md) |
 | Design and demo | Mobile-first paper bill card, one question per screen, the number first; 3-minute video |
 | New to crypto, without help | Plain words, explained where they appear; one number first, details folded below it |
 | README with setup, `.env.example`, CoinGecko and Solana sections, screenshots | This file, `.env.example`, `docs/`; every number checked in `CLAIMS.md` |
