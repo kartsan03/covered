@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { buildCheckPath } from '../../lib/ui/check-input.mjs';
 import { formatDate, formatHoldingAmount, formatMoney, formatSampleHoldings, formatTokenAmount } from '../../lib/ui/format.mjs';
 import { GRID_DAYS, gridPoint } from '../../lib/sample-grid.mjs';
+import { ModeToggle } from './ui/mode-toggle.jsx';
 
 const DUE_LABELS = { 7: '1 week', 14: '2 weeks', 21: '3 weeks', 30: '30 days' };
 
@@ -73,7 +74,10 @@ export default function HomeHero({ answer, grid, samples = [] }) {
           <Link href="/method">Method</Link>
           <Link href="/method#real-wallets">Real wallets</Link>
         </nav>
-        <Link href="/check" className="hero-btn hero-btn-solid hero-nav-cta">Check my wallet <span aria-hidden="true">→</span></Link>
+        <div className="hero-actions">
+          <ModeToggle />
+          <Link href="/check" className="hero-btn hero-btn-solid hero-nav-cta">Check my wallet <span aria-hidden="true">→</span></Link>
+        </div>
       </header>
 
       <div className="hero-body">
