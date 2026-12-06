@@ -8,6 +8,8 @@ Will the crypto in your Solana wallet pay your next bill if the past year's wors
 
 **Live app:** _link added at publish_ · **Video (3 min):** _link added at publish_
 
+<img src="docs/loop.gif" width="640" alt="Example wallet, 13 seconds: the home screen, the ARS example (ARS 32,794 short), its Protect button, then the check form with the same bill">
+
 <img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 32,794 short"> <img src="docs/check-form-phone.png" width="260" alt="The bill card check form on a phone">
 
 ## 79 trading wallets, one bill
