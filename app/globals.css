@@ -1,15 +1,96 @@
-/* Soft cards, one accent for the key number and primary action.
-   Space Grotesk 400/500; four type sizes per medium. */
-:root {
-  --bg: #0A0C10;
-  --surface: #11141A;
-  --line: rgba(255, 255, 255, 0.08);
-  --ink: #ffffff;
-  --ink-2: #b2b2b2;
-  --accent: #f2ff66;
-  --accent-ink: #191314;
+@import "tailwindcss";
+@import "tw-animate-css";
 
-  /* Desktop medium: 12 / 14 / 20 / 64 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ObsidianUI tokens (shadcn new-york, neutral base), light and dark, from its globals.css at 36313f85a6c1.
+   --signal is Covered's one warning colour (a wallet that comes up short), from ObsidianUI's destructive family. */
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.556 0 0);
+  --signal: oklch(0.577 0.245 27.325);
+  --signal-ink: oklch(0.985 0 0);
+}
+
+.dark {
+  --background: #000000;
+  --foreground: oklch(0.985 0 0);
+  --card: #000000;
+  --card-foreground: oklch(0.985 0 0);
+  --popover: #000000;
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.985 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: #000000;
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: #000000;
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: #000000;
+  --accent-foreground: oklch(0.985 0 0);
+  /* ObsidianUI's dark destructive is oklch(0.396 0.141 25.723); raised here so error text reads at 4.5:1 on black. */
+  --destructive: oklch(0.637 0.237 25.331);
+  --border: #1a1a1a;
+  --input: #1a1a1a;
+  --ring: oklch(0.708 0 0);
+  --signal: oklch(0.637 0.237 25.331);
+  --signal-ink: oklch(0.145 0 0);
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* Covered's own names, mapped onto the ObsidianUI tokens above. Type sizes: 12 / 14 / 20 / 64 (phone 12 / 15 / 20 / 44). */
+:root {
+  --bg: var(--background);
+  --surface: var(--card);
+  --line: var(--border);
+  --ink: var(--foreground);
+  --ink-2: var(--muted-foreground);
+  --font-ui: var(--font-geist-sans);
+  --font-code: var(--font-geist-mono);
   --fs-meta: 12px;
   --fs-base: 14px;
   --fs-sec: 20px;
@@ -18,7 +99,6 @@
 
 @media (max-width: 479px) {
   :root {
-    /* Phone medium: 12 / 15 / 20 / 44 */
     --fs-meta: 12px;
     --fs-base: 15px;
     --fs-sec: 20px;
@@ -26,6 +106,16 @@
   }
 }
 
+/* Theme switch: one icon per theme (ObsidianUI mode-toggle). */
+.site-theme-sun { display: none; }
+.logo-on-dark { display: none !important; }
+.dark .logo-on-dark { display: block !important; }
+.dark .logo-on-light { display: none !important; }
+.dark .site-theme-sun { display: block; }
+.dark .site-theme-moon { display: none; }
+
+/* Covered's layout classes sit in the components layer, so ObsidianUI's utility classes win where both apply. */
+@layer components {
 * {
   box-sizing: border-box;
   margin: 0;
@@ -48,8 +138,8 @@ body {
 a {
   color: var(--ink);
   text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in oklab, var(--ink-2) 60%, transparent);
 }
 
 a:hover,
@@ -109,7 +199,12 @@ select {
 }
 
 .key-number {
-  color: var(--accent);
+  color: var(--signal);
+}
+
+/* The home headline is a finding, not this wallet's problem: it stays in the text colour. */
+h1.key-number {
+  color: var(--ink);
 }
 
 .bad {
@@ -140,17 +235,30 @@ select {
 .hd {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
+  align-items: center;
+  flex-wrap: nowrap;
   gap: 8px 20px;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
+}
+
+.hd-right {
+  margin-left: auto;
+  min-width: 0;
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.hd .site-theme-toggle {
+  flex-shrink: 0;
+  margin: -8px -8px -8px 0;
 }
 
 .hd-brand {
   color: var(--ink);
   font-weight: 500;
   text-decoration: none;
+  flex-shrink: 0;
 }
 
 .hd-right {
@@ -201,8 +309,9 @@ select {
   margin: 16px 0 20px;
   padding: 20px 18px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: calc(var(--radius) + 4px);
   background: var(--surface);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 }
 
 .headline-sentence {
@@ -289,8 +398,9 @@ select {
   width: 100%;
   margin: 16px 0 20px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: calc(var(--radius) + 4px);
   background: var(--surface);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 }
 
 .bill-card.hero-metric {
@@ -699,10 +809,10 @@ select {
 
 .btn-primary {
   display: inline-block;
-  background: var(--accent);
-  color: var(--accent-ink);
-  border: 1px solid var(--accent);
-  border-radius: 8px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
   padding: 10px 18px;
   font-size: var(--fs-base);
   font-weight: 500;
@@ -725,8 +835,8 @@ select {
   display: inline-block;
   background: transparent;
   color: var(--ink);
-  border: 1px solid var(--ink);
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 8px 14px;
   font-size: var(--fs-base);
   font-weight: 400;
@@ -763,6 +873,8 @@ select {
 }
 
 .copy-link-url {
+  height: auto;
+  padding: 8px 12px;
   white-space: normal;
   overflow-wrap: anywhere;
   user-select: all;
@@ -1013,11 +1125,18 @@ td.bad {
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  padding: 10px 12px;
+  height: 36px;
+  padding: 4px 12px;
   line-height: 1.4;
-  border: 1px solid var(--line);
-  background: var(--bg);
+  border: 1px solid var(--input);
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
   color: var(--ink);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+.dark .field-input {
+  background: color-mix(in oklab, var(--input) 30%, transparent);
 }
 
 .field-input::placeholder {
@@ -1029,15 +1148,20 @@ select.field-input {
   text-overflow: ellipsis;
 }
 
-.field-input:focus {
-  border-color: var(--ink);
+select.field-input option {
+  background: var(--popover);
+  color: var(--popover-foreground);
+}
+
+.field-input:focus-visible {
+  border-color: var(--ring);
   outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
 }
 
 .field-error {
   display: inline-block;
   align-self: flex-start;
-  padding: 3px 8px;
   font-size: var(--fs-meta);
   font-weight: 500;
 }
@@ -1088,4 +1212,5 @@ select.field-input {
   padding: 10px 0;
   border-bottom: 1px solid var(--line);
   color: var(--ink-2);
+}
 }

@@ -5,6 +5,7 @@ import AnswerView from '../_components/AnswerView.jsx';
 import CheckResultShell from '../_components/CheckResultShell.jsx';
 import Footer, { PricesFrom } from '../_components/Footer.jsx';
 import CheckForm from './CheckForm.jsx';
+import { ModeToggle } from '../_components/ui/mode-toggle.jsx';
 
 export const dynamic = 'force-dynamic';
 
@@ -95,6 +96,7 @@ export default async function CheckPage({ searchParams }) {
           <Link href="/?s=ars">Examples</Link>
           <Link href="/method">Method</Link>
         </div>
+        <ModeToggle />
       </header>
 
       <section className="hero-metric">

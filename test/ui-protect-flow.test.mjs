@@ -10,6 +10,7 @@ import * as format from '../lib/ui/format.mjs';
 import * as currencies from '../lib/currencies.mjs';
 import * as base58 from '../lib/ui/base58.mjs';
 import example from '../data/fixtures/answer-example.json' with { type: 'json' };
+import { isButton, textOf, uiModule } from './ui-components.mjs';
 
 const require = createRequire(import.meta.url);
 const { code } = require('next/dist/compiled/babel/core').transformSync(
@@ -59,13 +60,15 @@ function flow(overrides = {}, answerOverride = null, wallet = { name: 'Phantom' 
       if (name.endsWith('/format.mjs')) return format;
       if (name.endsWith('/base58.mjs')) return base58;
       if (name.endsWith('/SwapResultContext.jsx')) return { useSwapResult: () => null };
+      const ui = uiModule(name);
+      if (ui) return ui;
       throw new Error(`Unexpected import: ${name}`);
     },
   });
   function button(node, label) {
     if (!node) return null;
     if (Array.isArray(node)) return node.map(child => button(child, label)).find(Boolean);
-    if (node.type === 'button' && (label ? node.props.children === label : node.props.className === 'btn-primary')) return node;
+    if (isButton(node) && (label ? node.props.children === label : node.props.className === 'btn-primary')) return node;
     return button(node.props?.children, label);
   }
   function text(node) {

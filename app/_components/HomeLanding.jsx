@@ -5,6 +5,7 @@ import { headlineLines } from '../../lib/ui/headline.mjs';
 import { formatFullDate } from '../../lib/ui/format.mjs';
 import CheckForm from '../check/CheckForm.jsx';
 import Footer, { PricesFrom } from './Footer.jsx';
+import { ModeToggle } from './ui/mode-toggle.jsx';
 
 const EMPTY_INITIAL = Object.freeze({});
 
@@ -42,6 +43,7 @@ export default function HomeLanding({ headline, samples = [], minDate, maxDate }
             <Link href="/method">Method</Link>
           )}
         </div>
+        <ModeToggle />
       </header>
 
       {lines ? (

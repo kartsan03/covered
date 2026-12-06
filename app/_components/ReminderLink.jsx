@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { formatReminderMessage } from '../../lib/ui/ical.mjs';
+import { Button } from './ui/button.jsx';
 
 export default function ReminderLink({ path, dueDate }) {
   const [saving, setSaving] = useState(false);
@@ -38,9 +39,11 @@ export default function ReminderLink({ path, dueDate }) {
 
   return (
     <div className="link-tool">
-      <a className="btn-secondary" href={path} download="covered-reminder.ics" onClick={onDownload} aria-busy={saving}>
-        {saving ? 'Saving reminder…' : 'Add a weekly reminder to my calendar'}
-      </a>
+      <Button asChild variant="outline">
+        <a className="btn-secondary" href={path} download="covered-reminder.ics" onClick={onDownload} aria-busy={saving}>
+          {saving ? 'Saving reminder…' : 'Add a weekly reminder to my calendar'}
+        </a>
+      </Button>
       {message ? <p className={failed ? 'base bad status-msg' : 'base'} role="status">{message}</p> : null}
     </div>
   );

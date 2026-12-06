@@ -20,6 +20,7 @@ import * as cohortUi from '../lib/ui/cohort.mjs';
 import * as headlineUi from '../lib/ui/headline.mjs';
 import * as serverCheck from '../lib/server/check.mjs';
 import example from '../data/fixtures/answer-example.json' with { type: 'json' };
+import { isButton, textOf, uiModule } from './ui-components.mjs';
 
 const require = createRequire(import.meta.url);
 const compiled = new Map();
@@ -58,6 +59,8 @@ function load(file, imports = {}, globals = {}) {
         __esModule: true, default: modules[name], PricesFrom: load('_components/Footer.jsx').PricesFrom,
       };
       if (name in modules) return modules[name];
+      const ui = uiModule(name);
+      if (ui) return ui;
       throw new Error(`Unexpected import: ${name}`);
     },
   });
@@ -177,12 +180,12 @@ test('connecting a single detected wallet connects directly and multiple wallets
   assert.match(ui.html(), /Phantom, Solflare or another Solana wallet/);
   assert.match(ui.html(), /class="base secondary">We only read balances\. Nothing moves unless you approve a swap later\./);
   // Single detected wallet connects directly on the first tap (no picker button).
-  await ui.find(node => node.type === 'button' && node.props.children === 'Connect wallet').props.onClick();
-  assert.equal(ui.find(node => node.type === 'button' && node.props.children === 'Phantom'), undefined);
+  await ui.find(node => isButton(node) && node.props.children === 'Connect wallet').props.onClick();
+  assert.equal(ui.find(node => isButton(node) && node.props.children === 'Phantom'), undefined);
   assert.match(ui.html(), /Connected: Phantom · <span class="code">HWYA…3QE/);
   assert.match(ui.html(), /<\/span>\. Covered can only see balances; it cannot move money\./);
-  assert.ok(ui.find(node => node.type === 'button' && node.props.children === 'Use another wallet'));
-  assert.equal(ui.all(node => node.type === 'button' && node.props.type === 'submit').length, 1);
+  assert.ok(ui.find(node => isButton(node) && node.props.children === 'Use another wallet'));
+  assert.equal(ui.all(node => isButton(node) && node.props.type === 'submit').length, 1);
   ui.find(node => node.props?.id === 'field-wallet').props.onChange({ target: { value: 'another address' } });
   assert.doesNotMatch(ui.html(), /Connected:/);
 
@@ -197,9 +200,9 @@ test('connecting a single detected wallet connects directly and multiple wallets
   }, browser);
   multi.render();
   multi.mount();
-  multi.find(node => node.type === 'button' && node.props.children === 'Connect wallet').props.onClick();
-  assert.ok(multi.find(node => node.type === 'button' && node.props.children === 'Solflare'));
-  await multi.find(node => node.type === 'button' && node.props.children === 'Phantom').props.onClick();
+  multi.find(node => isButton(node) && node.props.children === 'Connect wallet').props.onClick();
+  assert.ok(multi.find(node => isButton(node) && node.props.children === 'Solflare'));
+  await multi.find(node => isButton(node) && node.props.children === 'Phantom').props.onClick();
   assert.match(multi.html(), /Connected: Phantom · <span class="code">HWYA…3QE/);
 });
 
@@ -225,8 +228,8 @@ test('unchanged submit and try again after an error refresh the route and show c
   // Initial error state shows formatted bill, error banner, Try again button and enabled submit.
   assert.equal(ui.find(node => node.props?.id === 'field-bill').props.value, '3,000,000');
   assert.match(ui.html(), /Price data is unavailable\. Please try again\./);
-  assert.ok(ui.find(node => node.type === 'button' && node.props.children === 'Try again'));
-  const submitBefore = ui.find(node => node.type === 'button' && node.props.type === 'submit');
+  assert.ok(ui.find(node => isButton(node) && node.props.children === 'Try again'));
+  const submitBefore = ui.find(node => isButton(node) && node.props.type === 'submit');
   assert.equal(submitBefore.props.children, 'Check this bill');
   assert.equal(submitBefore.props.disabled, false);
   assert.doesNotMatch(ui.html(), /This can take up to 30 seconds the first time\./);
@@ -235,20 +238,20 @@ test('unchanged submit and try again after an error refresh the route and show c
   ui.find(node => node.type === 'form').props.onSubmit({ preventDefault() {} });
   assert.equal(refreshed, 1);
   assert.deepEqual(pushed, []);
-  const submitPending = ui.find(node => node.type === 'button' && node.props.type === 'submit');
-  assert.equal(submitPending.props.children, 'Checking your wallet\u2026');
+  const submitPending = ui.find(node => isButton(node) && node.props.type === 'submit');
+  assert.equal(textOf(submitPending.props.children), 'Checking your wallet\u2026');
   assert.equal(submitPending.props.disabled, true);
   assert.match(ui.html(), /class="meta" role="status">This can take up to 30 seconds the first time\./);
   assert.doesNotMatch(ui.html(), /Price data is unavailable/);
-  assert.equal(ui.find(node => node.type === 'button' && node.props.children === 'Try again'), undefined);
+  assert.equal(ui.find(node => isButton(node) && node.props.children === 'Try again'), undefined);
 
   // When the retry finishes (even with the same error), the form is usable again and Try again works.
   ui.finishTransitions();
-  assert.equal(ui.find(node => node.type === 'button' && node.props.type === 'submit').props.disabled, false);
+  assert.equal(ui.find(node => isButton(node) && node.props.type === 'submit').props.disabled, false);
   assert.doesNotMatch(ui.html(), /This can take up to 30 seconds the first time\./);
-  ui.find(node => node.type === 'button' && node.props.children === 'Try again').props.onClick();
+  ui.find(node => isButton(node) && node.props.children === 'Try again').props.onClick();
   assert.equal(refreshed, 2);
-  assert.equal(ui.find(node => node.type === 'button' && node.props.type === 'submit').props.children, 'Checking your wallet\u2026');
+  assert.equal(textOf(ui.find(node => isButton(node) && node.props.type === 'submit').props.children), 'Checking your wallet\u2026');
 
   // Changing an input navigates via push with a plain numeric bill amount.
   ui.finishTransitions();
@@ -356,7 +359,7 @@ test('copy control exposes a read-only link on failure and confirms a successful
   };
   const path = '/check?c=PHP&b=15000&d=2026-12-30&w=11111111111111111111111111111111';
   const ui = mountable('_components/CopyLinkButton.jsx', { path }, {}, globals);
-  const button = () => ui.find(node => node.type === 'button');
+  const button = () => ui.find(node => isButton(node));
   await button().props.onClick();
   const field = ui.find(node => node.props?.role === 'textbox');
   assert.equal(field.props['aria-readonly'], 'true');
@@ -419,7 +422,7 @@ function answerComponent() {
 test('sample verdict keeps its sentence together and moves caveats into details', () => {
   const Answer = answerComponent();
   const html = renderToStaticMarkup(React.createElement(Answer, { answer: example }));
-  assert.match(html, /class="base sample-label">Example wallet, not yours/);
+  assert.match(html, /class="sample-label"><span[^>]*class="[^"]*\bbase"[^>]*>Example wallet, not yours/);
   assert.match(html, /<h1 class="headline-sentence"><span class="pri key-number">/);
   assert.equal(html.split('Example wallet, not yours').length - 1, 1);
   assert.match(html, />Check my own wallet<\/a>/);
@@ -534,8 +537,8 @@ test('covered answer explains currency changes and offers secondary check-in too
   const nextCheck = html.match(/<section class="action-block card" aria-label="Next check">.*?<\/section>/)?.[0];
   assert.match(nextCheck, /class="base">Nothing to do now\. Check again next week\./);
   assert.match(html, /Not counted here: a drop worse than last year&#x27;s, or USDC being frozen by its issuer\./);
-  assert.match(html, /class="btn-secondary"[^>]*>Copy check-in link/);
-  assert.match(html, /class="btn-secondary"[^>]*>Add a weekly reminder to my calendar/);
+  assert.match(html, /class="[^"]*\bbtn-secondary"[^>]*>Copy check-in link/);
+  assert.match(html, /class="[^"]*\bbtn-secondary"[^>]*>Add a weekly reminder to my calendar/);
   assert.ok(html.indexOf('aria-label="Next check"') < html.indexOf('aria-label="Bill coverage scale"'));
   assert.equal(html.split('USDC is a digital US dollar: its changes here are the dollar against the Philippine peso.').length - 1, 1);
   assert.match(html, /<details class="section" aria-label="Historical savings comparison"><summary class="base section-title">Compare with gold and cash<\/summary>/);
@@ -836,18 +839,23 @@ test('method Real wallets section reads JSON dynamically including optional _met
   assert.doesNotMatch(renderToStaticMarkup(React.createElement(MethodNone)), /id="real-wallets"/);
 });
 
-test('layout CSS keeps 640px centered column, soft cards, no shadows and no gradients', () => {
+test('layout CSS keeps the 640px column on ObsidianUI tokens in both themes, one signal colour and no gradients', () => {
   const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
   assert.match(css, /\.shell\s*\{[^}]*max-width: 640px;/);
   assert.match(css, /\.bill-card\s*\{[^}]*border: 1px solid var\(--line\);/);
-  assert.doesNotMatch(css, /box-shadow\s*:/);
+  assert.match(css, /\.bill-card\s*\{[^}]*border-radius: calc\(var\(--radius\) \+ 4px\);/);
   assert.doesNotMatch(css, /linear-gradient|radial-gradient|conic-gradient/);
-  assert.match(css, /--bg: #0A0C10/);
-  assert.match(css, /--surface: #11141A/);
-  assert.match(css, /--line: rgba\(255, 255, 255, 0\.08\)/);
-  assert.match(css, /\.bill-card\s*\{[^}]*border-radius: 8px;/);
-  assert.match(css, /\.btn-primary\s*\{[^}]*background: var\(--accent\);/);
-  assert.equal((css.match(/var\(--accent\)/g) || []).length, 3, 'Only the key number and primary button use the accent');
+  for (const theme of [/:root\s*\{([^}]*)\}/, /\.dark\s*\{([^}]*)\}/]) {
+    const block = theme.exec(css)[1];
+    for (const token of ['--background', '--foreground', '--card', '--primary', '--muted-foreground', '--border', '--destructive', '--signal']) {
+      assert.match(block, new RegExp(`${token}: (?:oklch\\(|#[0-9a-f]{6};)`, 'i'), token);
+    }
+  }
+  assert.match(css, /--bg: var\(--background\);/);
+  assert.match(css, /--ink: var\(--foreground\);/);
+  assert.match(css, /\.btn-primary\s*\{[^}]*background: var\(--primary\);/);
+  assert.equal((css.match(/color: var\(--signal\)/g) || []).length, 1, 'Only the short amount uses the signal colour');
+  assert.doesNotMatch(css, /--accent: #f2ff66|#0A0C10/i, 'The old lemon accent and canvas are gone');
 });
 
 test('answer chart describes its values, bill and dates and omits itself for stored answers without a path', () => {
@@ -860,8 +868,8 @@ test('answer chart describes its values, bill and dates and omits itself for sto
   let html = renderToStaticMarkup(React.createElement(Answer, { answer }));
   const expected = `Wallet sale value from ${format.formatMoney(f.couldSellNow, currency)} to ${format.formatMoney(f.worstStretch, currency)}, against a bill of ${format.formatMoney(bill, currency)}, from ${format.formatFullDate(f.worstWindow.start)} to ${format.formatFullDate(f.worstWindow.end)}.`;
   assert.ok(html.includes(`role="img" aria-label="${expected}"`));
-  assert.match(html, /stroke="#fff" stroke-width="2"/);
-  assert.match(html, /stroke="#b2b2b2" stroke-width="1" stroke-dasharray="4 4"/);
+  assert.match(html, /style="stroke:var\(--ink\)" stroke-width="2"/);
+  assert.match(html, /style="stroke:var\(--ink-2\)" stroke-width="1" stroke-dasharray="4 4"/);
   assert.ok(html.includes(`Below the bill from day 9 of ${days}`));
   assert.match(html, /class="chart-dot"/, 'Short chart marks where the line crosses the bill');
   f.firstShortDay = days;
@@ -893,7 +901,7 @@ test('short answers have one Protect action, sample params prefill the form, and
   for (const mode of ['sample', 'wallet']) {
     const answer = structuredClone(example);
     const html = renderToStaticMarkup(React.createElement(Answer, { answer, mode, checkedWallet: ACCOUNT }));
-    assert.equal((html.match(/class="btn-primary"/g) || []).length, 1);
+    assert.equal((html.match(/class="[^"]*\bbtn-primary\b[^"]*"/g) || []).length, 1);
     assert.ok(html.includes(`>Protect ${format.formatMoney(answer.shortBy, answer.inputs.currency)}</`));
     assert.ok(html.indexOf('aria-label="Protect action"') < html.indexOf('aria-label="Check details"'));
     const headline = html.match(/<h1 class="headline-sentence">.*?<\/h1>/)[0];
@@ -906,7 +914,7 @@ test('short answers have one Protect action, sample params prefill the form, and
     assert.doesNotMatch(firstCard, /Before the fees/);
     assert.equal(html.split('History, not a forecast. Not financial advice.').length - 1, 1);
     if (mode === 'sample') {
-      const path = html.match(/href="([^"]+)" class="btn-primary"/)[1].replaceAll('&amp;', '&');
+      const path = html.match(/<a[^>]*\bbtn-primary\b[^>]*>/)[0].match(/href="([^"]+)"/)[1].replaceAll('&amp;', '&');
       const url = new URL(path, 'https://covered.example');
       assert.equal(url.pathname, '/check');
       assert.equal(url.searchParams.get('b'), String(answer.inputs.bill));
@@ -935,9 +943,9 @@ test('short answers have one Protect action, sample params prefill the form, and
   }
   const covered = { ...example, verdict: 'covered', shortBy: 0, spare: 100, protect: null };
   const html = renderToStaticMarkup(React.createElement(Answer, { answer: covered, mode: 'wallet' }));
-  assert.equal((html.match(/class="btn-primary"/g) || []).length, 0);
+  assert.equal((html.match(/class="[^"]*\bbtn-primary\b[^"]*"/g) || []).length, 0);
   assert.doesNotMatch(html, /key-number/);
-  assert.match(html, /class="btn-secondary"[^>]*>Copy check-in link/);
+  assert.match(html, /class="[^"]*\bbtn-secondary"[^>]*>Copy check-in link/);
 });
 
 test('home, check and method first cards contain official logos and each page has one footer disclaimer', async () => {
@@ -984,8 +992,8 @@ test('off-ramp line: old answers keep the old caveat, a set fee is named, and on
   const form = html.slice(html.indexOf('<form'), html.indexOf('</form>'));
   for (const attr of ['class="fee-form"', 'action="/check"', 'method="get"', 'name="x"', 'type="number"', 'min="0"', 'max="10"', 'value="1.5"',
     'name="w" value="11111111111111111111111111111111"', 'name="c" value="ARS"', 'name="b" value="450000"', 'name="d" value="2026-12-23"']) assert.ok(form.includes(attr), attr);
-  assert.match(html, /<button type="submit" class="btn-secondary">Check again with this fee<\/button>/);
-  assert.equal((html.match(/class="btn-primary"/g) || []).length <= 1, true);
+  assert.match(html, /<button(?=[^>]*type="submit")(?=[^>]*class="[^"]*\bbtn-secondary")[^>]*>Check again with this fee<\/button>/);
+  assert.equal((html.match(/class="[^"]*\bbtn-primary\b[^"]*"/g) || []).length <= 1, true);
   assert.match(html, /x=1\.5/); // the check-in link keeps the fee
   assert.doesNotMatch(renderToStaticMarkup(React.createElement(Answer, { answer: example })), /fee-form/);
   const none = structuredClone(example); Object.assign(none.rate, { offrampPct: 0, sellCostPct: 0 });
@@ -1019,9 +1027,9 @@ test('full swap flow: a changed quote stops for review, a failed one sends nothi
       './SwapResultContext.jsx': { useSwapResult: () => ({ onProtected: result => { protectedWith = result; } }) },
     }, { AbortController });
     const text = () => ui.html().replace(/<[^>]+>/g, ' ');
-    const approve = () => ui.find(node => node.type === 'button' && node.props.children === 'Approve in Phantom').props.onClick();
+    const approve = () => ui.find(node => isButton(node) && node.props.children === 'Approve in Phantom').props.onClick();
     assert.match(ui.html(), /Protect ARS 62,000<\/button><p class="swap-move"><span class="meta">Moves about<\/span> <span class="sec">ARS 71,600<\/span><\/p>/);
-    await ui.find(node => node.type === 'button' && node.props.className === 'btn-primary').props.onClick();
+    await ui.find(node => isButton(node) && node.props.className === 'btn-primary').props.onClick();
     await approve();
     return { ui, text, approve, sent, quotes: () => quotes, protectedWith: () => protectedWith };
   }

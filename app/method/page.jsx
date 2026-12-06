@@ -3,6 +3,7 @@ import { getCohort, getHeadline } from '../../lib/server/check.mjs';
 import { formatFullDate } from '../../lib/ui/format.mjs';
 import Footer, { PricesFrom } from '../_components/Footer.jsx';
 import BackToCheckLink from '../_components/BackToCheckLink.jsx';
+import { ModeToggle } from '../_components/ui/mode-toggle.jsx';
 
 export const metadata = {
   title: 'Method — Covered',
@@ -54,6 +55,7 @@ export default function MethodPage() {
           <Link href="/check">Check my wallet</Link>
           <Link href="/?s=ars">Examples</Link>
         </div>
+        <ModeToggle />
       </header>
 
       <section className="hero-metric">

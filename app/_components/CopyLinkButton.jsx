@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { copyCheckLink } from '../../lib/client/copy-link.mjs';
+import { Button } from './ui/button.jsx';
 
 export default function CopyLinkButton({ path, label = 'Copy check-in link' }) {
   const [result, setResult] = useState(null);
@@ -15,9 +16,9 @@ export default function CopyLinkButton({ path, label = 'Copy check-in link' }) {
 
   return (
     <div className={result?.status === 'manual' ? 'link-tool link-tool-manual' : 'link-tool'}>
-      <button type="button" className="btn-secondary" onClick={onCopy} aria-live="polite">
+      <Button type="button" variant="outline" className="btn-secondary" onClick={onCopy} aria-live="polite">
         {result?.status === 'copied' ? 'Link copied' : label}
-      </button>
+      </Button>
       {result?.status === 'manual' ? (
         <div className="copy-link-fallback base">
           <span role="status">Copy this link</span>

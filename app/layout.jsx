@@ -1,8 +1,7 @@
-import localFont from 'next/font/local';
+import { GeistSans } from 'geist/font/sans';
+import { GeistMono } from 'geist/font/mono';
+import { ThemeProvider } from './_components/ui/theme-provider.jsx';
 import './globals.css';
-
-const ui = localFont({ src: '../public/fonts/SpaceGrotesk-wght.ttf', weight: '400 500', variable: '--font-ui', display: 'swap' });
-const code = localFont({ src: '../public/fonts/SpaceMono-Regular.ttf', weight: '400', variable: '--font-code', display: 'swap' });
 
 export const metadata = {
   title: 'Covered',
@@ -11,8 +10,12 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${ui.variable} ${code.variable}`}>
-      <body>{children}</body>
+    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
+      <body>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          {children}
+        </ThemeProvider>
+      </body>
     </html>
   );
 }

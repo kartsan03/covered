@@ -1,12 +1,15 @@
+// Brand-kit lockups: the grey ones (black wordmark) on the light theme, the dark-bg ones on the dark theme.
 export function PricesFrom() {
   return (
     <div className="prices-from meta" aria-label="Price sources">
       <span>Prices from</span>
       <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">
-        <img src="/brand/coingecko-lockup-dark-bg.svg" alt="CoinGecko" width={82} height={18} />
+        <img src="/brand/coingecko-lockup-grey.svg" alt="CoinGecko" className="logo-on-light" width={82} height={18} />
+        <img src="/brand/coingecko-lockup-dark-bg.svg" alt="CoinGecko" className="logo-on-dark" width={82} height={18} />
       </a>
       <a href="https://www.geckoterminal.com" target="_blank" rel="noopener noreferrer">
-        <img src="/brand/geckoterminal-lockup-dark-bg.svg" alt="GeckoTerminal" width={95} height={18} />
+        <img src="/brand/geckoterminal-lockup-grey.svg" alt="GeckoTerminal" className="logo-on-light" width={95} height={18} />
+        <img src="/brand/geckoterminal-lockup-dark-bg.svg" alt="GeckoTerminal" className="logo-on-dark" width={95} height={18} />
       </a>
     </div>
   );
@@ -25,9 +28,16 @@ export default function Footer() {
         >
           <span>Data provided by CoinGecko</span>
           <img
+            src="/brand/coingecko-lockup-grey.svg"
+            alt="CoinGecko"
+            className="ft-logo logo-on-light"
+            width={82}
+            height={18}
+          />
+          <img
             src="/brand/coingecko-lockup-dark-bg.svg"
             alt="CoinGecko"
-            className="ft-logo"
+            className="ft-logo logo-on-dark"
             width={82}
             height={18}
           />
@@ -40,9 +50,16 @@ export default function Footer() {
         >
           <span>On-chain data provided by GeckoTerminal</span>
           <img
+            src="/brand/geckoterminal-lockup-grey.svg"
+            alt="GeckoTerminal"
+            className="ft-logo logo-on-light"
+            width={95}
+            height={18}
+          />
+          <img
             src="/brand/geckoterminal-lockup-dark-bg.svg"
             alt="GeckoTerminal"
-            className="ft-logo"
+            className="ft-logo logo-on-dark"
             width={95}
             height={18}
           />

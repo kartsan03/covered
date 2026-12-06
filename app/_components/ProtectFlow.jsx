@@ -37,6 +37,19 @@ import {
   formatTargetExplain,
 } from '../../lib/ui/format.mjs';
 import { useSwapResult } from './SwapResultContext.jsx';
+import { motion } from 'motion/react';
+import { Alert } from './ui/alert.jsx';
+import { Button } from './ui/button.jsx';
+import { Spinner } from './ui/spinner.jsx';
+
+// Each step of the swap fades in when the phase changes (instant when the device asks for reduced motion).
+function Step({ children, className }) {
+  return (
+    <motion.div className={className} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: 'easeOut' }}>
+      {children}
+    </motion.div>
+  );
+}
 
 export default function ProtectFlow({ answer, checkedWallet }) {
   const swapContext = useSwapResult();
@@ -292,9 +305,9 @@ export default function ProtectFlow({ answer, checkedWallet }) {
         <>
           {phase === 'idle' || phase === 'error' ? (
             <div className="protect-line">
-              <button type="button" className="btn-primary" onClick={onStartProtect}>
+              <Button type="button" size="lg" className="btn-primary" onClick={onStartProtect}>
                 Protect {formatMoney(answer.shortBy, currency)}
-              </button>
+              </Button>
               {formatSwapMove(answer) ? <p className="swap-move"><span className="meta">Moves about</span> <span className="sec">{formatSwapMove(answer)}</span></p> : null}
             </div>
           ) : null}
@@ -314,27 +327,27 @@ export default function ProtectFlow({ answer, checkedWallet }) {
           ) : null}
 
           {phase === 'pick_wallet' ? (
-            <div className="quote-box">
+            <Step key={phase} className="quote-box">
               <p className="meta">Choose the wallet for <span className="code">{shortHash(walletAddress)}</span>:</p>
               <div className="inline-actions">
                 {wallets.map(w => (
-                  <button key={w.name} type="button" className="btn-secondary" onClick={() => connectAndQuote(w)}>
+                  <Button key={w.name} type="button" variant="outline" className="btn-secondary" onClick={() => connectAndQuote(w)}>
                     {w.name}
-                  </button>
+                  </Button>
                 ))}
-                <button type="button" className="btn-secondary" onClick={() => setPhase('idle')}>Cancel</button>
+                <Button type="button" variant="ghost" className="btn-secondary" onClick={() => setPhase('idle')}>Cancel</Button>
               </div>
-            </div>
+            </Step>
           ) : null}
 
           {phase === 'quoting' ? (
-            <div className="quote-box">
-              <p className="meta">Getting a live Jupiter quote…</p>
-            </div>
+            <Step key={phase} className="quote-box">
+              <p className="meta inline-flex items-center gap-2"><Spinner />Getting a live Jupiter quote…</p>
+            </Step>
           ) : null}
 
           {phase === 'quoted' && quote ? (
-            <div className="quote-box">
+            <Step key={phase} className="quote-box">
               <p className="base">{formatQuoteSummary(quote, target, answer)}</p>
               {formatProtectSource(protect) ? <p className="meta">{formatProtectSource(protect)}</p> : null}
               <p className="base">{formatSwapCustodyLine(target)}</p>
@@ -345,70 +358,71 @@ export default function ProtectFlow({ answer, checkedWallet }) {
                   <p className="meta">To sell other tokens, use the swap screen in your wallet app.</p>
                 </>
               ) : null}
-              {message ? <p className="meta bad status-msg">{message}</p> : null}
+              {message ? <Alert variant="destructive" className="meta status-msg">{message}</Alert> : null}
               <div className="inline-actions">
-                <button type="button" className="btn-primary" onClick={onSign}>
+                <Button type="button" size="lg" className="btn-primary" onClick={onSign}>
                   {session?.wallet?.name ? `Approve in ${session.wallet.name}` : 'Approve in your wallet'}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
+                  variant="ghost"
                   className="btn-secondary"
                   onClick={() => { setPhase('idle'); setMessage(''); }}
                 >
                   Cancel
-                </button>
+                </Button>
               </div>
-            </div>
+            </Step>
           ) : null}
 
           {phase === 'signing' ? (
-            <div className="quote-box">
+            <Step key={phase} className="quote-box">
               <p className="base">{formatQuoteSummary(quote, target, answer)}</p>
-              <p className="base">Confirm the swap in your wallet…</p>
-            </div>
+              <p className="base inline-flex items-center gap-2"><Spinner />Confirm the swap in your wallet…</p>
+            </Step>
           ) : null}
 
           {phase === 'confirming' ? (
-            <div className="quote-box">
-              <p className="base">Waiting for Solana to confirm…</p>
+            <Step key={phase} className="quote-box">
+              <p className="base inline-flex items-center gap-2"><Spinner />Waiting for Solana to confirm…</p>
               {solscanUrl ? (
                 <a className="meta code" href={solscanUrl} target="_blank" rel="noopener noreferrer">
                   Solscan: {shortHash(signature, 8, 8)}
                 </a>
               ) : null}
-            </div>
+            </Step>
           ) : null}
 
           {phase === 'updating' ? (
-            <div className="quote-box">
-              <p className="base">Swap confirmed. Checking your updated balances…</p>
+            <Step key={phase} className="quote-box">
+              <p className="base inline-flex items-center gap-2"><Spinner />Swap confirmed. Checking your updated balances…</p>
               {solscanUrl ? (
                 <a className="meta code" href={solscanUrl} target="_blank" rel="noopener noreferrer">
                   Solscan: {shortHash(signature, 8, 8)}
                 </a>
               ) : null}
-            </div>
+            </Step>
           ) : null}
 
           {phase === 'lagged' ? (
-            <div className="quote-box">
+            <Step key={phase} className="quote-box">
               <p className="base">{message || 'Swap confirmed. Balances can take a minute to update.'}</p>
               <div className="inline-actions">
-                <button type="button" className="btn-primary" onClick={onManualRecheck} disabled={rechecking}>
+                <Button type="button" size="lg" className="btn-primary" onClick={onManualRecheck} disabled={rechecking}>
                   {rechecking ? 'Checking…' : 'Re-check balances'}
-                </button>
+                </Button>
                 {solscanUrl ? (
                   <a className="meta code" href={solscanUrl} target="_blank" rel="noopener noreferrer">
                     View on Solscan ({shortHash(signature, 8, 8)})
                   </a>
                 ) : null}
               </div>
-            </div>
+            </Step>
           ) : null}
 
           {phase === 'error' && message ? (
-            <div className="quote-box">
-              <p className="meta bad status-msg">{message}</p>
+            <Step key={phase} className="quote-box">
+              <Alert variant="destructive" className="meta status-msg">{message}</Alert>
               {solscanUrl ? (
                 <a className="meta code" href={solscanUrl} target="_blank" rel="noopener noreferrer">
                   View on Solscan ({shortHash(signature, 8, 8)})
@@ -416,11 +430,11 @@ export default function ProtectFlow({ answer, checkedWallet }) {
               ) : null}
               {browseLinks ? (
                 <div className="inline-actions">
-                  <a className="btn-secondary" href={browseLinks.phantom}>Open in Phantom</a>
-                  <a className="btn-secondary" href={browseLinks.solflare}>Open in Solflare</a>
+                  <Button asChild variant="outline"><a className="btn-secondary" href={browseLinks.phantom}>Open in Phantom</a></Button>
+                  <Button asChild variant="outline"><a className="btn-secondary" href={browseLinks.solflare}>Open in Solflare</a></Button>
                 </div>
               ) : null}
-            </div>
+            </Step>
           ) : null}
         </>
       ) : (

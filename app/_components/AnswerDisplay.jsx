@@ -43,6 +43,12 @@ import LastCheckBanner from './LastCheckBanner.jsx';
 import LocalAsOf from './LocalAsOf.jsx';
 import ProtectFlow from './ProtectFlow.jsx';
 import ReminderLink from './ReminderLink.jsx';
+import { ModeToggle } from './ui/mode-toggle.jsx';
+import { Alert } from './ui/alert.jsx';
+import { Badge } from './ui/badge.jsx';
+import { Button } from './ui/button.jsx';
+import { Input } from './ui/input.jsx';
+import { Label } from './ui/label.jsx';
 
 function WorstStretchChart({ answer }) {
   const { worstPath: path, worstWindow, firstShortDay, worstPathFilled } = answer.funnel;
@@ -63,8 +69,8 @@ function WorstStretchChart({ answer }) {
     <figure className="worst-chart">
       <div className="value-chart">
         <svg role="img" aria-label={label} viewBox="0 0 560 120" preserveAspectRatio="none">
-          <line x1="0" x2="560" y1={billY} y2={billY} stroke="#b2b2b2" strokeWidth="1" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-          <polyline points={path.map((value, i) => `${i / (path.length - 1) * 536},${y(value)}`).join(' ')} fill="none" stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+          <line x1="0" x2="560" y1={billY} y2={billY} style={{ stroke: 'var(--ink-2)' }} strokeWidth="1" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+          <polyline points={path.map((value, i) => `${i / (path.length - 1) * 536},${y(value)}`).join(' ')} fill="none" style={{ stroke: 'var(--ink)' }} strokeWidth="2" vectorEffect="non-scaling-stroke" />
         </svg>
         <span className="chart-start meta">{formatMoney(path[0], currency)}</span>
         {/* Below the dashed line only when it sits high in the chart: low down, a label under it would run into the dates. */}
@@ -239,6 +245,7 @@ export default function AnswerDisplay({
             <Link href={`${checkPath}&edit=1`}>Edit inputs</Link>
           ) : null}
         </div>
+        <ModeToggle />
       </header>
 
       {isSample ? (
@@ -309,7 +316,7 @@ export default function AnswerDisplay({
             </div>
           ) : null}
 
-          {isSample ? <p className="base sample-label">Example wallet, not yours</p> : null}
+          {isSample ? <p className="sample-label"><Badge variant="outline" className="base">Example wallet, not yours</Badge></p> : null}
           {!isShort ? <p className="sec">{formatCoveredHeading(answer, justProtected)}</p> : null}
           <h1 className="headline-sentence">
             <span className={isShort ? 'pri key-number' : 'pri spare-line'}>{formatMoney(isShort ? answer.shortBy : answer.spare, currency)}</span>
@@ -317,7 +324,7 @@ export default function AnswerDisplay({
               {isShort ? 'short of' : 'to spare for'} your {formatMoney(answer.inputs.bill, currency)} bill if the past year&apos;s worst {answer.inputs.window} days came back before {formatDate(answer.inputs.dueDate)}.
             </span>
           </h1>
-          {!isShort && formatPartialCheck(answer) ? <p className="base unchecked-line">{formatPartialCheck(answer)}</p>
+          {!isShort && formatPartialCheck(answer) ? <Alert role="note" className="base unchecked-line">{formatPartialCheck(answer)}</Alert>
             : formatUnchecked(answer) ? <p className="base unchecked-line">{formatUnchecked(answer)}</p> : null}
           <WorstStretchChart answer={answer} />
           <PricesFrom />
@@ -334,7 +341,7 @@ export default function AnswerDisplay({
         isSample ? (
           <section className="action-block card" aria-label="Protect action">
             <div className="protect-line">
-              <Link href={sampleCheckPath} className="btn-primary">Protect {formatMoney(answer.shortBy, currency)}</Link>
+              <Button asChild size="lg"><Link href={sampleCheckPath} className="btn-primary">Protect {formatMoney(answer.shortBy, currency)}</Link></Button>
               {formatSwapMove(answer) ? <p className="swap-move"><span className="meta">Moves about</span> <span className="sec">{formatSwapMove(answer)}</span></p> : null}
             </div>
             {formatSwapMove(answer) ? <p className="base">{formatProtectExplanation(answer)}{formatSwapSize(answer) ? ` ${formatSwapSize(answer)}` : ''}</p> : null}
@@ -529,10 +536,10 @@ export default function AnswerDisplay({
               <input type="hidden" name="b" value={String(answer.inputs.bill)} />
               <input type="hidden" name="d" value={answer.inputs.dueDate} />
               <input type="hidden" name="w" value={wallet} />
-              <label className="meta" htmlFor="exchange-fee">Your exchange&apos;s fee to turn crypto into {currency}, in %</label>
-              <input id="exchange-fee" name="x" type="number" min="0" max="10" step="0.01" inputMode="decimal"
-                defaultValue={answer.inputs.exchangeFeePct || ''} placeholder="0" />
-              <button type="submit" className="btn-secondary">Check again with this fee</button>
+              <Label className="meta" htmlFor="exchange-fee">Your exchange&apos;s fee to turn crypto into {currency}, in %</Label>
+              <Input id="exchange-fee" name="x" type="number" min="0" max="10" step="0.01" inputMode="decimal"
+                defaultValue={answer.inputs.exchangeFeePct || ''} placeholder="0" className="max-w-32" />
+              <Button type="submit" variant="outline" className="btn-secondary">Check again with this fee</Button>
             </form>
           ) : null}
           <p className="meta">Not counted here: a drop worse than last year&apos;s, or {currency === 'EUR' ? 'EURC' : 'USDC'} being frozen by its issuer.</p>
