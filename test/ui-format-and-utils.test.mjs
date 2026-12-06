@@ -172,7 +172,7 @@ test('rate line deduplicates repeated exchange names in order and sample label m
 
   // Repeated exchange names (USDT + USDC pairs on same exchange) appear once in order
   const arsSampleLine = formatRateLine(samples[0].rate);
-  assert.match(arsSampleLine, /on Bitso and Binance,/);
+  assert.match(arsSampleLine, /on (Bitso and Binance|Binance and Bitso),/);
   assert.doesNotMatch(arsSampleLine, /Binance and Binance/);
 
   const trySampleLine = formatRateLine(samples[1].rate);

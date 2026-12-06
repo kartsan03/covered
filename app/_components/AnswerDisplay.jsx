@@ -199,8 +199,11 @@ export default function AnswerDisplay({
   signature = null,
   justProtected = false,
   study = null,
+  embedded = false,
 }) {
   const isSample = mode === 'sample';
+  // Under the home page's first screen: that screen holds the header, the h1 and the example switch.
+  const Heading = embedded ? 'h2' : 'h1';
   const currency = answer.inputs.currency;
   const wallet = isSample ? null : (answer.inputs.wallet || checkedWallet || null);
   const checkPath = buildCheckPath({
@@ -251,8 +254,9 @@ export default function AnswerDisplay({
     .filter(line => line && !holdingExplanations.includes(line));
 
   return (
-    <main className="shell">
-      <header className="hd meta">
+    <main className={embedded ? 'shell shell-embedded' : 'shell'}>
+      {embedded ? <p className="meta below-label">The {currency} example in full: the bill and due date it was built with.</p> : null}
+      {embedded ? null : <header className="hd meta">
         <Link href="/" className="hd-brand">Covered</Link>
         <div className="hd-right">
           <LocalAsOf asOf={answer.asOf} sample={isSample} />
@@ -262,9 +266,9 @@ export default function AnswerDisplay({
           ) : null}
         </div>
         <ModeToggle />
-      </header>
+      </header>}
 
-      {isSample ? (
+      {isSample && !embedded ? (
         <div className="bar">
           {samples.length > 1 ? (
             <nav className="sample-switch meta" aria-label="Sample wallets">
@@ -288,7 +292,7 @@ export default function AnswerDisplay({
             <Link href={sampleCheckPath} className="meta own-wallet-link">Check my own wallet</Link>
           </Button>
         </div>
-      ) : (
+      ) : isSample ? null : (
         <LastCheckBanner checkPath={checkPath} answer={answer} />
       )}
 
@@ -333,12 +337,12 @@ export default function AnswerDisplay({
 
           {isSample ? <p className="sample-label"><Badge variant="outline" className="base">Example wallet, not yours</Badge></p> : null}
           {!isShort ? <p className="sec">{formatCoveredHeading(answer, justProtected)}</p> : null}
-          <h1 className="headline-sentence">
+          <Heading className="headline-sentence">
             <span className={isShort ? 'pri key-number' : 'pri spare-line'}>{formatMoney(isShort ? answer.shortBy : answer.spare, currency)}</span>
             <span className="scope-line base">
               {isShort ? 'short of' : 'to spare for'} your {formatMoney(answer.inputs.bill, currency)} bill if the past year&apos;s worst {answer.inputs.window} days came back before {formatDate(answer.inputs.dueDate)}.
             </span>
-          </h1>
+          </Heading>
           {!isShort && formatPartialCheck(answer) ? <Alert role="note" className="base unchecked-line">{formatPartialCheck(answer)}</Alert>
             : formatUnchecked(answer) ? <p className="base unchecked-line">{formatUnchecked(answer)}</p> : null}
           <WorstStretchChart answer={answer} />

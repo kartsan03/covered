@@ -39,8 +39,9 @@ test('README quotes the first sample exactly as data/samples.json has it', () =>
   assert.ok(drops.length >= 1 && drops.length < words.length);
   claims.push(`${f.shortStretches} of the past year's ${f.windowsChecked} stretches of 21 days`,
     `${words[drops.length]} drop${drops.length === 1 ? '' : 's'}.`,
-    drops.map(d => d.firstStart === d.lastStart ? `${day(d.firstStart)} ${d.firstStart.slice(0, 4)}` : `${day(d.firstStart)} to ${day(d.lastStart)} ${d.lastStart.slice(0, 4)}`).join(' and '),
-    `not ${f.shortStretches} separate events`);
+    drops.map(d => d.firstStart === d.lastStart ? `${day(d.firstStart)} ${d.firstStart.slice(0, 4)}` : `${day(d.firstStart)} to ${day(d.lastStart)} ${d.lastStart.slice(0, 4)}`).join(' and '));
+  // More short stretches than drops: the README says they are views of fewer events.
+  if (f.shortStretches > drops.length) claims.push(`not ${f.shortStretches} separate events`);
   for (const claim of claims) assert.ok(readme.includes(claim), `README is missing: ${claim}`);
   assert.equal(ars.verdict, 'short'); assert.equal(ars.protect.after.verdict, 'covered');
   assert.deepEqual(new Set(ars.rate.exchanges.map(e => e.name)), new Set(['Bitso', 'Binance']));
@@ -48,7 +49,9 @@ test('README quotes the first sample exactly as data/samples.json has it', () =>
   const est = ars.funnel.estimated.find(e => e.symbol === 'HUAHUA');
   assert.ok(readme.includes(`HUAHUA has no CoinGecko price on ${est.missingDays} days of the year, so in ${f.filledStretches} of the ${f.windowsChecked} stretches`));
   assert.equal(ars.funnel.observed.worstIsObserved, true); assert.ok(readme.includes('Every price in the worst stretch is real.'));
-  assert.deepEqual(ars.funnel.shortDrops.map(d => d.observed), [true, false]);
+  // Each drop is said to show in real prices or only through a stand-in, as the answer marks it.
+  assert.equal(ars.funnel.shortDrops.length, drops.length);
+  for (const d of ars.funnel.shortDrops) assert.ok(readme.includes(d.observed ? 'shows in real prices' : 'appears only because'), JSON.stringify(d));
 });
 
 test('README quotes the headline exactly as data/headline.json has it, and the 4 Dec selection as data/cohort.json has it', () => {

@@ -21,6 +21,7 @@ import * as headlineUi from '../lib/ui/headline.mjs';
 import * as serverCheck from '../lib/server/check.mjs';
 import example from '../data/fixtures/answer-example.json' with { type: 'json' };
 import { isButton, textOf, uiModule } from './ui-components.mjs';
+import * as sampleGrid from '../lib/sample-grid.mjs';
 
 const require = createRequire(import.meta.url);
 const compiled = new Map();
@@ -83,6 +84,10 @@ function mountable(file, props, imports = {}, globals = {}) {
       const i = cursor++;
       if (!(i in slots)) slots[i] = { current: initial };
       return slots[i];
+    },
+    useMemo(factory) {
+      cursor++;
+      return factory();
     },
     useTransition() {
       const i = cursor++;
@@ -715,23 +720,81 @@ test('home opens on the first sample answer with the measured study card under t
   assert.doesNotMatch(ownHtml, /study-card/);
 });
 
-test('home page opens the first sample by default and /?s=php opens that sample, both with the study', async () => {
+test('home page opens on the first example in the hero with its grid, and the full example below with the study; /?s=php switches both', async () => {
   const HomePage = load('page.jsx', {
     '../lib/server/check.mjs': serverCheck,
     'next/navigation': { redirect: path => { throw new Error(`redirect ${path}`); } },
-    './_components/AnswerView.jsx': ({ answer, mode, study }) =>
-      React.createElement('div', { 'data-mode': mode, 'data-id': answer.inputs.sampleId, 'data-kept': study?._meta?.walletsKept }),
+    './_components/HomeHero.jsx': ({ answer, grid, samples }) =>
+      React.createElement('section', { 'data-hero': answer.inputs.sampleId, 'data-grid': grid.asOf === answer.asOf ? grid.points.length : 'stale', 'data-samples': samples.length }),
+    './_components/AnswerView.jsx': ({ answer, mode, study, embedded }) =>
+      React.createElement('div', { 'data-mode': mode, 'data-id': answer.inputs.sampleId, 'data-kept': study?._meta?.walletsKept, 'data-embedded': String(embedded) }),
   });
   const kept = serverCheck.getHeadline()._meta.walletsKept;
+  const first = serverCheck.getSamples()[0].inputs.sampleId;
 
   const homeHtml = renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({}) }));
-  assert.match(homeHtml, /data-mode="sample"/);
-  assert.match(homeHtml, new RegExp(`data-id="${serverCheck.getSamples()[0].inputs.sampleId}"`));
-  assert.match(homeHtml, new RegExp(`data-kept="${kept}"`));
+  assert.match(homeHtml, new RegExp(`<section data-hero="${first}" data-grid="\\d+" data-samples="3"></section><div id="example" class="home-below"><div data-mode="sample" data-id="${first}" data-kept="${kept}" data-embedded="true">`));
 
   const sampleHtml = renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({ s: 'php' }) }));
+  assert.match(sampleHtml, /data-hero="php" data-grid="\d+"/);
   assert.match(sampleHtml, /data-id="php"/);
   assert.match(sampleHtml, new RegExp(`data-kept="${kept}"`));
+});
+
+const heroImports = { '../../lib/sample-grid.mjs': sampleGrid, 'next/link': ({ scroll, ...props }) => React.createElement('a', props) };
+const heroGlobals = { window: { matchMedia: () => ({ matches: true }) }, performance: { now: () => 0 }, requestAnimationFrame: () => 0, cancelAnimationFrame() {} };
+function hero(id = 'ars') {
+  const samples = serverCheck.getSamples();
+  const answer = samples.find(s => s.inputs.sampleId === id);
+  const grid = serverCheck.getSampleGrid(id);
+  const view = mountable('_components/HomeHero.jsx', { answer, grid, samples }, heroImports, heroGlobals);
+  const range = () => view.find(n => n.props?.type === 'range');
+  const settle = () => { view.render(); view.mount(); };
+  return { answer, grid, view, range, settle, text: () => textOf(view.render()) };
+}
+
+test('home hero opens on exactly the full example answer: same number, worst stretch and swap', () => {
+  const { answer, view, text } = hero();
+  const html = view.html();
+  const c = answer.inputs.currency;
+  assert.match(html, /<h1 class="hero-title">Will your crypto pay the bill if the worst weeks come back\?<\/h1>/);
+  assert.ok(text().includes(`${format.formatMoney(answer.shortBy, c)} short`));
+  assert.ok(text().includes(`would leave ${format.formatMoney(answer.funnel.worstStretch, c)} of this wallet`));
+  const p = answer.protect;
+  assert.ok(text().includes(`Swap about ${format.formatHoldingAmount(p.inputEstimate)} ${p.fromSymbol} for ${format.formatTokenAmount(Number(p.outAmount), p.target)} ${p.target} and the same ${answer.inputs.window} days leave ${format.formatMoney(p.after.worstStretch, c)}: covered.`));
+  assert.ok(text().includes('History, not a forecast. Not financial advice.'));
+  assert.doesNotMatch(text(), /\b(safe|guaranteed?|count on)\b/i);
+  const cta = view.find(n => /hc-cta/.test(n.props?.className || ''));
+  assert.equal(cta.props.href, checkInput.buildCheckPath({ currency: c, bill: answer.inputs.bill, dueDate: answer.inputs.dueDate }));
+  assert.equal(view.all(n => n.props?.['aria-pressed'] !== undefined).length, 4);
+  assert.equal(view.find(n => n.props?.['aria-pressed'] === true).props.children, '3 weeks');
+});
+
+test('home hero slider and due-date buttons show the grid answer for each bill and date, and the check link follows them', () => {
+  const { answer, grid, view, range, settle, text } = hero();
+  const c = answer.inputs.currency;
+  const r = range();
+  assert.equal(r.props['aria-valuetext'], format.formatMoney(answer.inputs.bill, c));
+
+  r.props.onChange({ target: { value: '0' } });
+  settle();
+  const low = sampleGrid.gridPoint(grid, answer.inputs.window, sampleGrid.billSteps(grid.couldSellNow, answer.inputs.bill)[0]);
+  assert.equal(low.verdict, 'covered');
+  assert.ok(text().includes(`${format.formatMoney(low.spare, c)} to spare`));
+  assert.ok(text().includes('Nothing to do for this bill.'));
+
+  r.props.onChange({ target: { value: String(Number(range().props.max)) } });
+  view.find(n => n.props?.['aria-pressed'] !== undefined && n.props.children === '1 week').props.onClick();
+  settle();
+  const steps = sampleGrid.billSteps(grid.couldSellNow, answer.inputs.bill);
+  const high = sampleGrid.gridPoint(grid, 7, steps.at(-1));
+  assert.equal(high.verdict, 'short');
+  assert.ok(text().includes(`${format.formatMoney(high.shortBy, c)} short`));
+  assert.ok(text().includes('worst 7 days'));
+  if (high.protect && !high.protect.possible) assert.ok(text().includes(high.protect.limitReason));
+  const cta = view.find(n => /hc-cta/.test(n.props?.className || ''));
+  assert.equal(cta.props.href, checkInput.buildCheckPath({ currency: c, bill: steps.at(-1), dueDate: high.dueDate }));
+  assert.equal(view.find(n => n.props?.['aria-pressed'] === true).props.children, '1 week');
 });
 
 test('answer display stamps the bill card with Bill, Due, and Paid from rows above the verdict and strip', () => {

@@ -1,7 +1,7 @@
 // Server Component used by both the landing page (/) and the check page (/check).
 import AnswerDisplay from './AnswerDisplay.jsx';
 
-export default function AnswerView({ answer, mode = 'sample', samples = [], checkedWallet = null, study = null }) {
+export default function AnswerView({ answer, mode = 'sample', samples = [], checkedWallet = null, study = null, embedded = false }) {
   return (
     <AnswerDisplay
       answer={answer}
@@ -9,6 +9,7 @@ export default function AnswerView({ answer, mode = 'sample', samples = [], chec
       samples={samples}
       checkedWallet={checkedWallet}
       study={study}
+      embedded={embedded}
     />
   );
 }

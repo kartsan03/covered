@@ -53,3 +53,17 @@ SOFTWARE.
 
 Loaded from the `geist` npm package. Copyright (c) 2023 Vercel, in collaboration with basement.studio. The full
 licence text ships in `node_modules/geist/LICENSE.txt` and at https://openfontlicense.org.
+
+## Instrument Serif (SIL Open Font License 1.1)
+
+The display font of the home page. Copyright 2022 The Instrument Serif Project Authors
+(https://github.com/Instrument/instrument-serif). The font files are in `app/fonts/`, with the full licence text in
+`app/fonts/InstrumentSerif-OFL.txt`.
+
+## Under the Wave off Kanagawa (public domain)
+
+The picture behind the home page: Katsushika Hokusai, *Under the Wave off Kanagawa (Kanagawa oki nami ura), also known
+as The Great Wave*, from the series *Thirty-six Views of Mount Fuji*, ca. 1830–32, woodblock print. The Metropolitan
+Museum of Art, H. O. Havemeyer Collection, Bequest of Mrs. H. O. Havemeyer, 1929 (JP1847), released by the museum as a
+public-domain image: https://www.metmuseum.org/art/collection/search/45434. It is resized and saved as WebP in
+`public/art/`; the page lays a grain texture over it.

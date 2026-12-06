@@ -10,6 +10,12 @@ import { loadSaleQuotes } from '../lib/server/sale-quotes.mjs';
 import { loadMintRules } from '../lib/server/token-accounts.mjs';
 import { replay } from '../lib/engine/replay.mjs';
 import { readFile } from 'node:fs/promises';
+import { GRID_DAYS, billSteps, summarisePoint, assertGridMatchesAnswer } from '../lib/sample-grid.mjs';
+
+// One Jupiter sale quote and one mint-rule read per token list for the whole build, so the grid's answers use exactly
+// the inputs of the sample answers they sit next to.
+const memo = load => { const seen = new Map(); return arg => { const key = JSON.stringify(arg, (k, v) => (v instanceof Map ? [...v] : v));
+  if (!seen.has(key)) seen.set(key, load(arg)); return seen.get(key); }; };
 
 /** What scripts/recheck.mjs needs to rerun one sample: sale weights, the value of every stretch, and the answer's results. */
 export function recheckSample(answer, captured, index) {
@@ -41,22 +47,33 @@ export async function buildDerived({ raw } = {}) {
   const data = new URL('../data/', import.meta.url);
   await mkdir(data, { recursive: true });
   await writeFile(new URL('savings.json', data), JSON.stringify(savings, null, 2) + '\n');
-  const samples = [], recheck = {};
+  const samples = [], recheck = {}, grids = {};
+  const live = !fixtures ? { loadSaleQuotes: memo(loadSaleQuotes), loadMintRules: memo(loadMintRules) } : {};
   for (const sample of SAMPLES) {
     const start = client.stats.calls;
     let captured = null;
-    const answer = await runCheck(sampleInput(sample, time), { ...deps, client, ...(!fixtures ? { loadSaleQuotes, loadMintRules } : {}),
+    const answer = await runCheck(sampleInput(sample, time), { ...deps, client, ...live,
       onReplay: r => { captured = r; } }).catch(error => {
       if (fixtures?.missing.length) throw new Error(fixtures.missing.join('\n'));
       throw error;
     });
     samples.push(answer);
     recheck[sample.id] = recheckSample(answer, captured, samples.length - 1);
+    const points = [];
+    for (const days of GRID_DAYS) {
+      for (const bill of billSteps(answer.funnel.couldSellNow, sample.bill)) {
+        points.push(summarisePoint(await runCheck(sampleInput({ ...sample, bill, days }, time), { ...deps, client, ...live })));
+      }
+    }
+    grids[sample.id] = { asOf: answer.asOf, currency: sample.currency, couldSellNow: answer.funnel.couldSellNow, days: GRID_DAYS, points };
+    assertGridMatchesAnswer(grids[sample.id], answer);
     console.log(JSON.stringify({ sample: sample.id, verdict: answer.verdict, shortBy: answer.shortBy, spare: answer.spare,
       worstRatio: answer.funnel.worstRatio, worstWindow: answer.funnel.worstWindow, protect: answer.protect?.outAmount ?? null,
       possible: answer.protect?.possible ?? null, calls: client.stats.calls - start }));
   }
   await writeFile(new URL('samples.json', data), JSON.stringify(samples, null, 2) + '\n');
+  await writeFile(new URL('sample-grid.json', data), JSON.stringify({ _meta: { built: new Date(time).toISOString(),
+    note: 'The example wallets at other bills and due dates, from the same prices and quotes as samples.json.' }, samples: grids }) + '\n');
   const recheckFile = new URL('recheck.json', data);
   const current = await readFile(recheckFile, 'utf8').then(JSON.parse).catch(() => ({}));
   await writeFile(recheckFile, JSON.stringify({ ...current, _meta: { ...(current._meta || {}), built: new Date(time).toISOString(), tolerancePct: 0.5,
