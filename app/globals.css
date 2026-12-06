@@ -1326,9 +1326,10 @@ select.field-input option {
   .hero-body { padding: 0 12px 12px; }
   .hero-col { gap: 14px; }
   .hero-copy { padding-top: 4px; }
-  .hero-title { font-size: 38px; }
+  .hero-title { font-size: 36px; }
   .hero-sub { font-size: 14px; margin-top: 8px; }
-  .hero-card { padding: 14px 14px 16px; gap: 10px; }
+  .hero-card { padding: 12px 14px 14px; gap: 8px; }
+  .hc-field, .hc-answer { padding-top: 8px; }
   .hc-number { font-size: 36px; }
   .hc-due { flex-direction: column; align-items: stretch; gap: 6px; }
   .hc-due .hc-row { flex-direction: row; align-items: center; justify-content: space-between; }
