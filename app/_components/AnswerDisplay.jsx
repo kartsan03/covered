@@ -49,6 +49,7 @@ import { Badge } from './ui/badge.jsx';
 import { Button } from './ui/button.jsx';
 import { Input } from './ui/input.jsx';
 import { Label } from './ui/label.jsx';
+import { headlineLines } from '../../lib/ui/headline.mjs';
 
 function WorstStretchChart({ answer }) {
   const { worstPath: path, worstWindow, firstShortDay, worstPathFilled } = answer.funnel;
@@ -175,6 +176,20 @@ function ScaleStrip({ answer }) {
   );
 }
 
+// The measured real-wallet finding, shown under the example answer on the home page. Same sentences as the study.
+function StudyCard({ study }) {
+  const lines = study ? headlineLines(study) : null;
+  if (!lines) return null;
+  return (
+    <section className="study-card card" aria-label="Measured real-wallet finding">
+      <p className="meta">Real wallets, measured {formatFullDate(study._meta.date)}</p>
+      <p className="sec study-key">{lines.key}</p>
+      <p className="base">{lines.lead}</p>
+      <p className="meta"><Link href="/method#real-wallets">How we measured</Link></p>
+    </section>
+  );
+}
+
 export default function AnswerDisplay({
   answer,
   mode = 'sample',
@@ -183,6 +198,7 @@ export default function AnswerDisplay({
   beforeShort = null,
   signature = null,
   justProtected = false,
+  study = null,
 }) {
   const isSample = mode === 'sample';
   const currency = answer.inputs.currency;
@@ -252,26 +268,25 @@ export default function AnswerDisplay({
         <div className="bar">
           {samples.length > 1 ? (
             <nav className="sample-switch meta" aria-label="Sample wallets">
-              <span>Examples:</span>
-              {samples.map((s, idx) => {
+              <span className="sample-switch-label">Examples:</span>
+              {samples.map(s => {
                 const id = s.inputs.sampleId;
                 const active = id === answer.inputs.sampleId;
-                return (
-                  <span key={id}>
-                    {idx > 0 ? ' \u00b7 ' : null}
-                    {active ? (
-                      <span className="sample-active">{s.inputs.currency}</span>
-                    ) : (
-                      <Link href={`/?s=${encodeURIComponent(id)}`}>{s.inputs.currency}</Link>
-                    )}
-                  </span>
+                return active ? (
+                  <Badge key={id} className="sample-active rounded-md" aria-current="page">{s.inputs.currency}</Badge>
+                ) : (
+                  <Button key={id} asChild variant="outline" size="sm" className="sample-pill">
+                    <Link href={`/?s=${encodeURIComponent(id)}`}>{s.inputs.currency}</Link>
+                  </Button>
                 );
               })}
             </nav>
           ) : (
             <span className="meta">Example wallet</span>
           )}
-          <Link href={sampleCheckPath} className="meta">Check my own wallet</Link>
+          <Button asChild variant="outline" size="sm">
+            <Link href={sampleCheckPath} className="meta own-wallet-link">Check my own wallet</Link>
+          </Button>
         </div>
       ) : (
         <LastCheckBanner checkPath={checkPath} answer={answer} />
@@ -352,6 +367,8 @@ export default function AnswerDisplay({
           <ProtectFlow answer={answer} checkedWallet={wallet} />
         )
       ) : null}
+
+      {isSample ? <StudyCard study={study} /> : null}
 
       <section className="card answer-details" aria-label="Check details">
         <section className="funnel" aria-label="Value steps">

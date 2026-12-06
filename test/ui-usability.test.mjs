@@ -580,6 +580,22 @@ test('sample timestamp stays absolute through mount and own checks keep local ti
   assert.match(html, /Sample prices from/);
 });
 
+test('quick due dates set the date field to 1 week, 2 weeks or 30 days from today and hide past the last date', () => {
+  const ui = mountable('check/CheckForm.jsx', formProps, formImports);
+  const pick = label => ui.find(node => isButton(node) && node.props.children === label);
+  for (const label of ['In 1 week', 'In 2 weeks', 'In 30 days']) assert.equal(pick(label).props['aria-pressed'], false, label);
+  pick('In 2 weeks').props.onClick();
+  assert.equal(ui.find(node => node.props?.id === 'field-due').props.value, '2026-12-16');
+  assert.equal(pick('In 2 weeks').props['aria-pressed'], true);
+  pick('In 30 days').props.onClick();
+  assert.equal(ui.find(node => node.props?.id === 'field-due').props.value, '2027-01-01');
+  assert.equal(pick('In 2 weeks').props['aria-pressed'], false);
+
+  const short = mountable('check/CheckForm.jsx', { ...formProps, maxDate: '2026-12-20' }, formImports);
+  assert.ok(short.find(node => isButton(node) && node.props.children === 'In 2 weeks'));
+  assert.equal(short.find(node => isButton(node) && node.props.children === 'In 30 days'), undefined);
+});
+
 test('due date hint appears after mount and follows date edits without changing hydration HTML', () => {
   const props = { ...formProps, initial: { dueDate: '2026-12-23' } };
   const globals = { ...browser, Date: class extends Date { static now() { return Date.parse('2026-12-02T23:59:59Z'); } } };
@@ -663,102 +679,59 @@ test('filled history cells keep the short colour at half height and explain the 
   assert.match(css,/\.stretch-strip rect\.short-stretch\s*\{[^}]*fill: var\(--ink\);/);
 });
 
-test('home landing shows the measured headline from data/headline.json and degrades cleanly without it', () => {
+test('home opens on the first sample answer with the measured study card under the Protect action', () => {
   const headline = serverCheck.getHeadline();
   const samples = serverCheck.getSamples();
-  const meta = headline._meta;
   const lines = headlineUi.headlineLines(headline);
   const esc = text => text.replace(/'/g, '&#x27;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const CheckFormComponent = load('check/CheckForm.jsx', formImports, browser);
-  const landingImports = {
-    'next/link': 'a',
-    '../check/CheckForm.jsx': ({ onCurrencyChange, ...rest }) => React.createElement(CheckFormComponent, { ...rest, onCurrencyChange }),
-    './Footer.jsx': load('_components/Footer.jsx'),
-  };
+  const Answer = answerComponent();
+  const html = renderToStaticMarkup(React.createElement(Answer, { answer: samples[0], mode: 'sample', samples, study: headline }));
 
-  // Use a lightweight controlled check-form stub to test HomeLanding state transitions directly.
-  let triggerCurrency = null;
-  const landingStubImports = {
-    'next/link': 'a',
-    '../check/CheckForm.jsx': ({ onCurrencyChange, besideSubmit }) => {
-      triggerCurrency = onCurrencyChange;
-      return React.createElement('form', { className: 'bill-card', 'data-bill-card': '1' }, 'Bill card',
-        React.createElement('button', { type: 'submit' }, 'Check this bill'), besideSubmit);
-    },
-    './Footer.jsx': load('_components/Footer.jsx'),
-  };
-
-  const ui = mountable('_components/HomeLanding.jsx', {
-    headline,
-    samples,
-    minDate: '2026-12-04',
-    maxDate: '2027-12-04',
-  }, landingStubImports);
-
-  const initialHtml = ui.html();
-  const expectedDate = format.formatFullDate(meta.date);
-  assert.match(initialHtml, new RegExp(`Measured ${expectedDate} · ${headline.realPriceSet.wallets} wallets trading on Solana(?:&#x27;|')s busiest pools`));
-  assert.match(initialHtml, new RegExp(`<h1 class="pri key-number">${esc(lines.key)}</h1>`));
-  assert.doesNotMatch(initialHtml, /<h1 class="[^"]*\bbad\b/);
-  assert.match(initialHtml, new RegExp(esc(lines.lead)));
-  assert.match(initialHtml, new RegExp(esc(lines.second)));
-  assert.match(initialHtml, new RegExp(esc(lines.detail)));
+  assert.match(html, new RegExp(`Real wallets, measured ${esc(format.formatFullDate(headline._meta.date))}`));
+  assert.match(html, new RegExp(`<p class="sec study-key">${esc(lines.key)}</p><p class="base">${esc(lines.lead)}</p>`));
   assert.match(lines.lead, /wallets trading on Solana's busiest pools/);
-  assert.match(initialHtml, /href="\/method#real-wallets">How we measured<\/a>/);
-  // One line beside the check button (desktop) and one above the form (phone); CSS shows one of them.
-  assert.equal(initialHtml.match(/No wallet\? Open an example:/g)?.length, 2);
-  assert.match(initialHtml, /<nav class="examples-line examples-top meta"[^>]*>.*?<\/nav><form/);
-  assert.match(initialHtml, /Check this bill<\/button><nav class="examples-line examples-beside meta"/);
-  assert.doesNotMatch(initialHtml, /Or open an example wallet/);
-  assert.match(initialHtml, /href="\/\?s=ars">ARS<\/a>/);
-  assert.match(initialHtml, /href="\/\?s=try">TRY<\/a>/);
-  assert.match(initialHtml, /href="\/\?s=php">PHP<\/a>/);
-  assert.match(initialHtml, /History, not a forecast\. Not financial advice\./);
-  assert.match(initialHtml, /Data provided by CoinGecko/);
-  assert.match(initialHtml, /On-chain data provided by GeckoTerminal/);
+  assert.match(html, /<section class="study-card card"[^>]*>.*href="\/method#real-wallets">How we measured<\/a>/);
+  const protectAt = html.indexOf('aria-label="Protect action"');
+  const studyAt = html.indexOf('class="study-card card"');
+  assert.ok(protectAt > 0 && studyAt > protectAt, 'the study card sits under the Protect action');
+  assert.ok(studyAt < html.indexOf('aria-label="Check details"'), 'and above the check details');
 
-  // Without a headline, the metric block is omitted and the bill card still renders.
-  const noCohortUi = mountable('_components/HomeLanding.jsx', {
-    headline: null,
-    samples,
-    minDate: '2026-12-04',
-    maxDate: '2027-12-04',
-  }, landingStubImports);
-  const noCohortHtml = noCohortUi.html();
-  assert.doesNotMatch(noCohortHtml, /would have come up short/);
-  assert.doesNotMatch(noCohortHtml, /How we measured/);
-  assert.match(noCohortHtml, /data-bill-card="1"/);
+  // Sample pills: the open one is marked, the others link; "Check my own wallet" is a button-styled link.
+  assert.match(html, new RegExp(`<span[^>]*class="[^"]*\\bsample-active\\b[^"]*"[^>]*aria-current="page"[^>]*>${samples[0].inputs.currency}</span>`));
+  for (const sample of samples.slice(1)) {
+    assert.match(html, new RegExp(`href="/\\?s=${sample.inputs.sampleId}"[^>]*>${sample.inputs.currency}</a>`));
+  }
+  assert.match(html, /class="[^"]*own-wallet-link"[^>]*>Check my own wallet<\/a>/);
+  assert.match(html, /History, not a forecast\. Not financial advice\./);
+  assert.match(html, /Data provided by CoinGecko/);
+  assert.match(html, /On-chain data provided by GeckoTerminal/);
 
-  // Full render with real CheckForm confirms no hydration or render errors.
-  const FullHome = load('_components/HomeLanding.jsx', landingImports, browser);
-  const fullHtml = renderToStaticMarkup(React.createElement(FullHome, {
-    headline,
-    samples,
-    minDate: '2026-12-04',
-    maxDate: '2027-12-04',
-  }));
-  assert.match(fullHtml, /<form class="bill-card"/);
-  assert.match(fullHtml, />Check this bill<\/button>/);
+  // Without a measured headline the example stands alone; own-wallet answers never show the study card.
+  const alone = renderToStaticMarkup(React.createElement(Answer, { answer: samples[0], mode: 'sample', samples, study: null }));
+  assert.doesNotMatch(alone, /study-card|How we measured/);
+  const own = structuredClone(samples[0]);
+  own.inputs.wallet = ACCOUNT;
+  const ownHtml = renderToStaticMarkup(React.createElement(Answer, { answer: own, mode: 'wallet', checkedWallet: ACCOUNT, study: headline }));
+  assert.doesNotMatch(ownHtml, /study-card/);
 });
 
-test('home page routes default / to HomeLanding and /?s=ars to sample AnswerView', async () => {
+test('home page opens the first sample by default and /?s=php opens that sample, both with the study', async () => {
   const HomePage = load('page.jsx', {
     '../lib/server/check.mjs': serverCheck,
-    '../lib/ui/check-input.mjs': checkInput,
-    './_components/AnswerView.jsx': ({ answer, mode }) =>
-      React.createElement('div', { 'data-route': 'sample', 'data-mode': mode, 'data-id': answer.inputs.sampleId }),
-    './_components/HomeLanding.jsx': ({ headline, samples }) =>
-      React.createElement('div', { 'data-route': 'home', 'data-kept': headline?._meta?.walletsKept, 'data-samples': samples.length }),
+    'next/navigation': { redirect: path => { throw new Error(`redirect ${path}`); } },
+    './_components/AnswerView.jsx': ({ answer, mode, study }) =>
+      React.createElement('div', { 'data-mode': mode, 'data-id': answer.inputs.sampleId, 'data-kept': study?._meta?.walletsKept }),
   });
+  const kept = serverCheck.getHeadline()._meta.walletsKept;
 
   const homeHtml = renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({}) }));
-  assert.match(homeHtml, /data-route="home"/);
-  assert.match(homeHtml, new RegExp(`data-kept="${serverCheck.getHeadline()._meta.walletsKept}"`));
+  assert.match(homeHtml, /data-mode="sample"/);
+  assert.match(homeHtml, new RegExp(`data-id="${serverCheck.getSamples()[0].inputs.sampleId}"`));
+  assert.match(homeHtml, new RegExp(`data-kept="${kept}"`));
 
   const sampleHtml = renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({ s: 'php' }) }));
-  assert.match(sampleHtml, /data-route="sample"/);
-  assert.match(sampleHtml, /data-mode="sample"/);
   assert.match(sampleHtml, /data-id="php"/);
+  assert.match(sampleHtml, new RegExp(`data-kept="${kept}"`));
 });
 
 test('answer display stamps the bill card with Bill, Due, and Paid from rows above the verdict and strip', () => {
@@ -950,10 +923,7 @@ test('short answers have one Protect action, sample params prefill the form, and
 
 test('home, check and method first cards contain official logos and each page has one footer disclaimer', async () => {
   const Footer = load('_components/Footer.jsx');
-  const Home = load('_components/HomeLanding.jsx', {
-    'next/link': 'a', './Footer.jsx': Footer,
-    '../check/CheckForm.jsx': load('check/CheckForm.jsx', formImports),
-  });
+  const Home = answerComponent();
   const Check = load('check/page.jsx', {
     'next/link': 'a', '../_components/Footer.jsx': Footer,
     '../_components/AnswerView.jsx': () => null, '../_components/CheckResultShell.jsx': () => null,
@@ -963,13 +933,13 @@ test('home, check and method first cards contain official logos and each page ha
     'next/link': 'a', '../_components/Footer.jsx': Footer, '../_components/BackToCheckLink.jsx': () => null,
   });
   const pages = [
-    React.createElement(Home, { headline: serverCheck.getHeadline(), ...formProps }),
+    React.createElement(Home, { answer: serverCheck.getSamples()[0], mode: 'sample', samples: serverCheck.getSamples(), study: serverCheck.getHeadline() }),
     await Check({ searchParams: Promise.resolve({}) }),
     React.createElement(Method),
   ];
   for (const page of pages) {
     const html = renderToStaticMarkup(page);
-    const card = html.match(/<section class="hero-metric".*?<\/section>/)[0];
+    const card = html.match(/<section class="(?:bill-card )?hero-metric".*?<\/section>/)[0];
     assert.match(card, /Prices from/);
     for (const [site, brand] of [['https://www.coingecko.com/en/api', 'coingecko'], ['https://www.geckoterminal.com', 'geckoterminal']]) {
       assert.ok(card.includes(`href="${site}"`));

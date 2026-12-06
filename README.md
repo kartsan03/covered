@@ -54,7 +54,7 @@ Run on 6 Dec 2026 with a key, it passed 281 checks with 0 failures. Every stretc
 
 ## One bill, checked
 
-Three example wallets are linked on the home page ("No wallet? Open an example"), no wallet needed. The first sample (priced on 5 Dec 2026) holds 1.5 SOL, 6,000,000 HUAHUA (a thinly traded long-tail token) and 60 USDC and has a bill of ARS 450,000 due in 21 days. Covered looks at every 21-day stretch of the past year and asks: if the same thing happened to these tokens and the peso before the bill is due, what would be left?
+The home page opens on the first of three example wallets (ARS, TRY and PHP buttons switch between them), no wallet needed. The first sample (priced on 5 Dec 2026) holds 1.5 SOL, 6,000,000 HUAHUA (a thinly traded long-tail token) and 60 USDC and has a bill of ARS 450,000 due in 21 days. Covered looks at every 21-day stretch of the past year and asks: if the same thing happened to these tokens and the peso before the bill is due, what would be left?
 
 - **ARS 32,794 short.** The worst 21 days of the past year (16 Jan to 6 Feb 2026) would leave ARS 417,206. Of the ARS 768,927 the wallet shows today, it could sell for ARS 751,586: Jupiter would pay 3.2% less than HUAHUA's price for 6 million of them, and turning dollars into pesos takes off about 0.01% (half the buy-sell gap on Bitso and Binance). On its own worst 21 days, in pesos, HUAHUA fell 54.0%, SOL 44.9%, and even USDC lost 5.7% when the peso got stronger for a few weeks. Covered replays all of them on the same dates, because they can fall together.
 - **Real prices or a stand-in.** HUAHUA has no CoinGecko price on 10 days of the year, so in 16 of the 344 stretches its own worst 21 days stand in. Every price in the worst stretch is real.

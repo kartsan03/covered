@@ -115,6 +115,15 @@
 .dark .site-theme-moon { display: none; }
 
 /* Covered's layout classes sit in the components layer, so ObsidianUI's utility classes win where both apply. */
+/* Phones (outside the layer so it wins over utilities): the header keeps one line, with the theme following the
+   system setting, and the sample bar fits one row, so the Protect button stays on the first screen. */
+@media (max-width: 479px) {
+  .hd .site-theme-toggle { display: none; }
+  .bar { padding: 8px 0; }
+  .sample-switch-label { display: none; }
+  .bar [data-slot="button"], .bar [data-slot="badge"] { height: 28px; }
+}
+
 @layer components {
 * {
   box-sizing: border-box;
@@ -272,7 +281,7 @@ h1.key-number {
 .bar {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   gap: 8px 16px;
   padding: 10px 0;
@@ -283,12 +292,34 @@ h1.key-number {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  align-items: baseline;
+  align-items: center;
 }
 
-.sample-active {
+.sample-switch .sample-active {
+  height: 32px;
+  padding: 0 12px;
+  font-size: var(--fs-meta);
+}
+
+.sample-switch .sample-pill,
+.bar .own-wallet-link {
   color: var(--ink);
-  font-weight: 500;
+  text-decoration: none;
+}
+
+/* The measured real-wallet finding under the example answer (home page). */
+.study-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Quick due dates under the date field. */
+.due-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 /* Landing CTA strip */
@@ -389,10 +420,6 @@ h1.key-number {
   margin-top: 4px;
 }
 
-.cohort-sub {
-  margin-top: 8px;
-}
-
 /* Bill form and answer: shared surface with hairline-separated rows. */
 .bill-card {
   width: 100%;
@@ -471,10 +498,6 @@ h1.key-number {
   padding: 20px 18px;
 }
 
-.examples-line {
-  padding-top: 4px;
-}
-
 .submit-line {
   align-self: stretch;
   display: flex;
@@ -483,28 +506,11 @@ h1.key-number {
   gap: 8px 20px;
 }
 
-.submit-line .examples-line {
-  padding-top: 0;
-}
-
-.examples-top {
-  display: none;
-}
-
-/* Where the check button is below the first screen (phones, short laptop windows), the example links sit above the
-   form instead, so they show without scrolling. */
-@media (max-width: 479px), (max-height: 819px) {
-  .examples-top {
-    display: block;
-    padding: 0 0 12px;
-  }
-
-  .examples-beside {
-    display: none;
-  }
-}
-
 @media (max-width: 479px) {
+  .bill-money-inputs {
+    grid-template-columns: 1fr;
+  }
+
   .bill-summary-row {
     padding: 6px 14px;
   }

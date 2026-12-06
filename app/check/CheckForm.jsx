@@ -20,13 +20,16 @@ import {
   stripBillFormatting,
 } from '../../lib/ui/check-input.mjs';
 import { shortHash } from '../../lib/ui/base58.mjs';
-import { formatDueDateHint } from '../../lib/ui/format.mjs';
+import { addUtcDays, formatDueDateHint } from '../../lib/ui/format.mjs';
 import { Alert } from '../_components/ui/alert.jsx';
 import { Button } from '../_components/ui/button.jsx';
 import { FieldDescription, FieldError } from '../_components/ui/field.jsx';
 import { Input } from '../_components/ui/input.jsx';
 import { Label } from '../_components/ui/label.jsx';
 import { Spinner } from '../_components/ui/spinner.jsx';
+
+// Quick picks under the date field; days are counted from today (UTC), the same as the date bounds.
+const DUE_PICKS = [{ days: 7, label: 'In 1 week' }, { days: 14, label: 'In 2 weeks' }, { days: 30, label: 'In 30 days' }];
 
 export default function CheckForm({
   initial = {},
@@ -252,6 +255,27 @@ export default function CheckForm({
           onChange={e => setDueDate(e.target.value)}
           aria-describedby={dueDateHint ? 'due-date-hint' : undefined}
         />
+        {minDate ? (
+          <div className="due-picks" role="group" aria-label="Quick due dates">
+            {DUE_PICKS.map(({ days, label }) => {
+              const iso = addUtcDays(minDate, days);
+              if (maxDate && iso > maxDate) return null;
+              return (
+                <Button
+                  key={days}
+                  type="button"
+                  variant={dueDate === iso ? 'secondary' : 'outline'}
+                  size="sm"
+                  className="due-pick"
+                  aria-pressed={dueDate === iso}
+                  onClick={() => setDueDate(iso)}
+                >
+                  {label}
+                </Button>
+              );
+            })}
+          </div>
+        ) : null}
         {dueDateHint ? <FieldDescription className="meta" id="due-date-hint">{dueDateHint}</FieldDescription> : null}
         {!isPending && errors.dueDate ? (
           <FieldError className="field-error">{errors.dueDate}</FieldError>
