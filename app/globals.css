@@ -1226,7 +1226,7 @@ select.field-input option {
 .hero {
   --wave-ink: #13254a;
   --wave-ink-2: #34476b;
-  --wave-glass: rgba(13, 28, 58, 0.86);
+  --wave-glass: rgba(13, 28, 58, 0.96);
   --bone: #f2e8d2;
   --bone-2: rgba(242, 232, 210, 0.78);
   --bone-line: rgba(242, 232, 210, 0.2);
@@ -1336,7 +1336,7 @@ select.field-input option {
   .hc-scope, .hc-protect { font-size: 13px; }
 }
 /* Night version of the print for the dark theme: same art, darker, bone type. */
-.dark .hero { background: #0a1429; color: var(--bone); --wave-glass: rgba(22, 38, 72, 0.8); }
+.dark .hero { background: #0a1429; color: var(--bone); --wave-glass: rgba(22, 38, 72, 0.95); }
 .dark .hero-art img { filter: brightness(0.34) saturate(0.8) sepia(0.12); }
 .dark .hero-art::after { content: ''; position: absolute; inset: 0; background: #1d3a7a; mix-blend-mode: color; opacity: 0.55; }
 .dark .hero-grain { opacity: 0.5; mix-blend-mode: overlay; }
