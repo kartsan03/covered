@@ -681,8 +681,11 @@ test('CLI processes expose exit 0, 1, 2 and a final summary; a fetch error that 
 test('real published files pass without keys or network, including the 40-of-79 headline', async () => {
   const result = await invoke(PUBLISHED_DATA, { args: ['--cohort'] });
   assert.equal(result.code, 0, result.stdout);
-  assert.equal(result.report.summary.passed, 58);
-  assert.equal(result.report.summary.skipped, 3);
+  assert.equal(result.report.summary.passed, 61);
+  assert.equal(result.report.summary.skipped, 0);
+  for (const id of ['ars', 'try', 'php']) {
+    assert.ok(result.report.checks.some(c => c.scope === id && c.name === 'answer after-swap worst' && c.status === 'ok'));
+  }
   for (const [m, n] of [[2, 11], [1.5, 61], [1.25, 80]]) {
     assert.ok(result.report.checks.some(c => c.scope === 'cohort' && c.name === `January short at ${m} times the bill`
       && c.detail === `${n} of 108; ${n} published`));
