@@ -15,7 +15,7 @@ export function PricesFrom() {
   );
 }
 
-export default function Footer() {
+export default function Footer({ artCredit = false }) {
   return (
     <footer className="ft">
       <p className="meta">History, not a forecast. Not financial advice.</p>
@@ -65,6 +65,11 @@ export default function Footer() {
           />
         </a>
       </div>
+      {artCredit ? (
+        <p className="meta ft-credit">
+          Print: <a href="https://www.metmuseum.org/art/collection/search/45434" target="_blank" rel="noopener noreferrer">Hokusai, Under the Wave off Kanagawa, ca. 1830–32 (The Met, public domain)</a>
+        </p>
+      ) : null}
     </footer>
   );
 }

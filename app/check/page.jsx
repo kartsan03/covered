@@ -6,6 +6,7 @@ import CheckResultShell from '../_components/CheckResultShell.jsx';
 import Footer, { PricesFrom } from '../_components/Footer.jsx';
 import CheckForm from './CheckForm.jsx';
 import { ModeToggle } from '../_components/ui/mode-toggle.jsx';
+import WaveBackdrop from '../_components/WaveBackdrop.jsx';
 
 export const dynamic = 'force-dynamic';
 
@@ -89,7 +90,9 @@ export default async function CheckPage({ searchParams }) {
     : '';
 
   return (
-    <main className="shell">
+    <>
+    <WaveBackdrop />
+    <main className="shell wave-app">
       <header className="hd meta">
         <Link href="/" className="hd-brand">Covered</Link>
         <div className="hd-right">
@@ -99,8 +102,8 @@ export default async function CheckPage({ searchParams }) {
         <ModeToggle />
       </header>
 
-      <section className="hero-metric">
-        <h1 className="sec">Would your wallet still pay this bill if the worst stretch of the past year came back?</h1>
+      <section className="wave-intro">
+        <h1 className="wave-title">Would your wallet still pay this bill if the worst stretch of the past year came back?</h1>
         <PricesFrom />
       </section>
 
@@ -113,7 +116,8 @@ export default async function CheckPage({ searchParams }) {
         currentPath={currentPath}
       />
 
-      <Footer />
+      <Footer artCredit />
     </main>
+    </>
   );
 }

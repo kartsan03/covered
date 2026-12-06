@@ -21,7 +21,7 @@ import {
 } from '../../lib/ui/check-input.mjs';
 import { shortHash } from '../../lib/ui/base58.mjs';
 import { addUtcDays, formatDueDateHint } from '../../lib/ui/format.mjs';
-import { Alert } from '../_components/ui/alert.jsx';
+import { Alert, AlertDescription } from '../_components/ui/alert.jsx';
 import { Button } from '../_components/ui/button.jsx';
 import { FieldDescription, FieldError } from '../_components/ui/field.jsx';
 import { Input } from '../_components/ui/input.jsx';
@@ -191,7 +191,7 @@ export default function CheckForm({
       {!isPending && formError ? (
         <div className="bill-row">
           <div className="inline-actions">
-            <Alert variant="destructive" className="status-msg base">{formError}</Alert>
+            <Alert variant="destructive" className="status-msg base"><AlertDescription>{formError}</AlertDescription></Alert>
             <Button type="button" variant="outline" className="btn-secondary" onClick={submitCheck}>
               Try again
             </Button>

@@ -44,7 +44,8 @@ import LocalAsOf from './LocalAsOf.jsx';
 import ProtectFlow from './ProtectFlow.jsx';
 import ReminderLink from './ReminderLink.jsx';
 import { ModeToggle } from './ui/mode-toggle.jsx';
-import { Alert } from './ui/alert.jsx';
+import { Alert, AlertDescription } from './ui/alert.jsx';
+import WaveBackdrop from './WaveBackdrop.jsx';
 import { Badge } from './ui/badge.jsx';
 import { Button } from './ui/button.jsx';
 import { Input } from './ui/input.jsx';
@@ -65,6 +66,7 @@ function WorstStretchChart({ answer }) {
   const crossX = answer.verdict === 'short' && i > 0 && path[i - 1] > path[i]
     ? (i - 1 + Math.min(1, Math.max(0, (path[i - 1] - bill) / (path[i - 1] - path[i])))) / (path.length - 1) * 536 / 560 * 100 : null;
   const billTop = `${billY / 120 * 100}%`;
+  const billBelow = path[0] >= bill && billY / 120 <= 0.6;
   const label = `Wallet sale value from ${formatMoney(path[0], currency)} to ${formatMoney(path.at(-1), currency)}, against a bill of ${formatMoney(bill, currency)}, from ${formatFullDate(worstWindow.start)} to ${formatFullDate(worstWindow.end)}.`;
   return (
     <figure className="worst-chart">
@@ -75,11 +77,12 @@ function WorstStretchChart({ answer }) {
         </svg>
         <span className="chart-start meta">{formatMoney(path[0], currency)}</span>
         {/* Below the dashed line only when it sits high in the chart: low down, a label under it would run into the dates. */}
-        <span className="chart-bill meta" style={{ top: path[0] >= bill && billY / 120 <= 0.6 ? `calc(${billTop} + 4px)` : `calc(${billTop} - 18px)` }}>Bill {formatMoney(bill, currency)}</span>
+        {/* Above the line near the top, it moves to the right end so it does not sit on the start label. */}
+        <span className={!billBelow && billY / 120 < 0.4 ? 'chart-bill chart-bill-end meta' : 'chart-bill meta'} style={{ top: billBelow ? `calc(${billTop} + 4px)` : `calc(${billTop} - 18px)` }}>Bill {formatMoney(bill, currency)}</span>
         {crossX != null ? <span className="chart-dot" style={{ left: `${crossX}%`, top: billTop }} /> : null}
       </div>
       <div className="chart-axis meta"><span>{formatFullDate(worstWindow.start)}</span><span>{formatFullDate(worstWindow.end)}</span></div>
-      {firstShortDay != null ? <p className="meta chart-note">{firstShortDay === days ? `Below the bill on day ${days}, the due date` : `Below the bill from day ${firstShortDay} of ${days}`}</p> : null}
+      {firstShortDay != null ? <p className="meta chart-note">{firstShortDay === days ? `Below the bill on day ${days}, the due date` : firstShortDay === 0 ? 'Below the bill from the start' : `Below the bill from day ${firstShortDay} of ${days}`}</p> : null}
       {formatChartPrices(answer) ? <p className="meta chart-note">{formatChartPrices(answer)}</p> : null}
     </figure>
   );
@@ -254,7 +257,9 @@ export default function AnswerDisplay({
     .filter(line => line && !holdingExplanations.includes(line));
 
   return (
-    <main className={embedded ? 'shell shell-embedded' : 'shell'}>
+    <>
+    {embedded ? null : <WaveBackdrop />}
+    <main className={embedded ? 'shell shell-embedded' : 'shell wave-app'}>
       {embedded ? <p className="meta below-label">The {currency} example in full: the bill and due date it was built with.</p> : null}
       {embedded ? null : <header className="hd meta">
         <Link href="/" className="hd-brand">Covered</Link>
@@ -343,7 +348,7 @@ export default function AnswerDisplay({
               {isShort ? 'short of' : 'to spare for'} your {formatMoney(answer.inputs.bill, currency)} bill if the past year&apos;s worst {answer.inputs.window} days came back before {formatDate(answer.inputs.dueDate)}.
             </span>
           </Heading>
-          {!isShort && formatPartialCheck(answer) ? <Alert role="note" className="base unchecked-line">{formatPartialCheck(answer)}</Alert>
+          {!isShort && formatPartialCheck(answer) ? <Alert role="note" className="base unchecked-line"><AlertDescription>{formatPartialCheck(answer)}</AlertDescription></Alert>
             : formatUnchecked(answer) ? <p className="base unchecked-line">{formatUnchecked(answer)}</p> : null}
           <WorstStretchChart answer={answer} />
           <PricesFrom />
@@ -577,7 +582,8 @@ export default function AnswerDisplay({
         <a href={cardPath} target="_blank" rel="noopener noreferrer">Share card</a>
       </nav>
 
-      <Footer />
+      <Footer artCredit={!embedded} />
     </main>
+    </>
   );
 }

@@ -38,7 +38,7 @@ import {
 } from '../../lib/ui/format.mjs';
 import { useSwapResult } from './SwapResultContext.jsx';
 import { motion } from 'motion/react';
-import { Alert } from './ui/alert.jsx';
+import { Alert, AlertDescription } from './ui/alert.jsx';
 import { Button } from './ui/button.jsx';
 import { Spinner } from './ui/spinner.jsx';
 
@@ -358,7 +358,7 @@ export default function ProtectFlow({ answer, checkedWallet }) {
                   <p className="meta">To sell other tokens, use the swap screen in your wallet app.</p>
                 </>
               ) : null}
-              {message ? <Alert variant="destructive" className="meta status-msg">{message}</Alert> : null}
+              {message ? <Alert variant="destructive" className="meta status-msg"><AlertDescription>{message}</AlertDescription></Alert> : null}
               <div className="inline-actions">
                 <Button type="button" size="lg" className="btn-primary" onClick={onSign}>
                   {session?.wallet?.name ? `Approve in ${session.wallet.name}` : 'Approve in your wallet'}
@@ -422,7 +422,7 @@ export default function ProtectFlow({ answer, checkedWallet }) {
 
           {phase === 'error' && message ? (
             <Step key={phase} className="quote-box">
-              <Alert variant="destructive" className="meta status-msg">{message}</Alert>
+              <Alert variant="destructive" className="meta status-msg"><AlertDescription>{message}</AlertDescription></Alert>
               {solscanUrl ? (
                 <a className="meta code" href={solscanUrl} target="_blank" rel="noopener noreferrer">
                   View on Solscan ({shortHash(signature, 8, 8)})

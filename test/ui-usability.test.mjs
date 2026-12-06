@@ -68,6 +68,9 @@ function load(file, imports = {}, globals = {}) {
   return Object.assign(module.exports.default, module.exports.PricesFrom ? { PricesFrom: module.exports.PricesFrom } : {});
 }
 
+// The print behind the /check screens has no imports of its own: every page that renders it gets the real one.
+shared['./WaveBackdrop.jsx'] = shared['../_components/WaveBackdrop.jsx'] = load('_components/WaveBackdrop.jsx');
+
 // Match the existing protect-flow tests: retain hook state and invoke the actual UI handlers.
 function mountable(file, props, imports = {}, globals = {}) {
   const slots = [];
@@ -911,6 +914,17 @@ test('answer chart describes its values, bill and dates and omits itself for sto
   f.firstShortDay = days;
   html = renderToStaticMarkup(React.createElement(Answer, { answer }));
   assert.ok(html.includes(`Below the bill on day ${days}, the due date`));
+  f.firstShortDay = 0;
+  html = renderToStaticMarkup(React.createElement(Answer, { answer }));
+  assert.ok(html.includes('Below the bill from the start'));
+  assert.doesNotMatch(html, /from day 0 of/);
+  // A wallet that starts below the bill: the bill line sits near the top, so its label moves to the right end, off the start label.
+  const savedPath = f.worstPath;
+  f.worstPath = Array.from({ length: days + 1 }, (_, i) => bill * (0.7 - 0.1 * i / days));
+  html = renderToStaticMarkup(React.createElement(Answer, { answer }));
+  assert.match(html, /class="chart-bill chart-bill-end meta"/);
+  f.worstPath = savedPath;
+  f.firstShortDay = days;
   f.worstPathFilled = true;
   html = renderToStaticMarkup(React.createElement(Answer, { answer }));
   assert.match(html, /Some daily prices are estimated from the token&#x27;s own worst stretch\./);
@@ -1002,7 +1016,7 @@ test('home, check and method first cards contain official logos and each page ha
   ];
   for (const page of pages) {
     const html = renderToStaticMarkup(page);
-    const card = html.match(/<section class="(?:bill-card )?hero-metric".*?<\/section>/)[0];
+    const card = html.match(/<section class="(?:(?:bill-card )?hero-metric|wave-intro)".*?<\/section>/)[0];
     assert.match(card, /Prices from/);
     for (const [site, brand] of [['https://www.coingecko.com/en/api', 'coingecko'], ['https://www.geckoterminal.com', 'geckoterminal']]) {
       assert.ok(card.includes(`href="${site}"`));
@@ -1092,6 +1106,8 @@ test('full swap flow: a changed quote stops for review, a failed one sends nothi
   assert.doesNotMatch(after, /Now covered/);
   assert.match(after, /<p class="sec">Covered on a partial check<\/p>/);
   assert.match(after, /Not checked just now: frozen tokens \(Solana did not answer\) and the sale price of 1 token \(Jupiter did not answer; CoinGecko&#x27;s pool estimate used\)\. Check again in a minute for a full answer\./);
+  // The note's text sits in the alert's description column; bare text falls into the alert's 0-width icon column (one letter per line).
+  assert.match(after, /data-slot="alert"[^>]*><div data-slot="alert-description"[^>]*>Not checked just now:/);
   assert.match(after, /Before: ARS 62,000 short/);
   // Its share card carries the qualifier too (pc=1).
   assert.match(renderToStaticMarkup(React.createElement(Answer, { answer: partial })), /\/card\?[^"]*pc=1/);
