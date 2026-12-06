@@ -1,10 +1,14 @@
 # Covered
 
-Will the crypto in your Solana wallet pay your next bill, if the past year's worst weeks come back? If not, Covered sizes the gap and moves it into USDC or EURC with one Jupiter swap signed in your own wallet, then checks again.
+![Covered: Will the crypto in your Solana wallet pay your next bill if the past year's worst weeks come back?](docs/header.png)
+
+<sub>Header art: Katsushika Hokusai, Under the Wave off Kanagawa, ca. 1830-32. The Metropolitan Museum of Art, public domain.</sub>
+
+Will the crypto in your Solana wallet pay your next bill if the past year's worst weeks come back? If not, Covered sizes the gap and moves it into USDC or EURC with one Jupiter swap signed in your own wallet, then checks again.
 
 **Live app:** _link added at publish_ · **Video (3 min):** _link added at publish_
 
-<img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 41,623 short"> <img src="docs/check-form-phone.png" width="260" alt="The bill card check form on a phone">
+<img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 32,794 short"> <img src="docs/check-form-phone.png" width="260" alt="The bill card check form on a phone">
 
 ## 79 trading wallets, one bill
 
@@ -36,7 +40,7 @@ Full rules and filters are in the [Real wallets section of the method page](app/
 node scripts/recheck.mjs --cohort
 ```
 
-Without a key it checks the published arithmetic. For the three example wallets it rebuilds the worst stretch, the shortfall and the drops from the published value of every stretch. For the wallets it recounts 40 of 79 (and 11, 61, 80 of 108) from each wallet's January low. With a CoinGecko key it also refetches every price series and recomputes all of it:
+Without a key it checks the published arithmetic. For the three example wallets it rebuilds the worst stretch, the shortfall and the drops from the published value of every stretch, and checks the worst stretch after the protecting swap against the answer. For the wallets it recounts 40 of 79 (and 11, 61, 80 of 108) from each wallet's January low. With a CoinGecko key it also refetches every price series and recomputes all of it:
 
 ```sh
 COINGECKO_DEMO_API_KEY=your-key node scripts/recheck.mjs --cohort
@@ -44,7 +48,7 @@ COINGECKO_DEMO_API_KEY=your-key node scripts/recheck.mjs --cohort
 
 A free Demo key reaches back 365 days, so stretches older than that are skipped and counted in the report. It makes about 65 calls, spaced to the Demo limit, so expect about 3 minutes. The key is sent only in the request header and never printed. Exit code 0 means every comparison agreed within 0.5%, 1 means one did not, and 2 means a file or request failed.
 
-Run on 5 Dec 2026 with a key, it passed 275 checks with 0 failures. Every stretch of the three examples matched, with the largest gap 0.0000%. It recomputed 96 of the 108 wallets within 0.5%, and the 79 wallets with real January prices gave the same 2, 40 and 54. It skips 12 wallets holding a token with no CoinGecko coin id, priced only from on-chain trades (none of them is in the 79). It also skips the replay after the protecting swap, because the published files do not carry the holdings after the swap yet.
+Run on 6 Dec 2026 with a key, it passed 281 checks with 0 failures. Every stretch of the three examples matched, with the largest gap 0.0000%. Replaying each example's holdings after its protecting swap gave the app's own worst stretch: ARS and TRY covered, PHP still PHP 409.75 short (all its SOL is not enough, as that answer says). It recomputed 96 of the 108 wallets within 0.5%, and the 79 wallets with real January prices gave the same 2, 40 and 54. It skips 12 wallets holding a token with no CoinGecko coin id, priced only from on-chain trades (none of them is in the 79). The holdings after each swap are rebuilt from the answer by [scripts/build-after-swap.mjs](scripts/build-after-swap.mjs), which stops unless its worst stretch equals the app's figure.
 
 ## One bill, checked
 
@@ -67,7 +71,7 @@ npm ci && npm run build && npm start      # http://localhost:3000, the three sam
 npm test                                   # offline test suite
 ```
 
-To check any wallet, add a CoinGecko API key: copy `.env.example` to `.env.local` and set `COINGECKO_API_KEY` (server only; it never reaches the browser). `node --env-file=.env.local scripts/build-derived.mjs` refreshes the samples and the savings table. To measure real wallets, run `node --env-file=.env.local scripts/build-cohort.mjs --wallets 150 --candidates 400`. It writes aggregates to `data/cohort.json` and private wallet rows only to gitignored `data/raw/cohort-<date>.json`. This measurement uses CoinGecko pool-reserve sale estimates, without Jupiter quotes; its metadata records the sampling and history limits.
+To check any wallet, add a CoinGecko API key: copy `.env.example` to `.env.local` and set `COINGECKO_API_KEY` (server only; it never reaches the browser). `node --env-file=.env.local scripts/build-derived.mjs` refreshes the samples and the savings table. To measure real wallets, run `node --env-file=.env.local scripts/build-cohort.mjs --wallets 150 --candidates 400`. It writes aggregates to `data/cohort.json` and private wallet rows only to gitignored `data/raw/cohort-<date>.json`. This selection uses CoinGecko pool-reserve sale estimates, without Jupiter quotes; its metadata records the sampling and history limits. The headline re-read of the kept wallets with Jupiter quotes is `scripts/headline-probe.mjs`.
 
 ![The answer on a desktop: the bill card, the number, the strip to scale, the funnel, the swap and the holdings](docs/answer-desktop.png)
 
@@ -144,6 +148,6 @@ Price histories are fetched once per coin per day, prices and exchange rates eve
 - Covered reads each token's Token-2022 rules from Solana: a paused token counts as zero, a transfer fee comes off its sale value (at its highest rate, so a quote that already includes it is counted twice), and a permanent delegate or an active transfer hook is named. If Solana does not answer within 4 seconds, frozen or paused tokens and transfer fees are not checked, and the answer card says so.
 - When CoinGecko is slow, a token whose prices do not load in time counts as zero for that check; checking again a minute later usually loads it.
 - The three samples are made-up holdings priced live, not someone's wallet.
-- Wallets that traded today on busy Solana pools are not all Solana users, and the cohort measurement uses CoinGecko's pool-reserve estimate without live Jupiter quotes.
+- Wallets that traded today on busy Solana pools are not all Solana users. The 4 Dec selection of the 150 wallets valued holdings with CoinGecko's pool-reserve estimate, without Jupiter quotes; the 5 Dec read behind the headline used Jupiter quotes at full size for each holding worth $1 or more and the pool-reserve estimate for the rest.
 
 Data provided by CoinGecko. On-chain data provided by GeckoTerminal.

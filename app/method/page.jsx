@@ -165,7 +165,7 @@ export default function MethodPage() {
                 Each kept wallet was checked against a {meta.windowDays}-day bill it held {meta.holdingsToBill} times over
                 {sensitivityRatios.length >= 2
                   ? ` (and compared with holding ${sensitivityRatios.map(r => `${r} times`).join(' and ')} over)`
-                  : ''}. Sale values in this measurement use CoinGecko&apos;s pool-reserve estimate, without Jupiter quotes.
+                  : ''}. Sale values in this selection use CoinGecko&apos;s pool-reserve estimate, without Jupiter quotes{hm ? <>; the {formatFullDate(hm.date)} read behind the headline numbers uses Jupiter quotes, as above</> : null}.
               </p>
             </div>
             <div className="method-row">
