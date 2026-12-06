@@ -206,7 +206,10 @@ function buildCardTree(card) {
         h('div', { style: { display: 'flex' } }, 'Data provided by CoinGecko'),
         h('div', { style: { display: 'flex' } }, 'History, not a forecast.'),
       ),
-      h('div', { style: { display: 'flex' } }, 'On-chain data provided by GeckoTerminal'),
+      h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
+        h('div', { style: { display: 'flex' } }, 'On-chain data provided by GeckoTerminal'),
+        h('div', { style: { display: 'flex' } }, 'Not financial advice.'),
+      ),
     ),
   ));
 }

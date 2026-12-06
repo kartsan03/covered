@@ -183,7 +183,7 @@ test('card counts round-trip from answers and invalid optional counts are ignore
   }
 });
 
-test('share cards show the exact count below the scope and retain both attribution lines', () => {
+test('share cards show the exact count below the scope and retain both attribution lines and both caveats', () => {
   const source = readFileSync(new URL('../app/card/route.js', import.meta.url), 'utf8');
   const buildTree = runInNewContext(`(${source.slice(source.indexOf('function buildCardTree'), source.indexOf('export async function GET')).trim()})`,
     { h, formatDate, formatMoney, formatStretchCount });
@@ -206,6 +206,7 @@ test('share cards show the exact count below the scope and retain both attributi
       assert.ok(html.indexOf(text) < html.indexOf('Data provided by CoinGecko'));
       assert.ok(html.includes('History, not a forecast.'));
       assert.ok(html.includes('On-chain data provided by GeckoTerminal'));
+      assert.equal(html.split('Not financial advice.').length - 1, 1);
     }
     for (const counts of [{ shortStretches: undefined }, { windowsChecked: 0 }]) {
       assert.ok(!renderToStaticMarkup(buildTree({ ...card, ...counts })).includes(text));
@@ -231,6 +232,7 @@ test('large bill cards keep the header and both attribution lines visible with s
     assert.ok(ink(56, 44, 100, 36) > 100, 'Brand is visible');
     assert.ok(ink(56, 520, 1088, 30) > 500, 'CoinGecko attribution and history caveat are visible');
     assert.ok(ink(56, 558, 600, 28) > 500, 'GeckoTerminal attribution is visible');
+    assert.ok(ink(844, 558, 300, 28) > 300, 'Not financial advice is visible');
     assert.equal(ink(56, 490, 1088, 12), 0, 'Context stays above the footer');
   }
 });
