@@ -1,5 +1,6 @@
 // Server Component used by both the landing page (/) and the check page (/check).
 import AnswerDisplay from './AnswerDisplay.jsx';
+import { getSwapProof } from '../../lib/server/swap-proof.mjs';
 
 export default function AnswerView({ answer, mode = 'sample', samples = [], checkedWallet = null, study = null, embedded = false }) {
   return (
@@ -10,6 +11,7 @@ export default function AnswerView({ answer, mode = 'sample', samples = [], chec
       checkedWallet={checkedWallet}
       study={study}
       embedded={embedded}
+      swapProof={getSwapProof()}
     />
   );
 }

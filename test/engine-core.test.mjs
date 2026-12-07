@@ -608,6 +608,9 @@ test('protect returns a covered full rerun, keeps fees, and rounds output up to 
   assert.equal(a.protect.outAmountAtomic, String(BigInt(Math.round(Number(a.protect.outAmount) * 100)) * 10000n));
   const rerun = await recheckProtect(a, f.deps); assert.equal(rerun.verdict, 'covered'); assert.ok(rerun.funnel.worstStretch >= a.inputs.bill);
   approx(rerun.funnel.worstStretch, a.protect.after.worstStretch, 1e-7);
+  // The after-swap stretch map the page replays is the full rerun's own map.
+  assert.equal(a.protect.after.shortMap, rerun.funnel.shortMap); assert.equal(a.protect.after.shortStretches, 0);
+  assert.equal(a.protect.after.shortMap.length, a.funnel.shortMap.length); assert.ok(a.funnel.shortStretches > 0);
 });
 test('protect sizes to the bill plus the 2% margin; one cent less falls below it on full replay', async () => {
   const f = fake(); const a = await runCheck(stated(), f.deps); const p = a.protect;
@@ -620,7 +623,9 @@ test('not enough SOL returns the maximum candidate and a plain limitReason', asy
   const f = fake(); const a = await runCheck(stated({ bill: 1e9 }), f.deps);
   assert.equal(a.protect.possible, true); assert.equal(a.protect.after.verdict, 'short'); assert.match(a.protect.limitReason, /^In the same worst stretch, all your SOL \(keeping 0\.02 for fees\) gets you to ARS [\d,]+\. That leaves ARS [\d,]+ to cover;/);
   assert.ok(10 - a.protect.solEstimate >= 0.02); assert.ok(10 - a.protect.solEstimate < 0.021);
-  approx((await recheckProtect(a, f.deps)).funnel.worstStretch, a.protect.after.worstStretch, 1e-7);
+  const rerun = await recheckProtect(a, f.deps);
+  approx(rerun.funnel.worstStretch, a.protect.after.worstStretch, 1e-7);
+  assert.equal(a.protect.after.shortMap, rerun.funnel.shortMap); assert.equal(a.protect.after.shortStretches, rerun.funnel.shortStretches);
 });
 for (const amount of [0, 0.01, 0.02]) test(`no protect swap at ${amount} SOL`, async () => {
   const f = fake(); const a = await runCheck(stated({ holdings: [{ mint: SOL.mint, amount }], bill: 1000 }), f.deps);

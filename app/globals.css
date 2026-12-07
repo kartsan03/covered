@@ -207,7 +207,9 @@ select {
   font-weight: 400;
 }
 
-.key-number {
+/* The one text use of the signal colour: a short amount (the answer's, and the replay's while it is short). */
+.key-number,
+.replay-amount.is-short {
   color: var(--signal);
 }
 
@@ -1322,6 +1324,15 @@ select.field-input option {
 .hc-number span { font-family: var(--font-geist-sans), system-ui, sans-serif; font-size: 16px; letter-spacing: 0; color: var(--bone-2); }
 .hc-scope, .hc-protect { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--bone-2); }
 .hc-protect { margin: 0; color: var(--bone); }
+.hc-replay { appearance: none; display: inline-block; margin: 2px 0 0; padding: 1px 10px; border: 1px solid var(--bone-line); border-radius: 999px; background: transparent; color: var(--bone); font: inherit; font-size: 13px; font-weight: 500; line-height: 1.5; white-space: nowrap; cursor: pointer; transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease; }
+.hc-replay:hover { border-color: var(--bone-2); transform: translateY(-1px); }
+.hc-replay[aria-pressed="true"] { background: var(--bone); border-color: var(--bone); color: var(--wave-ink, #13254a); }
+.hc-replay:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
+.hc-number { transition: color 0.3s ease; }
+.hc-note-asof { display: none; }
+@media (max-width: 479px) { .hc-asof { display: none; } .hc-note-asof { display: inline; } }
+/* Short phones keep the main button above 640 px; the full replay is in the answer below the card. */
+@media (max-width: 479px) and (max-height: 720px) { .hc-replay { display: none; } }
 .hc-cta { height: 44px; width: 100%; font-size: 15px; }
 .hc-note { margin: -2px 0 0; font-size: 12px; color: var(--bone-2); text-align: center; }
 
@@ -1394,8 +1405,8 @@ select.field-input option {
 @media (prefers-reduced-motion: reduce) {
   .hero-nav, .hero-title, .hero-sub, .hero-card, .hero-art, .hero-art img, .hero-grain, .shell-embedded > * { animation: none !important; }
   .hero-art, .hero-grain { clip-path: none; }
-  .hero-btn, .hc-pill, .hc-sample, .hc-range::-webkit-slider-thumb, .hc-range::-moz-range-thumb { transition: none; }
-  .hero-btn:hover, .hc-pill:hover:not(.is-on), .hc-range:hover::-webkit-slider-thumb, .hc-range:active::-webkit-slider-thumb, .hc-range:hover::-moz-range-thumb, .hc-range:active::-moz-range-thumb { transform: none; }
+  .hero-btn, .hc-pill, .hc-sample, .hc-replay, .hc-number, .hc-range::-webkit-slider-thumb, .hc-range::-moz-range-thumb { transition: none; }
+  .hero-btn:hover, .hc-replay:hover, .hc-pill:hover:not(.is-on), .hc-range:hover::-webkit-slider-thumb, .hc-range:active::-webkit-slider-thumb, .hc-range:hover::-moz-range-thumb, .hc-range:active::-moz-range-thumb { transform: none; }
 }
 
 /* /check (form and answer) in the home page's scene: the print stays behind the page with the wave on the left, the
@@ -1448,7 +1459,6 @@ body:has(.wave-app) { background: transparent; }
 /* The form's title on the sky, as on the home page. */
 .wave-intro { padding: clamp(4px, 2vh, 24px) 0 4px; }
 .wave-title { margin: 0; font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: clamp(32px, 2.8vw, 42px); line-height: 1.04; letter-spacing: -0.012em; color: var(--ink); text-wrap: balance; }
-.wave-intro .prices-from { margin-top: 10px; }
 
 /* Cards: the home card's glass and density. */
 .wave-app .card, .wave-app .bill-card, .wave-app .hero-metric, .wave-app > .bar, .wave-app > .links-row, .wave-app > .ft {
@@ -1524,7 +1534,6 @@ body:has(.wave-app) { background: transparent; }
 .wave-app > :nth-child(4) { animation-delay: 0.38s; }
 .wave-app > :nth-child(n+5) { animation-delay: 0.46s; }
 .wave-title { animation: hero-in 0.55s cubic-bezier(0.25, 0.8, 0.25, 1) 0.08s both; }
-.wave-intro .prices-from { animation: hero-in 0.55s cubic-bezier(0.25, 0.8, 0.25, 1) 0.16s both; }
 .wave-app .bill-card > .bill-row, .wave-app .bill-summary-row { animation: hero-in 0.5s cubic-bezier(0.25, 0.8, 0.25, 1) 0.34s both; }
 .wave-app .bill-card > :nth-child(2), .wave-app .bill-summary-row:nth-child(2) { animation-delay: 0.4s; }
 .wave-app .bill-card > :nth-child(3), .wave-app .bill-summary-row:nth-child(3) { animation-delay: 0.46s; }
@@ -1544,10 +1553,77 @@ body:has(.wave-app) { background: transparent; }
   .wave-app .strip-wallet, .wave-app .strip-worst-bar { animation: wave-grow linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wave-backdrop img, .wave-app > *, .wave-title, .wave-intro .prices-from, .wave-app .bill-card > .bill-row, .wave-app .bill-summary-row,
+  .wave-backdrop img, .wave-app > *, .wave-title, .wave-app .bill-card > .bill-row, .wave-app .bill-summary-row,
   .wave-app .headline-sentence .pri, .wave-app .headline-sentence .scope-line, .wave-app .bill-stamp > .sec, .wave-app .value-chart polyline,
   .wave-app .chart-dot, .wave-app .chart-start, .wave-app .chart-bill, .wave-app .chart-axis, .wave-app .answer-details > *,
   .wave-app .strip-wallet, .wave-app .strip-worst-bar { animation: none !important; }
+  .replay-strip rect, .replay-fill, .replay-amount, .replay-opt, .proof-btn { transition: none !important; }
+  .proof-read, .proof-stale, .proof-age-fill { animation: none !important; }
+  .proof-btn:hover:not(:disabled) { transform: none; }
   .wave-app .btn-primary, .wave-app .btn-secondary, .wave-app .due-pick, .wave-app .sample-pill, .wave-app .field-input { transition: none; }
   .wave-app .btn-primary:hover:not(:disabled), .wave-app .btn-secondary:hover:not(:disabled), .wave-app .due-pick:hover:not([aria-pressed="true"]) { transform: none; }
+}
+
+/* Protect replay: one tap applies the proposed swap to the same past year; the bill line stays where it is while the
+   worst stretch, the short-or-spare amount and every stretch of the year move to their after-swap values. */
+.replay { display: grid; gap: 10px; }
+.replay-bare { margin-top: 2px; padding-top: 14px; border-top: 1px solid var(--line); }
+.replay-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.replay-title { margin: 0; color: var(--ink); font-weight: 500; }
+.replay-toggle { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }
+.replay-opt { appearance: none; border: 0; border-radius: 999px; padding: 5px 13px; background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; line-height: 1.3; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease; }
+.replay-opt:hover { color: var(--ink); }
+.replay-opt[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+.replay-opt:focus-visible, .proof-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.replay-number { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.replay-amount { font-variant-numeric: tabular-nums; transition: color 0.3s ease; }
+.replay-word { color: var(--ink-2); }
+.replay-gauge { position: relative; height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.replay-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--ink); transition: background-color 0.3s ease; }
+.replay-fill.is-short { background: var(--signal); }
+.replay-bill { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
+.replay-scale { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; font-variant-numeric: tabular-nums; }
+.replay-strip { display: block; width: 100%; height: 18px; margin-top: 2px; }
+.replay-strip rect { fill: color-mix(in srgb, var(--ink) 16%, transparent); transition: fill 0.35s ease; }
+.replay-strip rect.is-short { fill: var(--signal); }
+.replay-count, .replay-note { margin: 0; }
+
+/* The swap that ran once for real, with its two checks. */
+.proof { display: grid; gap: 10px; }
+.proof-k, .proof-title { margin: 0; }
+.proof-facts { display: grid; margin: 0; }
+.proof-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.proof-facts dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.proof-facts a { color: inherit; }
+.proof-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.proof-btn { appearance: none; border: 1px solid var(--primary); border-radius: 8px; padding: 9px 14px; background: var(--primary); color: var(--primary-foreground); font: inherit; font-size: 14px; line-height: 1.3; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, border-color 0.15s ease; }
+.proof-btn-quiet { background: transparent; border-color: var(--line); color: var(--ink); }
+.proof-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.proof-btn-quiet:hover:not(:disabled) { border-color: var(--ink-2); }
+.proof-btn:disabled { opacity: 0.65; cursor: progress; }
+.proof-out { display: grid; gap: 12px; }
+.proof-out:empty { display: none; }
+.proof-read, .proof-stale { display: grid; gap: 6px; animation: hero-in 0.45s cubic-bezier(0.25, 0.8, 0.25, 1) both; }
+.proof-read p, .proof-stale p { margin: 0; }
+.proof-tick { margin-right: 4px; }
+@keyframes proof-age { from { width: 0; } to { width: var(--held); } }
+.proof-age { position: relative; height: 8px; margin-top: 22px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.proof-age-fill { position: absolute; inset: 0 auto 0 0; width: var(--held); border-radius: inherit; background: var(--ink); animation: proof-age 1.3s linear both; }
+.proof-stale[data-state="done"] .proof-age-fill { background: var(--signal); }
+.proof-age-limit { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--signal); }
+.proof-age-scale { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+.proof-age-mark { position: absolute; bottom: 14px; transform: translateX(-100%); padding-right: 6px; white-space: nowrap; color: var(--ink-2); }
+.wave-app .proof-title { font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 26px; line-height: 1.15; letter-spacing: -0.005em; }
+.wave-app .replay-amount { font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 34px; line-height: 1.05; }
+
+/* The official on-dark lockups, a little larger inside the navy cards so GeckoTerminal's purple wordmark reads. */
+.wave-app .card .prices-from img, .wave-app .bill-card .prices-from img, .wave-app > .ft .ft-logo { height: 21px; }
+
+/* Phones: the answer's header is one short line, "6 Dec · EUR · Edit". */
+.hd .hd-short { display: none; }
+@media (max-width: 599px) {
+  .hd .hd-long { display: none; }
+  .hd .hd-short { display: inline; }
+  .hd .hd-result { flex-wrap: nowrap; gap: 0; white-space: nowrap; }
+  .hd .hd-result > .hd-short ~ *::before { content: '\00b7'; margin: 0 8px; color: var(--ink-2); }
 }

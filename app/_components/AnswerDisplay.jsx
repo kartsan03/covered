@@ -42,6 +42,8 @@ import Footer, { PricesFrom } from './Footer.jsx';
 import LastCheckBanner from './LastCheckBanner.jsx';
 import LocalAsOf from './LocalAsOf.jsx';
 import ProtectFlow from './ProtectFlow.jsx';
+import ProtectReplay from './ProtectReplay.jsx';
+import SwapProofCard from './SwapProofCard.jsx';
 import ReminderLink from './ReminderLink.jsx';
 import { ModeToggle } from './ui/mode-toggle.jsx';
 import { Alert, AlertDescription } from './ui/alert.jsx';
@@ -203,6 +205,7 @@ export default function AnswerDisplay({
   justProtected = false,
   study = null,
   embedded = false,
+  swapProof = null,
 }) {
   const isSample = mode === 'sample';
   // Under the home page's first screen: that screen holds the header, the h1 and the example switch.
@@ -263,11 +266,13 @@ export default function AnswerDisplay({
       {embedded ? <p className="meta below-label">The {currency} example in full: the bill and due date it was built with.</p> : null}
       {embedded ? null : <header className="hd meta">
         <Link href="/" className="hd-brand">Covered</Link>
-        <div className="hd-right">
-          <LocalAsOf asOf={answer.asOf} sample={isSample} />
+        <div className="hd-right hd-result">
+          {/* Phones get one short line: "6 Dec · EUR · Edit". */}
+          <span className="hd-long"><LocalAsOf asOf={answer.asOf} sample={isSample} /></span>
+          <time className="hd-short" dateTime={answer.asOf}>{formatDate(answer.asOf)}</time>
           <span>{currency}</span>
           {!isSample && wallet ? (
-            <Link href={`${checkPath}&edit=1`}>Edit inputs</Link>
+            <Link href={`${checkPath}&edit=1`}><span className="hd-long">Edit inputs</span><span className="hd-short">Edit</span></Link>
           ) : null}
         </div>
         <ModeToggle />
@@ -376,6 +381,13 @@ export default function AnswerDisplay({
           <ProtectFlow answer={answer} checkedWallet={wallet} />
         )
       ) : null}
+
+      {isShort && protect?.possible && protect.after ? (
+        <ProtectReplay currency={currency} bill={answer.inputs.bill} days={answer.inputs.window}
+          before={{ worstStretch: answer.funnel.worstStretch, verdict: answer.verdict, shortBy: answer.shortBy, spare: answer.spare, shortMap: answer.funnel.shortMap }}
+          after={protect.after} />
+      ) : null}
+      {isShort && swapProof ? <SwapProofCard proof={swapProof} /> : null}
 
       {isSample ? <StudyCard study={study} /> : null}
 

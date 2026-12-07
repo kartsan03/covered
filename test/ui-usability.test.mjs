@@ -22,6 +22,7 @@ import * as serverCheck from '../lib/server/check.mjs';
 import example from '../data/fixtures/answer-example.json' with { type: 'json' };
 import { isButton, textOf, uiModule } from './ui-components.mjs';
 import * as sampleGrid from '../lib/sample-grid.mjs';
+import { getSwapProof } from '../lib/server/swap-proof.mjs';
 
 const require = createRequire(import.meta.url);
 const compiled = new Map();
@@ -70,6 +71,10 @@ function load(file, imports = {}, globals = {}) {
 
 // The print behind the /check screens has no imports of its own: every page that renders it gets the real one.
 shared['./WaveBackdrop.jsx'] = shared['../_components/WaveBackdrop.jsx'] = load('_components/WaveBackdrop.jsx');
+// The replay and the proof card render inside every short answer; tests get the real ones.
+shared['../../lib/client/protect.mjs'] = protectClient;
+shared['./ProtectReplay.jsx'] = load('_components/ProtectReplay.jsx');
+shared['./SwapProofCard.jsx'] = load('_components/SwapProofCard.jsx');
 
 // Match the existing protect-flow tests: retain hook state and invoke the actual UI handlers.
 function mountable(file, props, imports = {}, globals = {}) {
@@ -769,8 +774,30 @@ test('home hero opens on exactly the full example answer: same number, worst str
   assert.doesNotMatch(text(), /\b(safe|guaranteed?|count on)\b/i);
   const cta = view.find(n => /hc-cta/.test(n.props?.className || ''));
   assert.equal(cta.props.href, checkInput.buildCheckPath({ currency: c, bill: answer.inputs.bill, dueDate: answer.inputs.dueDate }));
-  assert.equal(view.all(n => n.props?.['aria-pressed'] !== undefined).length, 4);
+  assert.equal(view.all(n => String(n.props?.className || '').split(' ').includes('hc-pill')).length, 4);
   assert.equal(view.find(n => n.props?.['aria-pressed'] === true).props.children, '3 weeks');
+  assert.match(html, /prices of 6 Dec/);
+});
+
+test('home hero: one tap applies the proposed swap to the same year with the bill fixed, and a second tap undoes it', () => {
+  for (const id of ['ars', 'php']) {
+    const { answer, view, settle, text } = hero(id);
+    const c = answer.inputs.currency, after = answer.protect.after;
+    const toggle = () => view.find(n => /hc-replay/.test(n.props?.className || ''));
+    assert.equal(toggle().props['aria-pressed'], false);
+    assert.equal(toggle().props.children, 'Apply this swap');
+    toggle().props.onClick();
+    settle();
+    assert.equal(toggle().props['aria-pressed'], true);
+    // The bill row does not move; only the worst stretch and the short-or-spare amount do.
+    assert.ok(text().includes(format.formatMoney(answer.inputs.bill, c)));
+    assert.ok(text().includes(`With the swap, the past year's worst ${answer.inputs.window} days would leave ${format.formatMoney(after.worstStretch, c)} of this wallet.`));
+    assert.ok(text().includes(after.verdict === 'covered' ? `${format.formatMoney(after.spare, c)} to spare` : `${format.formatMoney(after.shortBy, c)} short`));
+    toggle().props.onClick();
+    settle();
+    assert.ok(text().includes(`${format.formatMoney(answer.shortBy, c)} short`));
+    assert.equal(toggle().props.children, 'Apply this swap');
+  }
 });
 
 test('home hero slider and due-date buttons show the grid answer for each bill and date, and the check link follows them', () => {
@@ -819,7 +846,7 @@ test('answer display stamps the bill card with Bill, Due, and Paid from rows abo
   assert.match(html, new RegExp(`<dt class="meta">Paid from</dt><dd class="base bill-summary-val"><span class="code">${base58.shortHash(ACCOUNT, 6, 6)}</span></dd>`));
   assert.ok(html.indexOf('<dl class="bill-summary">') < html.indexOf('<div class="bill-stamp">'));
   assert.ok(html.indexOf('<div class="bill-stamp">') < html.indexOf('role="img"'));
-  assert.ok(html.indexOf('role="img"') > html.indexOf('aria-label="Value steps"'), 'Legacy answers keep the year strip in details');
+  assert.ok(html.indexOf('class="stretch-strip"') > html.indexOf('aria-label="Value steps"'), 'Legacy answers keep the year strip in details');
 
   // Sample mode shows example holdings in Paid from and compact switcher bar above the card.
   const sampleHtml = renderToStaticMarkup(React.createElement(Answer, {
@@ -998,7 +1025,7 @@ test('short answers have one Protect action, sample params prefill the form, and
   assert.match(html, /class="[^"]*\bbtn-secondary"[^>]*>Copy check-in link/);
 });
 
-test('home, check and method first cards contain official logos and each page has one footer disclaimer', async () => {
+test('home and method first cards and the check form\'s footer card contain official logos; each page has one footer disclaimer', async () => {
   const Footer = load('_components/Footer.jsx');
   const Home = answerComponent();
   const Check = load('check/page.jsx', {
@@ -1016,8 +1043,11 @@ test('home, check and method first cards contain official logos and each page ha
   ];
   for (const page of pages) {
     const html = renderToStaticMarkup(page);
-    const card = html.match(/<section class="(?:(?:bill-card )?hero-metric|wave-intro)".*?<\/section>/)[0];
-    assert.match(card, /Prices from/);
+    const first = html.match(/<section class="(?:(?:bill-card )?hero-metric|wave-intro)".*?<\/section>/)[0];
+    // The /check form shows the logos once, in the footer card right under the form (no second row above it).
+    const card = first.includes('wave-intro') ? html.match(/<footer class="ft">.*?<\/footer>/)[0] : first;
+    if (card === first) assert.match(card, /Prices from/);
+    else assert.doesNotMatch(first, /Prices from|lockup/);
     for (const [site, brand] of [['https://www.coingecko.com/en/api', 'coingecko'], ['https://www.geckoterminal.com', 'geckoterminal']]) {
       assert.ok(card.includes(`href="${site}"`));
       assert.ok(card.includes(`src="/brand/${brand}-lockup-dark-bg.svg"`));
@@ -1138,4 +1168,97 @@ test('a covered answer is qualified for each kind of partial check, and its shar
   }
   assert.doesNotMatch(cardQuery.buildCardPath({ ...base, verdict: 'short', shortBy: 5, spare: 0, notes: cases[0][0].notes }), /pc=1/);
   assert.doesNotMatch(cardQuery.buildCardPath(base), /pc=1/);
+});
+
+const reduced = { window: { matchMedia: () => ({ matches: true }) } };
+const button = (ui, label) => ui.find(node => isButton(node) && textOf(node) === label);
+const sample = id => serverCheck.getSamples().find(a => a.inputs.sampleId === id);
+function replayProps(answer) {
+  return {
+    currency: answer.inputs.currency, bill: answer.inputs.bill, days: answer.inputs.window, after: answer.protect.after,
+    before: { worstStretch: answer.funnel.worstStretch, verdict: answer.verdict, shortBy: answer.shortBy, spare: answer.spare, shortMap: answer.funnel.shortMap },
+  };
+}
+
+test('protect replay: one tap moves the same year to its after-swap stretches with the bill fixed; PHP still shows the gap left', () => {
+  const php = sample('php');
+  const ui = mountable('_components/ProtectReplay.jsx', replayProps(php), {}, reduced);
+  ui.mount();
+  let html = ui.html();
+  assert.match(html, /data-on="before"/);
+  assert.match(html, /Short in 117 of the past year&#x27;s 335 stretches of 30 days\./);
+  assert.equal(html.split('class="is-short"').length - 1, 117);
+  button(ui, 'With the swap').props.onClick();
+  ui.render(); ui.mount();
+  html = ui.html();
+  assert.match(html, /data-on="after"/);
+  assert.match(html, /Short in 9 of the past year&#x27;s 335 stretches of 30 days\./);
+  assert.equal(html.split('class="is-short"').length - 1, 9);
+  assert.match(html, /class="sec replay-amount is-short">PHP 63\.02</);
+  assert.match(html, /Bill PHP 12,000/);
+  assert.match(html, /PHP 63\.02 is left to cover from tokens you can sell yourself\./);
+
+  const ars = mountable('_components/ProtectReplay.jsx', replayProps(sample('ars')), {}, reduced);
+  ars.mount();
+  button(ars, 'With the swap').props.onClick();
+  ars.render(); ars.mount();
+  const after = ars.html();
+  assert.match(after, /Short in none of the past year&#x27;s 344 stretches of 21 days\./);
+  assert.doesNotMatch(after, /is left to cover|is-short/);
+});
+
+test('protect replay draws no strip when a stretch map is missing or the two maps differ in length', () => {
+  const props = replayProps(sample('try'));
+  const html = renderToStaticMarkup(React.createElement(load('_components/ProtectReplay.jsx'), { ...props, after: { ...props.after, shortMap: '01' } }));
+  assert.doesNotMatch(html, /replay-strip|stretches of/);
+  assert.match(html, /class="replay-gauge"/);
+});
+
+test('swap proof card: the stale-quote button runs the app own 30-second rule and is refused before signing', () => {
+  const ui = mountable('_components/SwapProofCard.jsx', { proof: getSwapProof() }, {}, { ...reduced, setTimeout: fn => fn(), clearTimeout() {} });
+  assert.match(ui.html(), /This Protect swap has already run for real/);
+  assert.match(ui.html(), /0\.25 SOL → 0\.0745 SOL \+ 9\.95 EURC/);
+  assert.match(ui.html(), /href="https:\/\/solscan\.io\/tx\/3PPYKW3Z/);
+  button(ui, 'Try a 35.5-second-old quote').props.onClick();
+  const html = ui.html();
+  assert.match(html, /data-state="done"/);
+  assert.match(html, /Refused before signing: the quote was 35\.5 s old, and Covered never sends one older than 30 s\. Nothing was signed or sent;/);
+  assert.match(html, /30 s limit/);
+});
+
+test('swap proof card: re-reading from Solana goes through our own route and flips the replay to after only when both balance sets match', async () => {
+  const proof = getSwapProof();
+  const urls = [];
+  const reply = (ok, body) => async url => { urls.push(url); return { ok, json: async () => body }; };
+  const matched = { slot: 478283730, succeeded: true, viaJupiter: true, solBefore: 0.25, solAfter: 0.074529664, readAt: '2026-12-07T00:37:34.000Z',
+    tokens: [{ symbol: 'EURC', before: 0, after: 9.95 }], matches: { before: true, after: true } };
+  const ui = mountable('_components/SwapProofCard.jsx', { proof }, {}, { ...reduced, fetch: reply(true, matched) });
+  assert.match(ui.html(), /data-on="before"/);
+  await button(ui, 'Re-read it from Solana').props.onClick();
+  let html = ui.html();
+  assert.deepEqual(urls, ['/api/swap-proof']);
+  assert.match(html, /finalized in slot 478,283,730, succeeded, routed by Jupiter/);
+  assert.match(html, /data-on="after"/);
+
+  const mismatched = mountable('_components/SwapProofCard.jsx', { proof }, {}, { ...reduced, fetch: reply(true, { ...matched, matches: { before: true, after: false } }) });
+  await button(mismatched, 'Re-read it from Solana').props.onClick();
+  assert.match(mismatched.html(), /data-on="before"/);
+
+  const down = mountable('_components/SwapProofCard.jsx', { proof }, {}, { ...reduced, fetch: reply(false, { message: 'Solana did not answer just now. The record above is unchanged; try again in a minute.' }) });
+  await button(down, 'Re-read it from Solana').props.onClick();
+  html = down.html();
+  assert.match(html, /Solana did not answer just now\. The record above is unchanged/);
+  assert.match(html, /data-on="before"/);
+});
+
+test('a short answer shows the swap replay and, when given, the mainnet proof inline; without the proof only the replay', () => {
+  const Answer = answerComponent();
+  const php = sample('php');
+  const withProof = renderToStaticMarkup(React.createElement(Answer, { answer: php, mode: 'sample', swapProof: getSwapProof() }));
+  assert.match(withProof, /<section class="replay card"/);
+  assert.match(withProof, /<section class="proof card"/);
+  assert.ok(withProof.indexOf('class="replay card"') < withProof.indexOf('class="proof card"'));
+  const plain = renderToStaticMarkup(React.createElement(Answer, { answer: php, mode: 'sample' }));
+  assert.match(plain, /<section class="replay card"/);
+  assert.doesNotMatch(plain, /class="proof card"/);
 });

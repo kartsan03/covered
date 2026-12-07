@@ -50,11 +50,18 @@ export default function HomeHero({ answer, grid, samples = [] }) {
   const [day, setDay] = useState(answer.inputs.window);
   const bills = useMemo(() => [...new Set((grid?.points || []).filter(p => p.days === day).map(p => p.bill))].sort((a, b) => a - b), [grid, day]);
   const [bill, setBill] = useState(answer.inputs.bill);
+  // One tap applies the proposed swap to the same past year; the bill stays where it is.
+  const [withSwap, setWithSwap] = useState(false);
   const index = Math.max(0, bills.indexOf(bill));
   const point = gridPoint(grid, day, bills[index]);
-  const short = point?.verdict === 'short';
-  const shown = useEasedNumber(point ? (short ? point.shortBy : point.spare) : 0);
+  const after = point?.verdict === 'short' && point.protect?.possible ? point.protect.after : null;
+  const replaying = Boolean(after && withSwap);
+  const worst = point ? (replaying ? after.worstStretch : point.worstStretch) : 0;
+  // Worst stretch minus the bill, eased: below zero is short, at or above zero is to spare.
+  const gap = useEasedNumber(point ? worst - point.bill : 0);
   if (!point) return null;
+  const short = gap < 0;
+  const shown = Math.abs(gap);
   const checkPath = buildCheckPath({ currency, bill: point.bill, dueDate: point.dueDate });
   const stretch = point.worstWindow;
   const protect = protectLine(point, currency);
@@ -90,7 +97,7 @@ export default function HomeHero({ answer, grid, samples = [] }) {
         <div className="hero-card" role="group" aria-label="Example wallet">
           <div className="hc-top">
             <div className="hc-who">
-              <span className="hc-k">Example wallet</span>
+              <span className="hc-k">Example wallet<span className="hc-asof"> · prices of {formatDate(answer.asOf)}</span></span>
               <span className="hc-holdings">{formatSampleHoldings(answer)}</span>
             </div>
             {samples.length > 1 ? (
@@ -133,14 +140,20 @@ export default function HomeHero({ answer, grid, samples = [] }) {
               {formatMoney(shown, currency)} <span>{short ? 'short' : 'to spare'}</span>
             </p>
             <p className="hc-scope">
-              The past year&apos;s worst {point.days} days{stretch?.start ? ` (${formatDate(stretch.start)} to ${formatDate(stretch.end)})` : ''} would leave {formatMoney(point.worstStretch, currency)} of this wallet.
+              {replaying
+                ? <>With the swap, the past year&apos;s worst {point.days} days would leave {formatMoney(after.worstStretch, currency)} of this wallet.</>
+                : <>The past year&apos;s worst {point.days} days{stretch?.start ? ` (${formatDate(stretch.start)} to ${formatDate(stretch.end)})` : ''} would leave {formatMoney(point.worstStretch, currency)} of this wallet.</>}
             </p>
           </div>
 
-          {protect ? <p className="hc-protect">{protect}</p> : !short ? <p className="hc-protect">Nothing to do for this bill.</p> : null}
+          {protect ? (
+            <p className="hc-protect">
+              {protect}{after ? <>{' '}<button type="button" className="hc-replay" aria-pressed={replaying} onClick={() => setWithSwap(v => !v)}>{replaying ? 'Back to as it is' : 'Apply this swap'}</button></> : null}
+            </p>
+          ) : point.verdict !== 'short' ? <p className="hc-protect">Nothing to do for this bill.</p> : null}
 
           <Link href={checkPath} className="hero-btn hero-btn-solid hc-cta">Check my own wallet for this bill <span aria-hidden="true">→</span></Link>
-          <p className="hc-note">History, not a forecast. Not financial advice.</p>
+          <p className="hc-note"><span className="hc-note-asof">Prices of {formatDate(answer.asOf)}. </span>History, not a forecast. Not financial advice.</p>
         </div>
         </div>
       </div>
