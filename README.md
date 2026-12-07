@@ -21,7 +21,7 @@ node scripts/swap-proof.mjs 3PPYKW3ZyA2kG6XVTnXnSdCk27ZEXPbV24UvCSwLNCHGZAsM4mVm
 
 Each claim, the commit that pins it and the command that checks it: [docs/EVIDENCE_LEDGER.md](docs/EVIDENCE_LEDGER.md).
 
-<img src="docs/loop.gif" width="640" alt="Example wallet, 13 seconds: the home screen, the ARS example (ARS 32,794 short), its Protect button, then the check form with the same bill">
+<img src="docs/loop.gif" width="640" alt="Example wallet, 14 seconds: the home screen shows ARS 20,068 short with an orange stress wave; Apply this swap turns it to ARS 9,004 to spare in teal; then the swap already run on Solana mainnet (transaction 3PPYKW3Z...) and the check form">
 
 <img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 20,068 short of an ARS 450,000 bill, with the bill slider and due-date buttons"> <img src="docs/check-form-phone.png" width="260" alt="The live check form on a phone: currency, amount, due date and the wallet to read">
 

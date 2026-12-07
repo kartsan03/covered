@@ -389,3 +389,19 @@ test('share cards say how many drops show in real prices when some need a stand-
   // Old answers without the flag keep the plain count.
   delete answer.funnel.shortDrops[0].observed; assert.doesNotMatch(buildCardPath(answer),/od=/);
 });
+
+test('/card reads every face from app/fonts, so the fonts ship with the route', () => {
+  const source = readFileSync(new URL('../app/card/route.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /node_modules/, 'no font read from node_modules at run time');
+  const fonts = new URL('../app/fonts/', import.meta.url);
+  for (const file of ['AtkinsonHyperlegibleNext-Regular.ttf', 'AtkinsonHyperlegibleNext-Bold.ttf', 'GeistMono-Regular.ttf', 'GeistMono-SemiBold.ttf']) {
+    assert.ok(source.includes(`'${file}'`), file);
+    assert.ok(statSync(new URL(file, fonts)).size > 20000, file);
+  }
+  // The Geist Mono files are the package's own, unchanged.
+  for (const file of ['GeistMono-Regular.ttf', 'GeistMono-SemiBold.ttf']) {
+    const pkg = readFileSync(new URL(`../node_modules/geist/dist/fonts/geist-mono/${file}`, import.meta.url));
+    assert.ok(readFileSync(new URL(file, fonts)).equals(pkg), file);
+  }
+  assert.match(readFileSync(new URL('GeistMono-OFL.txt', fonts), 'utf8'), /SIL Open Font License, Version 1\.1/);
+});

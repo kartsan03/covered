@@ -15,15 +15,14 @@ export const dynamic = 'force-dynamic';
 let cachedFonts;
 function loadFonts() {
   if (cachedFonts) return cachedFonts;
-  // Static 400/700 cuts of the page's variable text face: the image renderer cannot read a weight axis.
-  const text = join(process.cwd(), 'app', 'fonts');
-  // Geist Mono, the page's figure face, from the geist package's static files.
-  const mono = join(process.cwd(), 'node_modules', 'geist', 'dist', 'fonts', 'geist-mono');
+  // Every face is a static file in app/fonts, so it ships with the route: the image renderer cannot read a weight
+  // axis, so the text face comes as 400/700 cuts and Geist Mono, the page's figure face, as its 400/600 files.
+  const fonts = join(process.cwd(), 'app', 'fonts');
   cachedFonts = [
-    { name: 'Atkinson Hyperlegible Next', data: readFileSync(join(text, 'AtkinsonHyperlegibleNext-Regular.ttf')), weight: 400, style: 'normal' },
-    { name: 'Atkinson Hyperlegible Next', data: readFileSync(join(text, 'AtkinsonHyperlegibleNext-Bold.ttf')), weight: 700, style: 'normal' },
-    { name: 'Geist Mono', data: readFileSync(join(mono, 'GeistMono-Regular.ttf')), weight: 400, style: 'normal' },
-    { name: 'Geist Mono', data: readFileSync(join(mono, 'GeistMono-SemiBold.ttf')), weight: 600, style: 'normal' },
+    { name: 'Atkinson Hyperlegible Next', data: readFileSync(join(fonts, 'AtkinsonHyperlegibleNext-Regular.ttf')), weight: 400, style: 'normal' },
+    { name: 'Atkinson Hyperlegible Next', data: readFileSync(join(fonts, 'AtkinsonHyperlegibleNext-Bold.ttf')), weight: 700, style: 'normal' },
+    { name: 'Geist Mono', data: readFileSync(join(fonts, 'GeistMono-Regular.ttf')), weight: 400, style: 'normal' },
+    { name: 'Geist Mono', data: readFileSync(join(fonts, 'GeistMono-SemiBold.ttf')), weight: 600, style: 'normal' },
   ];
   return cachedFonts;
 }

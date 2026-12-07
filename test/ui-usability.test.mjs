@@ -1366,3 +1366,16 @@ test('answer tools open and download the share card in one click, and its link n
   assert.ok(tools.includes(`<a href="${cardPath}" download="covered-ars-2026-12-23.png">Download card</a>`));
   assert.ok(!tools.includes(ACCOUNT), 'no wallet in the share-card links');
 });
+
+test('StressWave repaints after a resize clears the canvas, even with reduced motion', () => {
+  const source = readFileSync(new URL('../app/_components/StressWave.jsx', import.meta.url), 'utf8');
+  const size = source.slice(source.indexOf('const size = () => {'), source.indexOf('size();'));
+  assert.match(size, /canvas\.width = W; canvas\.height = H;/);
+  // Resizing the canvas wipes it; the resize handler must queue a paint, since reduced motion stops the frame loop.
+  assert.match(size, /if \(!frame\) frame = requestAnimationFrame\(draw\);/);
+});
+
+test('the swap proof keeps its fact labels on one line', () => {
+  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  assert.match(css, /\.proof-facts dt \{ flex: none; white-space: nowrap; \}/);
+});

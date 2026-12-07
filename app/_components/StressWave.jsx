@@ -70,6 +70,8 @@ export default function StressWave({ wave, beam, showAfter = false, matches = tr
       H = Math.round(clamp((W * r.height) / Math.max(1, r.width), 120, 320));
       canvas.width = W; canvas.height = H;
       img = ctx.createImageData(W, H);
+      // Setting the canvas size clears it; with reduced motion no frame loop is running, so paint once more.
+      if (!frame) frame = requestAnimationFrame(draw);
     };
     size();
     const ro = new ResizeObserver(size);
@@ -144,7 +146,6 @@ export default function StressWave({ wave, beam, showAfter = false, matches = tr
       if (visible && busy) frame = requestAnimationFrame(draw);
     }
     live.current.redraw = () => { if (!frame) frame = requestAnimationFrame(draw); };
-    frame = requestAnimationFrame(draw);
     return () => { cancelAnimationFrame(frame); ro.disconnect(); io.disconnect(); };
   }, [valid, wave, after]);
 

@@ -51,7 +51,10 @@ SOFTWARE.
 ## Geist and Geist Mono (SIL Open Font License 1.1)
 
 Loaded from the `geist` npm package. Copyright (c) 2023 Vercel, in collaboration with basement.studio. The full
-licence text ships in `node_modules/geist/LICENSE.txt` and at https://openfontlicense.org.
+licence text ships in `node_modules/geist/LICENSE.txt` and at https://openfontlicense.org. The share card (`/card`)
+uses two of the package's static files, `GeistMono-Regular.ttf` (400) and `GeistMono-SemiBold.ttf` (600), copied
+unchanged into `app/fonts/` so they ship with the route; the licence text is beside them in
+`app/fonts/GeistMono-OFL.txt`.
 
 ## Atkinson Hyperlegible Next (SIL Open Font License 1.1)
 
@@ -59,5 +62,4 @@ The text face of every page. Copyright 2020-2024 The Atkinson Hyperlegible Next 
 (https://github.com/googlefonts/atkinson-hyperlegible-next). The variable font file is in `app/fonts/`, with the full
 licence text in `app/fonts/AtkinsonHyperlegibleNext-OFL.txt`. The share card (`/card`) uses two static cuts of it,
 `AtkinsonHyperlegibleNext-Regular.ttf` (400) and `AtkinsonHyperlegibleNext-Bold.ttf` (700), made from the variable
-file with fontTools' instancer, because the image renderer cannot read a weight axis. The share card also reads
-Geist Mono's static files from the `geist` package.
+file with fontTools' instancer, because the image renderer cannot read a weight axis.
