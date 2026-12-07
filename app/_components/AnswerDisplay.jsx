@@ -632,6 +632,8 @@ export default function AnswerDisplay({
       <nav className="links-row" aria-label="Answer tools">
         <Link href="/method">Method</Link>
         <a href={cardPath} target="_blank" rel="noopener noreferrer">Share card</a>
+        {/* One click saves the same image: the card is built from the bill and the answer only, never the wallet. */}
+        <a href={cardPath} download={`covered-${currency.toLowerCase()}-${answer.inputs.dueDate}.png`}>Download card</a>
       </nav>
 
       </div>

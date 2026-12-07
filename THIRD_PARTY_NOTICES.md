@@ -57,4 +57,7 @@ licence text ships in `node_modules/geist/LICENSE.txt` and at https://openfontli
 
 The text face of every page. Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors
 (https://github.com/googlefonts/atkinson-hyperlegible-next). The variable font file is in `app/fonts/`, with the full
-licence text in `app/fonts/AtkinsonHyperlegibleNext-OFL.txt`.
+licence text in `app/fonts/AtkinsonHyperlegibleNext-OFL.txt`. The share card (`/card`) uses two static cuts of it,
+`AtkinsonHyperlegibleNext-Regular.ttf` (400) and `AtkinsonHyperlegibleNext-Bold.ttf` (700), made from the variable
+file with fontTools' instancer, because the image renderer cannot read a weight axis. The share card also reads
+Geist Mono's static files from the `geist` package.

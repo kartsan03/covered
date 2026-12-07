@@ -6,9 +6,24 @@ Will the crypto in your Solana wallet pay your next bill if the past year's wors
 
 **Live app:** _link added at publish_ · **Video (3 min):** _link added at publish_
 
+## 30-second quickstart
+
+Node 20.9 or later, no key and no wallet. Only `npm ci` and the last line (it reads the swap from Solana) use the network:
+
+```sh
+npm ci && npm test                       # the offline test suite
+node scripts/recheck.mjs --cohort        # recounts 40 of 79 (and 79 of 79 for the SOL-only rule) from data/
+node scripts/recheck.mjs --data data/swap-proof --sample before --sample after   # the mainnet swap's two answers
+npm run build && npm start               # http://localhost:3000; then, in a second terminal:
+curl -o card.png "http://localhost:3000/card?c=EUR&b=12&d=2026-12-27&spare=0.21&before=4.26&n=0&m=344"
+node scripts/swap-proof.mjs 3PPYKW3ZyA2kG6XVTnXnSdCk27ZEXPbV24UvCSwLNCHGZAsM4mVm74vD4hSQHg7sGHiqr2i84RZihfqF6Y1GC7Uk   # reads Solana
+```
+
+Each claim, the commit that pins it and the command that checks it: [docs/EVIDENCE_LEDGER.md](docs/EVIDENCE_LEDGER.md).
+
 <img src="docs/loop.gif" width="640" alt="Example wallet, 13 seconds: the home screen, the ARS example (ARS 32,794 short), its Protect button, then the check form with the same bill">
 
-<img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 32,794 short"> <img src="docs/check-form-phone.png" width="260" alt="The bill card check form on a phone">
+<img src="docs/answer-phone.png" width="260" alt="The first sample on a phone: ARS 20,068 short of an ARS 450,000 bill, with the bill slider and due-date buttons"> <img src="docs/check-form-phone.png" width="260" alt="The live check form on a phone: currency, amount, due date and the wallet to read">
 
 ## 79 trading wallets, one bill
 
@@ -64,7 +79,7 @@ The home page opens on the first of three example wallets (ARS, TRY and PHP swit
 
 The other two samples (TRY and PHP) and every number above come from `data/samples.json`; `CLAIMS.md` explains how to check each one.
 
-<img src="docs/share-card.png" width="420" alt="The share card for a check">
+<img src="docs/share-card.png" width="420" alt="The share card for the first sample: ARS 20,068 short, on bone paper in an ink frame, with no wallet address">
 
 ## Try it
 
@@ -75,7 +90,7 @@ npm test                                   # offline test suite
 
 To check any wallet, add a CoinGecko API key: copy `.env.example` to `.env.local` and set `COINGECKO_API_KEY` (server only; it never reaches the browser). `node --env-file=.env.local scripts/build-derived.mjs` refreshes the samples and the savings table. To measure real wallets, run `node --env-file=.env.local scripts/build-cohort.mjs --wallets 150 --candidates 400`. It writes aggregates to `data/cohort.json` and private wallet rows only to gitignored `data/raw/cohort-<date>.json`. This selection uses CoinGecko pool-reserve sale estimates, without Jupiter quotes; its metadata records the sampling and history limits. The headline re-read of the kept wallets with Jupiter quotes is `scripts/headline-probe.mjs`.
 
-![The answer on a desktop: the bill card, the number, the strip to scale, the funnel, the swap and the holdings](docs/answer-desktop.png)
+![The first sample on a desktop with its swap applied: ARS 9,004 to spare, and the year drawn as a stress wave, teal where the swap keeps every stretch above the bill](docs/answer-desktop.png)
 
 ## Inside a check
 

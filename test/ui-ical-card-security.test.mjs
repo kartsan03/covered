@@ -160,6 +160,57 @@ test('card query validation bounds inputs, ignores wallets, and /card renders va
   assert.equal(invalidCard.status, 400);
 });
 
+test('/card uses the Studio palette and frame, credits CoinGecko, and leaks no wallet address', async () => {
+  const source = readFileSync(new URL('../app/card/route.js', import.meta.url), 'utf8');
+  const buildTree = runInNewContext(`(${source.slice(source.indexOf('function buildCardTree'), source.indexOf('export async function GET')).trim()})`,
+    { h, formatDate, formatMoney, formatStretchCount });
+  // Real-looking Solana addresses in every parameter a caller might try, plus the signature of the proof swap.
+  const pubkey = 'BiwemDUkLiieHqqyKJDsmsRyt8x4JeLs1TDNf9JEDFfh';
+  const wallets = [pubkey, ACCOUNT, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'];
+  const leak = wallets.map(w => `&w=${w}&wallet=${w}&address=${w}&owner=${w}&pubkey=${w}`).join('');
+  const queries = [
+    '',
+    'c=ARS&b=450000&d=2026-12-23&short=20068&n=1&m=344&drops=1&od=1&ex=1',
+    'c=ARS&b=450000&d=2026-12-23&spare=12000&n=0&m=344',
+    'c=EUR&b=12&d=2026-12-27&spare=0.21&before=4.26&n=0&m=344',
+    'c=ARS&b=450000&d=2026-12-23&spare=12000&pc=1',
+  ];
+  for (const query of queries) {
+    const parsed = parseCardQuery(`${query}${leak}`);
+    assert.equal(parsed.ok, true, query);
+    assert.deepEqual(parsed.card, parseCardQuery(query).card, `wallet params change nothing: ${query}`);
+    const html = renderToStaticMarkup(buildTree(parsed.card));
+    for (const w of wallets) assert.ok(!html.includes(w), `no wallet in card markup: ${query}`);
+    assert.doesNotMatch(html, /[1-9A-HJ-NP-Za-km-z]{32,44}/, 'nothing address-shaped on the card');
+    // Studio palette and frame.
+    assert.match(html, /^<div style="display:flex;width:1200px;height:630px;padding:22px;background:#f3eee2">/);
+    assert.match(html, /border:2px solid #151412;background:#f3eee2;color:#151412/);
+    assert.match(html, /font-family:Atkinson Hyperlegible Next/);
+    assert.match(html, /font-family:Geist Mono/);
+    assert.match(html, /background:#eab624/, 'saffron highlight');
+    assert.ok(html.includes('Data provided by CoinGecko'));
+    assert.ok(html.includes('On-chain data provided by GeckoTerminal'));
+  }
+  // Shortfall in Signal Orange, covered in Emerald-Teal, a partial check flagged in Saffron.
+  const markup = query => renderToStaticMarkup(buildTree(parseCardQuery(query).card));
+  assert.match(markup(queries[1]), /background:#e04a1b;color:#fbf7ec[^>]*>.*Shortfall/);
+  assert.match(markup(queries[2]), /background:#177e68;color:#fbf7ec[^>]*>.*Covered/);
+  assert.match(markup(queries[3]), /background:#177e68;color:#fbf7ec[^>]*>.*Protected/);
+  assert.match(markup(queries[4]), /background:#eab624;color:#151412[^>]*>.*Partial check/);
+  // The PNG itself is identical with or without wallet parameters: nothing from them reaches the image.
+  for (const query of queries.slice(0, 3)) {
+    const bytes = async qs => Buffer.from(await (await cardRoute.GET(new Request(`${ORIGIN}/card?${qs}`))).arrayBuffer());
+    const [clean, withWallet] = await Promise.all([bytes(query), bytes(`${query}${leak}`.replace(/^&/, ''))]);
+    assert.ok(clean.equals(withWallet), `same PNG bytes: ${query}`);
+  }
+  // Painted on paper: the frame's corner pixel is bone paper and the border is ink.
+  const res = await cardRoute.GET(new Request(`${ORIGIN}/card?${queries[1]}`));
+  const { data, info } = await sharp(Buffer.from(await res.arrayBuffer())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const px = (x, y) => [...data.subarray((y * info.width + x) * info.channels, (y * info.width + x) * info.channels + 3)];
+  assert.deepEqual(px(5, 5), [0xf3, 0xee, 0xe2]);
+  assert.deepEqual(px(600, 22), [0x15, 0x14, 0x12]);
+});
+
 test('card counts round-trip from answers and invalid optional counts are ignored', () => {
   const answer = structuredClone(example);
   Object.assign(answer.funnel, { shortStretches: 7, windowsChecked: 344 });
@@ -194,12 +245,13 @@ test('share cards show the exact count below the scope and retain both attributi
     const card = parseCardQuery(`c=ARS&b=450000&d=2026-12-23&${verdict === 'short' ? 'short=62000' : 'spare=2000'}&n=${count}&m=344`).card;
     for (const beforeShort of [null, 62000]) {
       const html = renderToStaticMarkup(buildTree({ ...card, beforeShort }));
-      assert.match(html, /background:#0A0C10/);
-      assert.match(html, /background:#11141A/);
-      assert.match(html, /border-radius:8px/);
-      assert.doesNotMatch(html, /background:#f2ff66/);
-      if (verdict === 'covered') assert.doesNotMatch(html, /#f2ff66/);
-      else assert.match(html, /<span style="color:#f2ff66">/);
+      // Studio frame: bone paper inside a 2px ink border, no rounded corners; orange marks a shortfall, teal covered.
+      assert.match(html, /background:#f3eee2/);
+      assert.match(html, /border:2px solid #151412/);
+      assert.doesNotMatch(html, /border-radius/);
+      assert.doesNotMatch(html, /#0A0C10|#11141A|#f2ff66/);
+      if (verdict === 'covered') { assert.doesNotMatch(html, /#e04a1b/); assert.match(html, /color:#177e68/); }
+      else { assert.match(html, /color:#e04a1b/); assert.doesNotMatch(html, /color:#177e68/); }
       assert.equal(html.split('History, not a forecast.').length - 1, 1);
       assert.ok(html.includes(text));
       assert.ok(html.indexOf('if the worst stretch') < html.indexOf(text));
@@ -222,18 +274,19 @@ test('large bill cards keep the header and both attribution lines visible with s
     const response = await cardRoute.GET(new Request(`${ORIGIN}/card?${query}`));
     const { data, info } = await sharp(Buffer.from(await response.arrayBuffer())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
     function ink(left, top, width, height) {
+      // Dark text on the bone paper: count pixels well below the paper's brightness.
       let pixels = 0;
       for (let y = top; y < top + height; y++) for (let x = left; x < left + width; x++) {
         const i = (y * info.width + x) * info.channels;
-        if (data[i] > 140 && data[i + 1] > 140 && data[i + 2] > 140) pixels++;
+        if (data[i] < 120 && data[i + 1] < 120 && data[i + 2] < 120) pixels++;
       }
       return pixels;
     }
-    assert.ok(ink(56, 44, 100, 36) > 100, 'Brand is visible');
-    assert.ok(ink(56, 520, 1088, 30) > 500, 'CoinGecko attribution and history caveat are visible');
-    assert.ok(ink(56, 558, 600, 28) > 500, 'GeckoTerminal attribution is visible');
-    assert.ok(ink(844, 558, 300, 28) > 300, 'Not financial advice is visible');
-    assert.equal(ink(56, 490, 1088, 12), 0, 'Context stays above the footer');
+    assert.ok(ink(86, 40, 110, 34) > 100, 'Brand is visible');
+    assert.ok(ink(52, 538, 1096, 24) > 500, 'CoinGecko attribution and history caveat are visible');
+    assert.ok(ink(52, 568, 460, 24) > 500, 'GeckoTerminal attribution is visible');
+    assert.ok(ink(900, 568, 248, 24) > 300, 'Not financial advice is visible');
+    assert.equal(ink(52, 496, 1096, 20), 0, 'Context stays above the footer');
   }
 });
 

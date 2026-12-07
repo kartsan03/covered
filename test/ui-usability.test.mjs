@@ -1353,3 +1353,16 @@ test('a short answer shows the swap replay and, when given, the mainnet proof in
   assert.match(hood, /held 35\.5 s\. Covered never sends a quote older than 30 s/);
   assert.doesNotMatch(plain, /Chain details/);
 });
+
+test('answer tools open and download the share card in one click, and its link never carries the wallet', () => {
+  const Answer = answerComponent();
+  const walletAnswer = structuredClone(example);
+  walletAnswer.inputs.wallet = ACCOUNT;
+  const html = renderToStaticMarkup(React.createElement(Answer, { answer: walletAnswer, mode: 'wallet', checkedWallet: ACCOUNT }));
+  const tools = html.match(/<nav class="links-row" aria-label="Answer tools">.*?<\/nav>/)?.[0];
+  assert.ok(tools, 'answer tools row');
+  const cardPath = cardQuery.buildCardPath(walletAnswer).replaceAll('&', '&amp;');
+  assert.ok(tools.includes(`<a href="${cardPath}" target="_blank" rel="noopener noreferrer">Share card</a>`));
+  assert.ok(tools.includes(`<a href="${cardPath}" download="covered-ars-2026-12-23.png">Download card</a>`));
+  assert.ok(!tools.includes(ACCOUNT), 'no wallet in the share-card links');
+});
