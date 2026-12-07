@@ -4,8 +4,8 @@ import { formatFullDate } from '../../lib/ui/format.mjs';
 import { headlineLines } from '../../lib/ui/headline.mjs';
 import Footer, { PricesFrom } from '../_components/Footer.jsx';
 import BackToCheckLink from '../_components/BackToCheckLink.jsx';
-import WaveBackdrop from '../_components/WaveBackdrop.jsx';
-import { ModeToggle } from '../_components/ui/mode-toggle.jsx';
+import BayerMini from '../_components/BayerMini.jsx';
+import StudioBar from '../_components/StudioBar.jsx';
 
 export const metadata = {
   title: 'Method — Covered',
@@ -51,6 +51,7 @@ export default function MethodPage() {
   const lines = rp && hm ? headlineLines(headline) : null;
   const ratios = ['2', '1.5', '1.25'];
   const bar = (n, of) => `${Math.max(0, Math.min(100, (n / of) * 100)).toFixed(2)}%`;
+  const kinds = ['read', 'replay', 'compare', 'swap'];
   const steps = [
     ['Read the wallet', 'Every token in a Solana wallet, priced with CoinGecko in the bill’s currency.'],
     ['Replay the past year', 'Every stretch as long as the time to the due date, with all tokens on the same past dates.'],
@@ -60,20 +61,12 @@ export default function MethodPage() {
 
   return (
     <>
-    <WaveBackdrop />
-    <main className="shell wave-app method-page">
-      <header className="hd meta">
-        <Link href="/" className="hd-brand">Covered</Link>
-        {/* Phones get one line: "Back to my check  Check". */}
-        <div className="hd-right method-nav">
-          <BackToCheckLink />
-          <Link href="/check"><span className="hd-long">Check my wallet</span><span className="hd-short">Check</span></Link>
-          <Link href="/?s=ars" className="hd-long">Examples</Link>
-        </div>
-        <ModeToggle />
-      </header>
+    <StudioBar current="method" />
+    <main className="shell studio-main method-page">
+      <nav className="method-nav mono" aria-label="Back"><BackToCheckLink /></nav>
 
-      <section className="hero-metric method-hero" id={meta && filters ? 'real-wallets' : undefined} aria-label="What real wallets show">
+      <div className="premise-grid">
+      <section className="hero-metric method-hero saffron-panel" id={meta && filters ? 'real-wallets' : undefined} aria-label="What real wallets show">
         <p className="meta method-k">How Covered works</p>
         {lines ? (
           <>
@@ -100,13 +93,25 @@ export default function MethodPage() {
           <p className="meta compare-caption">{lines.second}</p>
         </section>
       ) : null}
+      </div>
 
-      <section className="method-steps" aria-label="How a check works">
-        <h2 className="sec section-title method-steps-title">How a check works</h2>
+      <div className="track-wrap">
+      {/* The numbered orange rail: one stop per section below. */}
+      <nav className="rail-col mono" aria-label="Sections">
+        <ol className="rail">
+          <li><a href="#how"><span className="rail-dot">01</span>How a check works</a></li>
+          <li><a href="#limits"><span className="rail-dot">02</span>Limits</a></li>
+          <li><a href="#details"><span className="rail-dot">03</span>The details</a></li>
+        </ol>
+      </nav>
+      <div className="track-main">
+      <section className="method-steps step-sec" id="how" aria-label="How a check works">
+        <h2 className="sec section-title method-steps-title"><span className="mob-step mono">01</span>How a check works</h2>
         <ol className="steps">
           {steps.map(([title, text], i) => (
-            <li key={title} className="card step">
-              <span className="step-n" aria-hidden="true">{i + 1}</span>
+            <li key={title} className="card step work-row">
+              <BayerMini kind={kinds[i]} label={title} />
+              <span className="step-n mono" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               <p className="base step-title">{title}</p>
               <p className="meta step-text">{text}</p>
             </li>
@@ -114,8 +119,8 @@ export default function MethodPage() {
         </ol>
       </section>
 
-      <section className="card method-limits">
-        <h2 className="sec section-title">Limits</h2>
+      <section className="card method-limits step-sec" id="limits">
+        <h2 className="sec section-title"><span className="mob-step mono">02</span>Limits</h2>
         <ul className="limit-list">
           <li>History, not a forecast. A future drop can be steeper or faster than anything in the past year.</li>
           <li>Not financial advice. You choose whether to act and sign every swap in your own wallet.</li>
@@ -127,6 +132,8 @@ export default function MethodPage() {
         </ul>
       </section>
 
+      <div className="step-sec method-details" id="details">
+      <p className="sec section-title method-details-title"><span className="mob-step mono">03</span>The details</p>
       <details className="card hood method-more">
         <summary className="hood-summary base"><h2 className="sec section-title">How each number is made</h2></summary>
         <div className="method-list">
@@ -282,9 +289,11 @@ export default function MethodPage() {
           </div>
         </div>
       </details>
-
-      <Footer />
+      </div>
+      </div>
+      </div>
     </main>
+    <Footer />
     </>
   );
 }

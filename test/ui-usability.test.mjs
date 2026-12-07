@@ -69,8 +69,12 @@ function load(file, imports = {}, globals = {}) {
   return Object.assign(module.exports.default, module.exports.PricesFrom ? { PricesFrom: module.exports.PricesFrom } : {});
 }
 
-// The print behind the /check screens has no imports of its own: every page that renders it gets the real one.
-shared['./WaveBackdrop.jsx'] = shared['../_components/WaveBackdrop.jsx'] = load('_components/WaveBackdrop.jsx');
+// The studio's top bar, the home page's stress wave, the method's small canvases and the footer's ASCII shapes: every
+// page that renders them gets the real ones (their canvas effects never run here).
+shared['./StudioBar.jsx'] = shared['../_components/StudioBar.jsx'] = load('_components/StudioBar.jsx', { 'next/link': ({ scroll, ...props }) => React.createElement('a', props) });
+shared['./StressWave.jsx'] = load('_components/StressWave.jsx');
+shared['../_components/BayerMini.jsx'] = load('_components/BayerMini.jsx');
+shared['./AsciiSculptures.jsx'] = load('_components/AsciiSculptures.jsx');
 // The plain-text CoinGecko line sits inside data cards (home hero, answer, method): tests get the real one.
 shared['./Footer.jsx'] = load('_components/Footer.jsx');
 // The replay and the proof card render inside every short answer; tests get the real ones.
@@ -738,8 +742,10 @@ test('home page opens on the first example in the hero with its grid, and the fu
   const HomePage = load('page.jsx', {
     '../lib/server/check.mjs': serverCheck,
     'next/navigation': { redirect: path => { throw new Error(`redirect ${path}`); } },
-    './_components/HomeHero.jsx': ({ answer, grid, samples }) =>
-      React.createElement('section', { 'data-hero': answer.inputs.sampleId, 'data-grid': grid.asOf === answer.asOf ? grid.points.length : 'stale', 'data-samples': samples.length }),
+    './_components/StudioBar.jsx': ({ current }) => React.createElement('header', { 'data-bar': current }),
+    './_components/HomeHero.jsx': ({ answer, grid, samples, wave }) =>
+      React.createElement('section', { 'data-hero': answer.inputs.sampleId, 'data-grid': grid.asOf === answer.asOf ? grid.points.length : 'stale', 'data-samples': samples.length,
+        'data-wave': wave ? `${wave.window}:${wave.values.length}:${wave.after ? 'after' : 'none'}` : 'none' }),
     './_components/AnswerView.jsx': ({ answer, mode, study, embedded }) =>
       React.createElement('div', { 'data-mode': mode, 'data-id': answer.inputs.sampleId, 'data-kept': study?._meta?.walletsKept, 'data-embedded': String(embedded) }),
   });
@@ -747,7 +753,9 @@ test('home page opens on the first example in the hero with its grid, and the fu
   const first = serverCheck.getSamples()[0].inputs.sampleId;
 
   const homeHtml = renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({}) }));
-  assert.match(homeHtml, new RegExp(`<section data-hero="${first}" data-grid="\\d+" data-samples="3"></section><div id="example" class="home-below"><div data-mode="sample" data-id="${first}" data-kept="${kept}" data-embedded="true">`));
+  // The studio bar, then the hero with the example's stress wave (its own window, every stretch, the after-swap series).
+  const wave = serverCheck.getStretchWave(first);
+  assert.match(homeHtml, new RegExp(`^<header data-bar="home"></header><section data-hero="${first}" data-grid="\\d+" data-samples="3" data-wave="${wave.window}:${wave.values.length}:after"></section><div id="example" class="home-below"><div data-mode="sample" data-id="${first}" data-kept="${kept}" data-embedded="true">`));
 
   const sampleHtml = renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({ s: 'php' }) }));
   assert.match(sampleHtml, /data-hero="php" data-grid="\d+"/);
@@ -755,8 +763,67 @@ test('home page opens on the first example in the hero with its grid, and the fu
   assert.match(sampleHtml, new RegExp(`data-kept="${kept}"`));
 });
 
+test('the home wave is every stretch of each example as built: its short count, worst and map match the published answer, before and after the swap', () => {
+  for (const answer of serverCheck.getSamples()) {
+    const wave = serverCheck.getStretchWave(answer.inputs.sampleId);
+    const { funnel, protect } = answer;
+    assert.equal(wave.window, answer.inputs.window);
+    assert.equal(wave.bill, answer.inputs.bill);
+    assert.equal(wave.currency, answer.inputs.currency);
+    assert.equal(wave.values.length, funnel.windowsChecked);
+    const map = values => values.map(v => (v < wave.bill ? '1' : '0')).join('');
+    assert.equal(map(wave.values), funnel.shortMap);
+    assert.equal(wave.values.filter(v => v < wave.bill).length, funnel.shortStretches);
+    assert.ok(Math.abs(Math.min(...wave.values) - funnel.worstStretch) <= 0.01);
+    assert.equal(map(wave.after), protect.after.shortMap);
+    assert.equal(wave.after.filter(v => v < wave.bill).length, protect.after.shortStretches);
+    assert.ok(Math.abs(Math.min(...wave.after) - protect.after.worstStretch) <= 0.01);
+  }
+  assert.equal(serverCheck.getStretchWave('none'), null);
+});
+
+test('home hero: the wave counts short stretches against the slider bill on the built window and lifts to the after series on Apply this swap', () => {
+  const samples = serverCheck.getSamples();
+  const answer = samples.find(s => s.inputs.sampleId === 'try');
+  const wave = serverCheck.getStretchWave('try');
+  const view = mountable('_components/HomeHero.jsx', { answer, grid: serverCheck.getSampleGrid('try'), samples, wave }, heroImports, heroGlobals);
+  const press = label => { view.find(n => isButton(n) && textOf(n) === label).props.onClick(); view.render(); view.mount(); };
+  assert.match(view.html(), /<div class="wave-fig">/);
+  assert.match(view.html(), new RegExp(`SHORT IN ${answer.funnel.shortStretches} OF ${wave.values.length} · 14-DAY STRETCHES`));
+  assert.match(view.html(), /<span class="wave-beam mono"[^>]*>BILL TRY 12,000<\/span>/);
+  press('Apply this swap');
+  assert.match(view.html(), /<div class="wave-fig is-after">/);
+  assert.match(view.html(), /SHORT IN NONE OF 351 · 14-DAY STRETCHES/);
+  // Another due date is not the series as built: the wave dims and offers the way back.
+  press('3 weeks');
+  assert.match(view.html(), /<div class="wave-fig is-off">/);
+  assert.match(view.html(), /Show the example as built/);
+});
+
 const heroImports = { '../../lib/sample-grid.mjs': sampleGrid, 'next/link': ({ scroll, ...props }) => React.createElement('a', props) };
 const heroGlobals = { window: { matchMedia: () => ({ matches: true }) }, performance: { now: () => 0 }, requestAnimationFrame: () => 0, cancelAnimationFrame() {} };
+test('every screen says at the point of use whether it shows a seeded example or a live on-chain check', async () => {
+  const Answer = answerComponent();
+  const samples = serverCheck.getSamples();
+  const seeded = renderToStaticMarkup(React.createElement(Answer, { answer: samples[0], mode: 'sample', samples }));
+  assert.match(seeded, /<section class="result-strip" aria-label="This check"><span class="seed-pill mono">Seeded example<\/span>/);
+  assert.doesNotMatch(seeded, /Live on-chain check/);
+  const own = structuredClone(example);
+  own.inputs.wallet = ACCOUNT;
+  const live = renderToStaticMarkup(React.createElement(Answer, { answer: own, mode: 'wallet', checkedWallet: ACCOUNT }));
+  assert.match(live, /<section class="result-strip" aria-label="This check"><span class="live-pill mono">Live on-chain check<\/span>/);
+  assert.doesNotMatch(live, /Seeded example/);
+  const Check = load('check/page.jsx', {
+    'next/link': 'a', '../_components/Footer.jsx': () => null,
+    '../_components/AnswerView.jsx': () => null, '../_components/CheckResultShell.jsx': () => null, './CheckForm.jsx': () => null,
+  });
+  const form = renderToStaticMarkup(await Check({ searchParams: Promise.resolve({}) }));
+  assert.match(form, /<section class="check-strip"[^>]*><span class="live-pill mono">Live on-chain check<\/span>/);
+  assert.match(form, /<span class="seed-pill">Seeded example<\/span><a href="\/\?s=ars">ARS<\/a>/);
+  const hero = mountable('_components/HomeHero.jsx', { answer: samples[0], grid: serverCheck.getSampleGrid(samples[0].inputs.sampleId), samples }, heroImports, heroGlobals);
+  assert.match(hero.html(), /<span class="seed-pill mono">Seeded example<\/span>/);
+});
+
 function hero(id = 'ars') {
   const samples = serverCheck.getSamples();
   const answer = samples.find(s => s.inputs.sampleId === id);
@@ -913,23 +980,27 @@ test('method Real wallets section reads JSON dynamically including optional _met
   assert.doesNotMatch(renderToStaticMarkup(React.createElement(MethodNone)), /id="real-wallets"/);
 });
 
-test('layout CSS keeps the 640px column on ObsidianUI tokens in both themes, one signal colour and no gradients', () => {
+test('layout CSS sets the studio system: bone paper with its dot grain, 2px ink frames, one light theme, one signal colour', () => {
   const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
-  assert.match(css, /\.shell\s*\{[^}]*max-width: 640px;/);
-  assert.match(css, /\.bill-card\s*\{[^}]*border: 1px solid var\(--line\);/);
-  assert.match(css, /\.bill-card\s*\{[^}]*border-radius: calc\(var\(--radius\) \+ 4px\);/);
-  assert.doesNotMatch(css, /linear-gradient|radial-gradient|conic-gradient/);
-  for (const theme of [/:root\s*\{([^}]*)\}/, /\.dark\s*\{([^}]*)\}/]) {
-    const block = theme.exec(css)[1];
-    for (const token of ['--background', '--foreground', '--card', '--primary', '--muted-foreground', '--border', '--destructive', '--signal']) {
-      assert.match(block, new RegExp(`${token}: (?:oklch\\(|#[0-9a-f]{6};)`, 'i'), token);
-    }
+  assert.match(css, /\.shell\s*\{[^}]*overflow-wrap: anywhere;/);
+  assert.match(css, /\.bill-card\s*\{[^}]*border: 2px solid var\(--ink-0\);/);
+  assert.match(css, /\.bill-card\s*\{[^}]*border-radius: 0;/);
+  // The only gradient is the paper's 16px dot grain.
+  assert.deepEqual(css.match(/(?:linear|radial|conic)-gradient\([^;]*/g), ['radial-gradient(rgba(21, 20, 18, 0.04) 1px, transparent 0)']);
+  assert.match(css, /background-size: 16px 16px;/);
+  const root = /:root\s*\{([^}]*)\}/.exec(css)[1];
+  const studio = { '--paper': '#f3eee2', '--ink-0': '#151412', '--orange': '#e04a1b', '--saffron': '#eab624', '--teal': '#177e68', '--indigo': '#2338a8', '--dark': '#111110' };
+  for (const [token, value] of Object.entries(studio)) assert.match(root, new RegExp(`${token}: ${value};`), token);
+  for (const token of ['--background', '--foreground', '--card', '--primary', '--muted-foreground', '--border', '--destructive', '--signal']) {
+    assert.match(root, new RegExp(`${token}: #[0-9a-f]{6};`, 'i'), token);
   }
+  assert.doesNotMatch(css, /^\.dark\s*\{|^\.dark [.\w]/m, 'one light theme');
   assert.match(css, /--bg: var\(--background\);/);
   assert.match(css, /--ink: var\(--foreground\);/);
+  assert.match(css, /--font-sans: var\(--font-atkinson\)/);
   assert.match(css, /\.btn-primary\s*\{[^}]*background: var\(--primary\);/);
   assert.equal((css.match(/color: var\(--signal\)/g) || []).length, 1, 'Only the short amount uses the signal colour');
-  assert.doesNotMatch(css, /--accent: #f2ff66|#0A0C10/i, 'The old lemon accent and canvas are gone');
+  assert.doesNotMatch(css, /--accent: #f2ff66|#0A0C10|great-wave|--font-display|--bone/i, 'The lemon accent, the old canvas and the print are gone');
 });
 
 test('answer chart describes its values, bill and dates and omits itself for stored answers without a path', () => {
@@ -1051,9 +1122,9 @@ test('every page credits CoinGecko in plain text, no logo images: data cards car
   ];
   for (const page of pages) {
     const html = renderToStaticMarkup(page);
-    const first = html.match(/<section class="(?:(?:bill-card )?hero-metric[^"]*|wave-intro)".*?<\/section>/)[0];
+    const first = html.match(/<section class="(?:(?:bill-card )?hero-metric[^"]*|check-strip)".*?<\/section>/)[0];
     // A first card with CoinGecko numbers credits them inside the card; the empty /check form has none to credit.
-    if (first.includes('wave-intro')) assert.doesNotMatch(first, /prices-from/);
+    if (first.includes('check-strip')) assert.doesNotMatch(first, /prices-from/);
     else assert.match(first, /<p class="prices-from meta"><a href="https:\/\/www\.coingecko\.com\/en\/api"[^>]*>Data provided by CoinGecko<\/a>/);
     const footer = html.match(/<footer class="ft">.*?<\/footer>/)[0];
     assert.match(footer, /<a href="https:\/\/www\.coingecko\.com\/en\/api"[^>]*>Data provided by CoinGecko<\/a>/);
@@ -1224,8 +1295,12 @@ test('protect replay draws no strip when a stretch map is missing or the two map
 test('swap proof card: the stale-quote button runs the app own 30-second rule and is refused before signing', () => {
   const ui = mountable('_components/SwapProofCard.jsx', { proof: getSwapProof() }, {}, { ...reduced, setTimeout: fn => fn(), clearTimeout() {} });
   assert.match(ui.html(), /This Protect swap has already run for real/);
-  // The card keeps the outcome; balances and the quote's time and amounts are in the answer's details.
-  assert.doesNotMatch(ui.html(), /0\.0745 SOL|UTC|slot/);
+  // The indigo block says it is live, and carries the balance delta and when it was checked; the slot comes with a
+  // re-read, and the raw RPC fields stay in the answer's details.
+  assert.match(ui.html(), /<span class="live-pill">Live on-chain swap<\/span>/);
+  assert.match(ui.html(), /<dd class="base proof-delta">0\.25 SOL → 0\.0745 SOL<span> \+ 9\.95 EURC<\/span><\/dd>/);
+  assert.match(ui.html(), /<time dateTime="2026-12-06T18:33:48\.443Z">6 Dec 2026, 18:33 UTC<\/time>/);
+  assert.doesNotMatch(ui.html(), /Slot|readAt|stretchValues/);
   assert.match(ui.html(), /href="https:\/\/solscan\.io\/tx\/3PPYKW3Z/);
   button(ui, 'Try a 35.5-second-old quote').props.onClick();
   const html = ui.html();
@@ -1246,7 +1321,7 @@ test('swap proof card: re-reading from Solana goes through our own route and fli
   let html = ui.html();
   assert.deepEqual(urls, ['/api/swap-proof']);
   assert.match(html, /✓<\/span> Solana returns the same balances: short in \d+ stretches before, none after\./);
-  assert.doesNotMatch(html, /slot|UTC/);
+  assert.match(html, /<p class="meta proof-slot mono">Slot 478,283,730 · read <time dateTime="2026-12-07T00:37:34\.000Z">00:37 UTC<\/time><\/p>/);
   assert.match(html, /data-on="after"/);
 
   const mismatched = mountable('_components/SwapProofCard.jsx', { proof }, {}, { ...reduced, fetch: reply(true, { ...matched, matches: { before: true, after: false } }) });

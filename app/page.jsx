@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation';
-import { getHeadline, getSampleGrid, getSamples } from '../lib/server/check.mjs';
+import { getHeadline, getSampleGrid, getSamples, getStretchWave } from '../lib/server/check.mjs';
 import AnswerView from './_components/AnswerView.jsx';
 import HomeHero from './_components/HomeHero.jsx';
+import StudioBar from './_components/StudioBar.jsx';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,8 @@ export default async function HomePage({ searchParams }) {
   if (!grid) return <AnswerView answer={selected} mode="sample" samples={samples} study={getHeadline()} />;
   return (
     <>
-      <HomeHero answer={selected} grid={grid} samples={samples} />
+      <StudioBar current="home" />
+      <HomeHero answer={selected} grid={grid} samples={samples} wave={getStretchWave(selected.inputs.sampleId)} />
       <div id="example" className="home-below">
         <AnswerView answer={selected} mode="sample" samples={samples} study={getHeadline()} embedded />
       </div>

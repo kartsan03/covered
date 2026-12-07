@@ -2,8 +2,6 @@
 
 ![Covered: Will the crypto in your Solana wallet pay your next bill if the past year's worst weeks come back?](docs/header.png)
 
-<sub>Header art: Katsushika Hokusai, Under the Wave off Kanagawa, ca. 1830-32. The Metropolitan Museum of Art, public domain.</sub>
-
 Will the crypto in your Solana wallet pay your next bill if the past year's worst weeks come back? If not, Covered sizes the gap and moves it into USDC or EURC with one Jupiter swap signed in your own wallet, then checks again.
 
 **Live app:** _link added at publish_ · **Video (3 min):** _link added at publish_

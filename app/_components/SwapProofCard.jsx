@@ -1,12 +1,12 @@
 'use client';
 // The Protect swap, run once with real money (docs/SWAP-PROOF.md). Two buttons let anyone check it in seconds:
 // re-read the transaction from Solana through this app's own server route (the public RPC refuses browser requests),
-// and run the app's own 30-second rule on the quote the proof held for 35.5 s. Only the outcome shows here; balances,
-// times and the quote itself are in the answer's "Under the hood" details.
+// and run the app's own 30-second rule on the quote the proof held for 35.5 s. The card keeps the transaction, its
+// balance change and time, and the slot Solana answers with; the quote itself is in the answer's "Under the hood".
 import { useEffect, useRef, useState } from 'react';
 import { isQuoteStale, QUOTE_MAX_AGE_MS } from '../../lib/client/protect.mjs';
 import { shortHash } from '../../lib/ui/base58.mjs';
-import { formatDate, formatMoney } from '../../lib/ui/format.mjs';
+import { formatDate, formatFullDate, formatMoney, formatTokenAmount } from '../../lib/ui/format.mjs';
 import ProtectReplay from './ProtectReplay.jsx';
 
 export default function SwapProofCard({ proof }) {
@@ -44,14 +44,22 @@ export default function SwapProofCard({ proof }) {
   const matched = Boolean(body?.matches?.before && body?.matches?.after);
   const held = (staleQuote.heldMs / 1000).toFixed(1);
   const limit = QUOTE_MAX_AGE_MS / 1000;
+  const amount = (holdings, symbol) => holdings.find(h => h.symbol === symbol)?.amount || 0;
+  const bought = after.holdings.filter(h => h.symbol !== 'SOL' && !(amount(before.holdings, h.symbol) > 0));
+  const utc = iso => `${new Date(iso).toISOString().slice(11, 16)} UTC`;
 
   return (
     <section className="proof card" aria-label="The swap, run once for real">
-      <p className="meta proof-k">Run once with real money on Solana mainnet</p>
+      <p className="proof-k mono"><span className="live-pill">Live on-chain swap</span> Solana mainnet, real money</p>
       <p className="sec proof-title">This Protect swap has already run for real</p>
       <dl className="proof-facts">
         <div><dt className="meta">Bill</dt><dd className="base">{formatMoney(bill, currency)}, due {formatDate(dueDate)}</dd></div>
         <div><dt className="meta">Transaction</dt><dd className="base"><a className="code" href={`https://solscan.io/tx/${signature}`} target="_blank" rel="noopener noreferrer">{shortHash(signature, 8, 8)}</a></dd></div>
+        <div><dt className="meta">Balances</dt><dd className="base proof-delta">
+          {formatTokenAmount(amount(before.holdings, 'SOL'), 'SOL')} SOL → {formatTokenAmount(amount(after.holdings, 'SOL'), 'SOL')} SOL
+          {bought.map(h => <span key={h.symbol}> + {formatTokenAmount(h.amount, h.symbol)} {h.symbol}</span>)}
+        </dd></div>
+        {proof.builtAt ? <div><dt className="meta">Checked</dt><dd className="base"><time dateTime={proof.builtAt}>{formatFullDate(proof.builtAt)}, {utc(proof.builtAt)}</time></dd></div> : null}
       </dl>
 
       <ProtectReplay bare currency={currency} bill={bill} days={days} before={before} after={after}
@@ -72,6 +80,9 @@ export default function SwapProofCard({ proof }) {
             <p className="base">{matched
               ? <><span className="proof-tick" aria-hidden="true">✓</span> Solana returns the same balances: short in {before.shortStretches} stretches before, {after.shortStretches === 0 ? 'none' : after.shortStretches} after.</>
               : 'Solana returns different balances from the ones these answers were built from.'}</p>
+            {Number.isFinite(body.slot) ? (
+              <p className="meta proof-slot mono">Slot {body.slot.toLocaleString('en-US')}{body.readAt ? <> · read <time dateTime={body.readAt}>{utc(body.readAt)}</time></> : null}</p>
+            ) : null}
           </div>
         ) : read.state === 'error' ? <p className="meta">{read.message}</p> : null}
         {stale.state !== 'idle' ? (

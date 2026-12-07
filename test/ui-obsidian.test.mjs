@@ -54,22 +54,24 @@ const contrast = (x, y) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-test('text colours reach 4.5:1 on their backgrounds in the light and the dark theme', () => {
+test('text colours reach 4.5:1 on their backgrounds in the one light studio theme, on paper and on the colour fills', () => {
   const css = read('app/globals.css');
-  const themes = { light: /:root\s*\{([^}]*)\}/, dark: /\.dark\s*\{([^}]*)\}/ };
-  for (const name of Object.keys(themes)) {
-    const pattern = themes[name];
-    const tokens = Object.fromEntries([...pattern.exec(css)[1].matchAll(/--([\w-]+):\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]));
-    const pairs = [
-      ['foreground', 'background'], ['foreground', 'card'],
-      ['muted-foreground', 'background'], ['muted-foreground', 'card'],
-      ['primary-foreground', 'primary'],
-      ['destructive', 'card'], ['signal', 'card'], ['signal', 'background'],
-    ];
-    for (const [text, bg] of pairs) {
-      const ratio = contrast(tokens[text], tokens[bg]);
-      if (process.env.SHOW_CONTRAST) console.log(`${name}: --${text} on --${bg} ${ratio.toFixed(2)}:1`);
-      assert.ok(ratio >= 4.5, `${name}: --${text} on --${bg} is ${ratio.toFixed(2)}:1`);
-    }
+  assert.doesNotMatch(css, /^\.dark\s*\{/m, 'one light theme');
+  const tokens = Object.fromEntries([.../:root\s*\{([^}]*)\}/.exec(css)[1].matchAll(/--([\w-]+):\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]));
+  const pairs = [
+    ['foreground', 'background'], ['foreground', 'card'],
+    ['muted-foreground', 'background'], ['muted-foreground', 'card'],
+    ['primary-foreground', 'primary'],
+    ['destructive', 'card'], ['signal', 'card'], ['signal', 'background'],
+    // Studio text: the darker orange and teal on paper, paper on the indigo proof, the orange and teal buttons and
+    // the rail dots, ink on the saffron panels.
+    ['orange-ink', 'paper'], ['teal-ink', 'paper'], ['teal-ink', 'paper-hi'],
+    ['paper-hi', 'indigo'], ['paper-hi', 'orange-ink'], ['paper-hi', 'teal-ink'], ['paper-hi', 'teal'], ['ink-0', 'saffron'],
+    ['ink-dim', 'paper'], ['ink-dim', 'paper-hi'],
+  ];
+  for (const [text, bg] of pairs) {
+    const ratio = contrast(tokens[text], tokens[bg]);
+    if (process.env.SHOW_CONTRAST) console.log(`--${text} on --${bg} ${ratio.toFixed(2)}:1`);
+    assert.ok(ratio >= 4.5, `--${text} on --${bg} is ${ratio.toFixed(2)}:1`);
   }
 });

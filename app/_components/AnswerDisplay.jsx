@@ -46,9 +46,8 @@ import ProtectFlow from './ProtectFlow.jsx';
 import ProtectReplay from './ProtectReplay.jsx';
 import SwapProofCard from './SwapProofCard.jsx';
 import ReminderLink from './ReminderLink.jsx';
-import { ModeToggle } from './ui/mode-toggle.jsx';
 import { Alert, AlertDescription } from './ui/alert.jsx';
-import WaveBackdrop from './WaveBackdrop.jsx';
+import StudioBar from './StudioBar.jsx';
 import { Badge } from './ui/badge.jsx';
 import { Button } from './ui/button.jsx';
 import { Input } from './ui/input.jsx';
@@ -288,21 +287,23 @@ export default function AnswerDisplay({
 
   return (
     <>
-    {embedded ? null : <WaveBackdrop />}
-    <main className={embedded ? 'shell shell-embedded' : 'shell wave-app'}>
-      {embedded ? <p className="meta below-label">The {currency} example in full: the bill and due date it was built with.</p> : null}
-      {embedded ? null : <header className="hd meta">
-        <Link href="/" className="hd-brand">Covered</Link>
-        <div className="hd-right hd-result">
-          {/* One short line, "6 Dec · EUR · Edit"; the exact time is under the hood. */}
-          <time dateTime={answer.asOf}>{formatDate(answer.asOf)}</time>
-          <span>{currency}</span>
-          {!isSample && wallet ? (
-            <Link href={`${checkPath}&edit=1`}><span className="hd-long">Edit inputs</span><span className="hd-short">Edit</span></Link>
-          ) : null}
-        </div>
-        <ModeToggle />
-      </header>}
+    {embedded ? null : <StudioBar current={isSample ? 'home' : 'check'} />}
+    <main className={embedded ? 'shell studio-main shell-embedded' : 'shell studio-main'}>
+      {embedded ? <p className="below-label mono"><span className="rail-n">01</span> The {currency} example in full: the bill and due date it was built with.</p> : (
+        // The orange strip says what this screen is: a seeded example or a live read of a wallet on Solana.
+        <section className="result-strip" aria-label="This check">
+          <span className={isSample ? 'seed-pill mono' : 'live-pill mono'}>{isSample ? 'Seeded example' : 'Live on-chain check'}</span>
+          <p className="result-strip-line">
+            {formatMoney(answer.inputs.bill, currency)} due {formatDate(answer.inputs.dueDate)}
+            <span className="hd-result"><time dateTime={answer.asOf}>{formatDate(answer.asOf)}</time><span>{currency}</span>
+              {!isSample && wallet ? (
+                <Link href={`${checkPath}&edit=1`}><span className="hd-long">Edit inputs</span><span className="hd-short">Edit</span></Link>
+              ) : null}</span>
+          </p>
+        </section>
+      )}
+      <div className={`result-grid${(isShort && swapProof) || (isSample && study) ? ' has-side' : ''}`}>
+      <div className="result-main">
 
       {isSample && !embedded ? (
         <div className="bar">
@@ -412,9 +413,14 @@ export default function AnswerDisplay({
           before={{ worstStretch: answer.funnel.worstStretch, verdict: answer.verdict, shortBy: answer.shortBy, spare: answer.spare, shortMap: answer.funnel.shortMap }}
           after={protect.after} />
       ) : null}
-      {isShort && swapProof ? <SwapProofCard proof={swapProof} /> : null}
-
-      {isSample ? <StudyCard study={study} /> : null}
+      </div>
+      {(isShort && swapProof) || (isSample && study) ? (
+        <div className="result-side">
+          {isShort && swapProof ? <SwapProofCard proof={swapProof} /> : null}
+          {isSample ? <StudyCard study={study} /> : null}
+        </div>
+      ) : null}
+      <div className="result-more">
 
       {/* Everything past the outcome waits behind one tap: balances, the stretch strip, fees, swap limits and chain facts. */}
       <details className="card answer-details hood" aria-label="Check details">
@@ -628,8 +634,10 @@ export default function AnswerDisplay({
         <a href={cardPath} target="_blank" rel="noopener noreferrer">Share card</a>
       </nav>
 
-      <Footer artCredit />
+      </div>
+      </div>
     </main>
+    <Footer />
     </>
   );
 }
