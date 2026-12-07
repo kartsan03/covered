@@ -1,0 +1,342 @@
+[
+  {
+    "source": "Derived from CoinGecko and GeckoTerminal data",
+    "version": 1,
+    "asOf": "2026-12-06T18:33:48.443Z",
+    "inputs": {
+      "currency": "EUR",
+      "bill": 12,
+      "dueDate": "2026-12-27",
+      "daysUntilDue": 21,
+      "window": 21,
+      "kind": "sample",
+      "sampleId": "before",
+      "wallet": null
+    },
+    "verdict": "short",
+    "shortBy": 4.276118596063139,
+    "spare": 0,
+    "funnel": {
+      "walletShows": 14.351135042822964,
+      "couldSellNow": 14.228403289168075,
+      "worstStretch": 7.723881403936861,
+      "worstRatio": 0.5428494854244795,
+      "worstWindow": {
+        "start": "2026-01-16",
+        "end": "2026-02-06"
+      },
+      "windowsChecked": 344,
+      "worstPath": [
+        14.228403289168075,
+        14.490312329383483,
+        14.362319890377158,
+        13.52366570722586,
+        13.297978629715344,
+        12.475733681664408,
+        12.893255094049483,
+        12.683566660232696,
+        12.503048179005164,
+        12.494167104180068,
+        11.607232464478601,
+        12.13377806522959,
+        12.274755648076189,
+        12.140616233005796,
+        11.427252030895236,
+        11.497841829417995,
+        10.324865120999174,
+        9.879739002222276,
+        10.264797827424893,
+        9.586121157488021,
+        9.0496894812141,
+        7.723881403936861
+      ],
+      "worstPathFilled": false,
+      "firstShortDay": 10,
+      "shortStretches": 66,
+      "shortMap": "00000000000000000000000000000000010111111111111111111111111100000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000001111111111111000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000110000000000001111111111111111111111000011",
+      "shortDrops": [
+        {
+          "firstStart": "2026-01-09",
+          "lastStart": "2026-02-04",
+          "observed": true
+        },
+        {
+          "firstStart": "2026-03-17",
+          "lastStart": "2026-03-17",
+          "observed": true
+        },
+        {
+          "firstStart": "2026-05-13",
+          "lastStart": "2026-05-25",
+          "observed": true
+        },
+        {
+          "firstStart": "2026-10-05",
+          "lastStart": "2026-11-15",
+          "observed": true
+        }
+      ],
+      "observed": {
+        "stretches": 344,
+        "shortStretches": 66,
+        "firstStart": "2025-12-07",
+        "worst": 7.723881403936861,
+        "worstWindow": {
+          "start": "2026-01-16",
+          "end": "2026-02-06"
+        },
+        "worstIsObserved": true
+      },
+      "estimated": [],
+      "fillMap": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "filledStretches": 0,
+      "firstStart": "2025-12-07",
+      "lastStart": "2026-11-15"
+    },
+    "rate": {
+      "currency": "EUR",
+      "usdToLocal": 0.9242695527792504,
+      "source": "reference",
+      "reference": 0.9242695527792504,
+      "gapPct": 0,
+      "exchanges": [],
+      "dropped": [],
+      "sellCostPct": 0,
+      "spreadsUsed": 0,
+      "offrampPct": 0
+    },
+    "holdings": [
+      {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "name": "Solana",
+        "coinId": "solana",
+        "amount": 0.25,
+        "priceUsd": 62.108007343396906,
+        "valueLocal": 14.351135042822964,
+        "couldSellLocal": 14.228403289168075,
+        "impactPct": 0,
+        "saleSource": "jupiter",
+        "historyDays": 365,
+        "historyFrom": "2025-12-07",
+        "historySource": "coingecko",
+        "counted": true,
+        "reason": null,
+        "worstRatio": 0.5428494854244795
+      }
+    ],
+    "notChecked": {
+      "count": 0,
+      "valueLocal": 0
+    },
+    "protect": {
+      "possible": true,
+      "from": "SOL",
+      "fromMint": "So11111111111111111111111111111111111111112",
+      "fromDecimals": 9,
+      "fromSymbol": "SOL",
+      "inputEstimate": 0.17605482577715076,
+      "inputLimit": 0.17781537403492226,
+      "riskShare": 1,
+      "target": "EURC",
+      "targetMint": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+      "targetDecimals": 6,
+      "outAmount": "9.970000",
+      "outAmountAtomic": "9970000",
+      "localAmount": 9.964153762893778,
+      "solEstimate": 0.17605482577715076,
+      "solLimit": 0.17781537403492226,
+      "keepSol": 0.02,
+      "after": {
+        "worstStretch": 12.244465114886312,
+        "verdict": "covered",
+        "shortBy": 0,
+        "spare": 0.24446511488631195
+      },
+      "limitReason": null
+    },
+    "savings": {
+      "currency": "EUR",
+      "rows": [
+        {
+          "asset": "USDC",
+          "change1y": 7.5368094517761275,
+          "change3y": -0.4134691512990729,
+          "worst30d": -3.0076800874529575
+        },
+        {
+          "asset": "Gold (PAXG)",
+          "change1y": -4.297577913707329,
+          "change3y": 86.08937396129697,
+          "worst30d": -13.616010851556071
+        },
+        {
+          "asset": "Cash in EUR",
+          "change1y": 0,
+          "change3y": 0,
+          "worst30d": 0
+        }
+      ]
+    },
+    "notes": [
+      "History, not a forecast. Not financial advice.",
+      "No fresh local exchange rate was available for EUR; this check uses CoinGecko’s reference rate."
+    ]
+  },
+  {
+    "source": "Derived from CoinGecko and GeckoTerminal data",
+    "version": 1,
+    "asOf": "2026-12-06T18:33:48.443Z",
+    "inputs": {
+      "currency": "EUR",
+      "bill": 12,
+      "dueDate": "2026-12-27",
+      "daysUntilDue": 21,
+      "window": 21,
+      "kind": "sample",
+      "sampleId": "after",
+      "wallet": null
+    },
+    "verdict": "covered",
+    "shortBy": 0,
+    "spare": 0.21640742806205715,
+    "funnel": {
+      "walletShows": 14.222506581591846,
+      "couldSellNow": 14.15932153425425,
+      "worstStretch": 12.216407428062057,
+      "worstRatio": 0.8627819771242646,
+      "worstWindow": {
+        "start": "2026-01-16",
+        "end": "2026-02-06"
+      },
+      "windowsChecked": 344,
+      "worstPath": [
+        14.15932153425425,
+        14.233722030425788,
+        14.183386354787821,
+        13.938847770913128,
+        13.880651898930882,
+        13.62903817791883,
+        13.757592797777422,
+        13.695341992372299,
+        13.634271692885374,
+        13.62703605043076,
+        13.380728813117075,
+        13.537300195745981,
+        13.574506598475875,
+        13.522983135506044,
+        13.31733266929184,
+        13.334787603660894,
+        12.966988327133317,
+        12.865946162898119,
+        12.968505891262037,
+        12.772375376662689,
+        12.612394652930307,
+        12.216407428062057
+      ],
+      "worstPathFilled": false,
+      "firstShortDay": null,
+      "shortStretches": 0,
+      "shortMap": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "shortDrops": [],
+      "observed": {
+        "stretches": 344,
+        "shortStretches": 0,
+        "firstStart": "2025-12-07",
+        "worst": 12.216407428062057,
+        "worstWindow": {
+          "start": "2026-01-16",
+          "end": "2026-02-06"
+        },
+        "worstIsObserved": true
+      },
+      "estimated": [],
+      "fillMap": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "filledStretches": 0,
+      "firstStart": "2025-12-07",
+      "lastStart": "2026-11-15"
+    },
+    "rate": {
+      "currency": "EUR",
+      "usdToLocal": 0.9242695527792504,
+      "source": "reference",
+      "reference": 0.9242695527792504,
+      "gapPct": 0,
+      "exchanges": [],
+      "dropped": [],
+      "sellCostPct": 0,
+      "spreadsUsed": 0,
+      "offrampPct": 0
+    },
+    "holdings": [
+      {
+        "mint": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+        "symbol": "EURC",
+        "name": "EURC",
+        "coinId": "euro-coin",
+        "amount": 9.95,
+        "priceUsd": 1.0813010275363868,
+        "valueLocal": 9.944165490550962,
+        "couldSellLocal": 9.917530607824112,
+        "impactPct": 0.01174866949345284,
+        "saleSource": "jupiter",
+        "historyDays": 365,
+        "historyFrom": "2025-12-07",
+        "historySource": "coingecko",
+        "counted": true,
+        "reason": null,
+        "worstRatio": 0.9957643734934718
+      },
+      {
+        "mint": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "name": "Solana",
+        "coinId": "solana",
+        "amount": 0.074529664,
+        "priceUsd": 62.108007343396906,
+        "valueLocal": 4.278341091040884,
+        "couldSellLocal": 4.241790926430136,
+        "impactPct": 0,
+        "saleSource": "jupiter",
+        "historyDays": 365,
+        "historyFrom": "2025-12-07",
+        "historySource": "coingecko",
+        "counted": true,
+        "reason": null,
+        "worstRatio": 0.5428494854244795
+      }
+    ],
+    "notChecked": {
+      "count": 0,
+      "valueLocal": 0
+    },
+    "protect": null,
+    "savings": {
+      "currency": "EUR",
+      "rows": [
+        {
+          "asset": "USDC",
+          "change1y": 7.5368094517761275,
+          "change3y": -0.4134691512990729,
+          "worst30d": -3.0076800874529575
+        },
+        {
+          "asset": "Gold (PAXG)",
+          "change1y": -4.297577913707329,
+          "change3y": 86.08937396129697,
+          "worst30d": -13.616010851556071
+        },
+        {
+          "asset": "Cash in EUR",
+          "change1y": 0,
+          "change3y": 0,
+          "worst30d": 0
+        }
+      ]
+    },
+    "notes": [
+      "History, not a forecast. Not financial advice.",
+      "No fresh local exchange rate was available for EUR; this check uses CoinGecko’s reference rate."
+    ]
+  }
+]
