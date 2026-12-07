@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { buildCheckPath } from '../../lib/ui/check-input.mjs';
 import { formatDate, formatHoldingAmount, formatMoney, formatSampleHoldings, formatTokenAmount } from '../../lib/ui/format.mjs';
+import { PricesFrom } from './Footer.jsx';
 import { GRID_DAYS, gridPoint } from '../../lib/sample-grid.mjs';
 import { ModeToggle } from './ui/mode-toggle.jsx';
 
@@ -97,7 +98,7 @@ export default function HomeHero({ answer, grid, samples = [] }) {
         <div className="hero-card" role="group" aria-label="Example wallet">
           <div className="hc-top">
             <div className="hc-who">
-              <span className="hc-k">Example wallet<span className="hc-asof"> · prices of {formatDate(answer.asOf)}</span></span>
+              <span className="hc-k">Example wallet</span>
               <span className="hc-holdings">{formatSampleHoldings(answer)}</span>
             </div>
             {samples.length > 1 ? (
@@ -153,15 +154,11 @@ export default function HomeHero({ answer, grid, samples = [] }) {
           ) : point.verdict !== 'short' ? <p className="hc-protect">Nothing to do for this bill.</p> : null}
 
           <Link href={checkPath} className="hero-btn hero-btn-solid hc-cta">Check my own wallet for this bill <span aria-hidden="true">→</span></Link>
-          <p className="hc-note"><span className="hc-note-asof">Prices of {formatDate(answer.asOf)}. </span>History, not a forecast. Not financial advice.</p>
+          <p className="hc-note">History, not a forecast. Not financial advice.</p>
+          <PricesFrom />
         </div>
         </div>
       </div>
-      <p className="hero-credit">
-        <a href="https://www.metmuseum.org/art/collection/search/45434" target="_blank" rel="noopener noreferrer">
-          Katsushika Hokusai, Under the Wave off Kanagawa, ca. 1830–32. The Met, public domain.
-        </a>
-      </p>
     </section>
   );
 }

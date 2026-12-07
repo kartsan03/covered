@@ -21,6 +21,7 @@ import {
   formatProtectLimitReason,
   formatProtectSource,
   formatSwapCosts,
+  formatTokenAmount,
   formatSwapSize,
   formatSwapMove,
   formatCoveredHeading,
@@ -54,6 +55,33 @@ import { Input } from './ui/input.jsx';
 import { Label } from './ui/label.jsx';
 import { headlineLines } from '../../lib/ui/headline.mjs';
 
+// The mainnet swap's raw facts, behind the answer's "Under the hood" tap; the card above shows only its outcome.
+function ChainFacts({ proof }) {
+  const { signature, staleQuote: q, before, after } = proof;
+  const amount = (holdings, symbol) => holdings.find(h => h.symbol === symbol)?.amount || 0;
+  const utc = iso => new Date(iso).toISOString().slice(11, 19);
+  return (
+    <section className="rate-block chain-facts" aria-label="Chain details">
+      <p className="meta section-title">The mainnet swap</p>
+      <p className="meta">
+        Run on {formatFullDate(proof.builtAt)} for a {formatMoney(proof.bill, proof.currency)} bill due {formatDate(proof.dueDate)}: the wallet went
+        from {formatTokenAmount(amount(before.holdings, 'SOL'), 'SOL')} SOL to {formatTokenAmount(amount(after.holdings, 'SOL'), 'SOL')} SOL
+        and {formatTokenAmount(amount(after.holdings, 'EURC'), 'EURC')} EURC, routed by Jupiter.{' '}
+        Transaction: <a className="code" href={`https://solscan.io/tx/${signature}`} target="_blank" rel="noopener noreferrer">{shortHash(signature, 8, 8)}</a>.
+      </p>
+      <p className="meta">
+        Re-reading asks Solana for this finalized transaction through Covered&apos;s own server and compares its before and after
+        balances with the ones both answers were built from (the read is kept for up to 5 minutes).
+      </p>
+      <p className="meta">
+        Stale quote: the quote recorded at {utc(q.quotedAt)} UTC ({formatTokenAmount(q.inputSol, 'SOL')} SOL for {formatTokenAmount(q.outAmount, q.target)} {q.target})
+        was held {(q.heldMs / 1000).toFixed(1)} s. Covered never sends a quote older than 30 s: the Protect button fetches a fresh one
+        and asks again if the price moved.
+      </p>
+    </section>
+  );
+}
+
 function WorstStretchChart({ answer }) {
   const { worstPath: path, worstWindow, firstShortDay, worstPathFilled } = answer.funnel;
   if (!Array.isArray(path) || path.length < 2 || !path.every(Number.isFinite) || !worstWindow) return null;
@@ -85,7 +113,6 @@ function WorstStretchChart({ answer }) {
       </div>
       <div className="chart-axis meta"><span>{formatFullDate(worstWindow.start)}</span><span>{formatFullDate(worstWindow.end)}</span></div>
       {firstShortDay != null ? <p className="meta chart-note">{firstShortDay === days ? `Below the bill on day ${days}, the due date` : firstShortDay === 0 ? 'Below the bill from the start' : `Below the bill from day ${firstShortDay} of ${days}`}</p> : null}
-      {formatChartPrices(answer) ? <p className="meta chart-note">{formatChartPrices(answer)}</p> : null}
     </figure>
   );
 }
@@ -267,9 +294,8 @@ export default function AnswerDisplay({
       {embedded ? null : <header className="hd meta">
         <Link href="/" className="hd-brand">Covered</Link>
         <div className="hd-right hd-result">
-          {/* Phones get one short line: "6 Dec · EUR · Edit". */}
-          <span className="hd-long"><LocalAsOf asOf={answer.asOf} sample={isSample} /></span>
-          <time className="hd-short" dateTime={answer.asOf}>{formatDate(answer.asOf)}</time>
+          {/* One short line, "6 Dec · EUR · Edit"; the exact time is under the hood. */}
+          <time dateTime={answer.asOf}>{formatDate(answer.asOf)}</time>
           <span>{currency}</span>
           {!isSample && wallet ? (
             <Link href={`${checkPath}&edit=1`}><span className="hd-long">Edit inputs</span><span className="hd-short">Edit</span></Link>
@@ -374,7 +400,6 @@ export default function AnswerDisplay({
               {formatSwapMove(answer) ? <p className="swap-move"><span className="meta">Moves about</span> <span className="sec">{formatSwapMove(answer)}</span></p> : null}
             </div>
             {formatSwapMove(answer) ? <p className="base">{formatProtectExplanation(answer)}{formatSwapSize(answer) ? ` ${formatSwapSize(answer)}` : ''}</p> : null}
-            {formatSwapCosts(answer) ? <p className="meta">{formatSwapCosts(answer)}</p> : null}
             <p className="base">Example wallet: this checks your own wallet with the same bill first.</p>
           </section>
         ) : (
@@ -391,7 +416,12 @@ export default function AnswerDisplay({
 
       {isSample ? <StudyCard study={study} /> : null}
 
-      <section className="card answer-details" aria-label="Check details">
+      {/* Everything past the outcome waits behind one tap: balances, the stretch strip, fees, swap limits and chain facts. */}
+      <details className="card answer-details hood" aria-label="Check details">
+        <summary className="hood-summary base">Under the hood <span className="hood-sub">· stretch &amp; chain details</span></summary>
+        <p className="meta hood-asof"><LocalAsOf asOf={answer.asOf} sample={isSample} /></p>
+        {/* Whether the worst-stretch chart above uses only real prices. */}
+        {formatChartPrices(answer) ? <p className="meta chart-note">{formatChartPrices(answer)}</p> : null}
         <section className="funnel" aria-label="Value steps">
           <div className="funnel-step">
             <span className="meta">Wallet shows</span>
@@ -409,11 +439,13 @@ export default function AnswerDisplay({
           </div>
         </section>
 
-        {isShort && isSample && protect ? (
-          <div className="rate-block">
-            {protect.possible && !formatSwapSize(answer) ? <p className="meta">{formatProtectExplanation(answer)}</p> : null}
-            {formatProtectSource(protect) ? <p className="meta">{formatProtectSource(protect)}</p> : null}
-            {limitReasonText ? (
+        {isShort && protect ? (
+          <div className="rate-block" aria-label="Swap details">
+            {isSample && protect.possible && !formatSwapSize(answer) ? <p className="meta">{formatProtectExplanation(answer)}</p> : null}
+            {formatSwapCosts(answer) ? <p className="meta">{formatSwapCosts(answer)}</p> : null}
+            {/* Live answers show a non-SOL token's reason and the partial-cover warning on the Protect card itself. */}
+            {isSample || protect.fromSymbol === 'SOL' ? (formatProtectSource(protect) ? <p className="meta">{formatProtectSource(protect)}</p> : null) : null}
+            {isSample && limitReasonText ? (
               <>
                 <p className="meta">{limitReasonText}</p>
                 <p className="meta">To sell other tokens, use the swap screen in your wallet app.</p>
@@ -585,7 +617,9 @@ export default function AnswerDisplay({
             <p key={idx} className="meta">{note}</p>
           ))}
         </section>
-      </section>
+
+        {isShort && swapProof ? <ChainFacts proof={swapProof} /> : null}
+      </details>
 
       <nav className="links-row" aria-label="Check-in tools">{checkInTools}</nav>
 
@@ -594,7 +628,7 @@ export default function AnswerDisplay({
         <a href={cardPath} target="_blank" rel="noopener noreferrer">Share card</a>
       </nav>
 
-      <Footer artCredit={!embedded} />
+      <Footer artCredit />
     </main>
     </>
   );

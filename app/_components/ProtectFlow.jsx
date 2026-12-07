@@ -27,7 +27,6 @@ import {
   formatProtectExplanation,
   formatProtectLimitReason,
   formatProtectSource,
-  formatSwapCosts,
   formatSwapSize,
   formatSwapMove,
   formatHoldingAmount,
@@ -314,9 +313,10 @@ export default function ProtectFlow({ answer, checkedWallet }) {
 
           {phase !== 'quoted' ? (
             <>
+              {/* Fees are under the answer's hood. A token other than SOL says why it was picked, and a swap that cannot
+                  close the whole gap says so before the tap. */}
               <p className="base">{formatProtectExplanation(answer)}{formatSwapSize(answer) ? ` ${formatSwapSize(answer)}` : ''} You sign it; nothing moves without you.</p>
-              {formatSwapCosts(answer) ? <p className="meta">{formatSwapCosts(answer)}</p> : null}
-              {formatProtectSource(protect) ? <p className="meta">{formatProtectSource(protect)}</p> : null}
+              {protect.fromSymbol && protect.fromSymbol !== 'SOL' && formatProtectSource(protect) ? <p className="meta">{formatProtectSource(protect)}</p> : null}
               {limitReasonText ? (
                 <>
                   <p className="meta">{limitReasonText}</p>

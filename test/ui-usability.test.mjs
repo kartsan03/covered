@@ -71,6 +71,8 @@ function load(file, imports = {}, globals = {}) {
 
 // The print behind the /check screens has no imports of its own: every page that renders it gets the real one.
 shared['./WaveBackdrop.jsx'] = shared['../_components/WaveBackdrop.jsx'] = load('_components/WaveBackdrop.jsx');
+// The plain-text CoinGecko line sits inside data cards (home hero, answer, method): tests get the real one.
+shared['./Footer.jsx'] = load('_components/Footer.jsx');
 // The replay and the proof card render inside every short answer; tests get the real ones.
 shared['../../lib/client/protect.mjs'] = protectClient;
 shared['./ProtectReplay.jsx'] = load('_components/ProtectReplay.jsx');
@@ -448,7 +450,11 @@ test('sample verdict keeps its sentence together and moves caveats into details'
   // What moves sits right under the button, as plainly as the gap; the paragraph says why it is bigger.
   assert.match(action, /Protect ARS 62,000<\/a><p class="swap-move"><span class="meta">Moves about<\/span> <span class="sec">ARS 71,600<\/span><\/p>/);
   assert.match(action, /class="base">Swaps about [^<]+ More than the ARS 62,000 gap, because the SOL you sell would have fallen in those days too\.<\/p>/);
-  assert.match(action, /class="meta">Network fee: a few cents, plus about 0\.002 SOL the first time this wallet holds USDC\.<\/p>/);
+  // The fee line waits under the hood, which starts closed.
+  assert.doesNotMatch(action, /Network fee/);
+  const hood = html.slice(html.indexOf('aria-label="Check details"'));
+  assert.match(html, /<details class="card answer-details hood" aria-label="Check details"><summary class="hood-summary base">Under the hood <span class="hood-sub">· stretch &amp; chain details<\/span><\/summary>/);
+  assert.match(hood, /class="meta">Network fee: a few cents, plus about 0\.002 SOL the first time this wallet holds USDC\.<\/p>/);
   assert.equal(html.split('Swaps about').length - 1, 1);
 });
 
@@ -776,7 +782,9 @@ test('home hero opens on exactly the full example answer: same number, worst str
   assert.equal(cta.props.href, checkInput.buildCheckPath({ currency: c, bill: answer.inputs.bill, dueDate: answer.inputs.dueDate }));
   assert.equal(view.all(n => String(n.props?.className || '').split(' ').includes('hc-pill')).length, 4);
   assert.equal(view.find(n => n.props?.['aria-pressed'] === true).props.children, '3 weeks');
-  assert.match(html, /prices of 6 Dec/);
+  // No date stamp on the art or in the card: the example's date is on its own answer screen.
+  assert.doesNotMatch(html, /prices of|hero-credit/);
+  assert.match(html, /<p class="prices-from meta"><a href="https:\/\/www\.coingecko\.com\/en\/api"[^>]*>Data provided by CoinGecko<\/a>/);
 });
 
 test('home hero: one tap applies the proposed swap to the same year with the bill fixed, and a second tap undoes it', () => {
@@ -985,9 +993,9 @@ test('short answers have one Protect action, sample params prefill the form, and
     assert.match(headline, /short of your .* bill if the past year&#x27;s worst/);
     assert.doesNotMatch(headline, /fees|freeze|History|forecast|financial advice|CoinGecko/);
     const firstCard = html.match(/<section class="bill-card hero-metric".*?<\/section>/)[0];
-    assert.match(firstCard, /Prices from/);
-    assert.match(firstCard, /alt="CoinGecko"/);
-    assert.match(firstCard, /alt="GeckoTerminal"/);
+    // The card that shows CoinGecko numbers carries the plain-text attribution; no logo images.
+    assert.match(firstCard, /<p class="prices-from meta"><a href="https:\/\/www\.coingecko\.com\/en\/api"[^>]*>Data provided by CoinGecko<\/a><span aria-hidden="true"> · <\/span><a href="https:\/\/www\.geckoterminal\.com"[^>]*>GeckoTerminal<\/a><\/p>/);
+    assert.doesNotMatch(firstCard, /<img/);
     assert.doesNotMatch(firstCard, /Before the fees/);
     assert.equal(html.split('History, not a forecast. Not financial advice.').length - 1, 1);
     if (mode === 'sample') {
@@ -1025,7 +1033,7 @@ test('short answers have one Protect action, sample params prefill the form, and
   assert.match(html, /class="[^"]*\bbtn-secondary"[^>]*>Copy check-in link/);
 });
 
-test('home and method first cards and the check form\'s footer card contain official logos; each page has one footer disclaimer', async () => {
+test('every page credits CoinGecko in plain text, no logo images: data cards carry the short line, the footer the official wording; one footer disclaimer', async () => {
   const Footer = load('_components/Footer.jsx');
   const Home = answerComponent();
   const Check = load('check/page.jsx', {
@@ -1043,15 +1051,14 @@ test('home and method first cards and the check form\'s footer card contain offi
   ];
   for (const page of pages) {
     const html = renderToStaticMarkup(page);
-    const first = html.match(/<section class="(?:(?:bill-card )?hero-metric|wave-intro)".*?<\/section>/)[0];
-    // The /check form shows the logos once, in the footer card right under the form (no second row above it).
-    const card = first.includes('wave-intro') ? html.match(/<footer class="ft">.*?<\/footer>/)[0] : first;
-    if (card === first) assert.match(card, /Prices from/);
-    else assert.doesNotMatch(first, /Prices from|lockup/);
-    for (const [site, brand] of [['https://www.coingecko.com/en/api', 'coingecko'], ['https://www.geckoterminal.com', 'geckoterminal']]) {
-      assert.ok(card.includes(`href="${site}"`));
-      assert.ok(card.includes(`src="/brand/${brand}-lockup-dark-bg.svg"`));
-    }
+    const first = html.match(/<section class="(?:(?:bill-card )?hero-metric[^"]*|wave-intro)".*?<\/section>/)[0];
+    // A first card with CoinGecko numbers credits them inside the card; the empty /check form has none to credit.
+    if (first.includes('wave-intro')) assert.doesNotMatch(first, /prices-from/);
+    else assert.match(first, /<p class="prices-from meta"><a href="https:\/\/www\.coingecko\.com\/en\/api"[^>]*>Data provided by CoinGecko<\/a>/);
+    const footer = html.match(/<footer class="ft">.*?<\/footer>/)[0];
+    assert.match(footer, /<a href="https:\/\/www\.coingecko\.com\/en\/api"[^>]*>Data provided by CoinGecko<\/a>/);
+    assert.match(footer, /<a href="https:\/\/www\.geckoterminal\.com"[^>]*>On-chain data provided by GeckoTerminal<\/a>/);
+    assert.doesNotMatch(html, /lockup|\/brand\/|Prices from/);
     assert.equal(html.split('History, not a forecast. Not financial advice.').length - 1, 1);
   }
 });
@@ -1217,12 +1224,13 @@ test('protect replay draws no strip when a stretch map is missing or the two map
 test('swap proof card: the stale-quote button runs the app own 30-second rule and is refused before signing', () => {
   const ui = mountable('_components/SwapProofCard.jsx', { proof: getSwapProof() }, {}, { ...reduced, setTimeout: fn => fn(), clearTimeout() {} });
   assert.match(ui.html(), /This Protect swap has already run for real/);
-  assert.match(ui.html(), /0\.25 SOL → 0\.0745 SOL \+ 9\.95 EURC/);
+  // The card keeps the outcome; balances and the quote's time and amounts are in the answer's details.
+  assert.doesNotMatch(ui.html(), /0\.0745 SOL|UTC|slot/);
   assert.match(ui.html(), /href="https:\/\/solscan\.io\/tx\/3PPYKW3Z/);
   button(ui, 'Try a 35.5-second-old quote').props.onClick();
   const html = ui.html();
   assert.match(html, /data-state="done"/);
-  assert.match(html, /Refused before signing: the quote was 35\.5 s old, and Covered never sends one older than 30 s\. Nothing was signed or sent;/);
+  assert.match(html, /Refused before signing: the quote was 35\.5 s old and the limit is 30 s\. Nothing was signed or sent\./);
   assert.match(html, /30 s limit/);
 });
 
@@ -1237,12 +1245,14 @@ test('swap proof card: re-reading from Solana goes through our own route and fli
   await button(ui, 'Re-read it from Solana').props.onClick();
   let html = ui.html();
   assert.deepEqual(urls, ['/api/swap-proof']);
-  assert.match(html, /finalized in slot 478,283,730, succeeded, routed by Jupiter/);
+  assert.match(html, /✓<\/span> Solana returns the same balances: short in \d+ stretches before, none after\./);
+  assert.doesNotMatch(html, /slot|UTC/);
   assert.match(html, /data-on="after"/);
 
   const mismatched = mountable('_components/SwapProofCard.jsx', { proof }, {}, { ...reduced, fetch: reply(true, { ...matched, matches: { before: true, after: false } }) });
   await button(mismatched, 'Re-read it from Solana').props.onClick();
   assert.match(mismatched.html(), /data-on="before"/);
+  assert.match(mismatched.html(), /Solana returns different balances/);
 
   const down = mountable('_components/SwapProofCard.jsx', { proof }, {}, { ...reduced, fetch: reply(false, { message: 'Solana did not answer just now. The record above is unchanged; try again in a minute.' }) });
   await button(down, 'Re-read it from Solana').props.onClick();
@@ -1261,4 +1271,10 @@ test('a short answer shows the swap replay and, when given, the mainnet proof in
   const plain = renderToStaticMarkup(React.createElement(Answer, { answer: php, mode: 'sample' }));
   assert.match(plain, /<section class="replay card"/);
   assert.doesNotMatch(plain, /class="proof card"/);
+  // The swap's raw facts sit in the collapsed details, only when the proof is given.
+  const hood = withProof.slice(withProof.indexOf('aria-label="Check details"'));
+  assert.match(hood, /aria-label="Chain details"/);
+  assert.match(hood, /0\.25 SOL to 0\.0745 SOL and 9\.95 EURC, routed by Jupiter/);
+  assert.match(hood, /held 35\.5 s\. Covered never sends a quote older than 30 s/);
+  assert.doesNotMatch(plain, /Chain details/);
 });

@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { getCohort, getHeadline } from '../../lib/server/check.mjs';
 import { formatFullDate } from '../../lib/ui/format.mjs';
+import { headlineLines } from '../../lib/ui/headline.mjs';
 import Footer, { PricesFrom } from '../_components/Footer.jsx';
 import BackToCheckLink from '../_components/BackToCheckLink.jsx';
+import WaveBackdrop from '../_components/WaveBackdrop.jsx';
 import { ModeToggle } from '../_components/ui/mode-toggle.jsx';
 
 export const metadata = {
@@ -45,28 +47,74 @@ export default function MethodPage() {
     : null;
   const walletsKept = meta ? intFmt.format(meta.walletsKept) : null;
   const failedWallets = Number.isInteger(meta?.failedWallets) ? meta.failedWallets : 0;
+  // The human layer: one figure, one sentence, two bars. The raw counts sit in the collapsed sections below.
+  const lines = rp && hm ? headlineLines(headline) : null;
+  const ratios = ['2', '1.5', '1.25'];
+  const bar = (n, of) => `${Math.max(0, Math.min(100, (n / of) * 100)).toFixed(2)}%`;
+  const steps = [
+    ['Read the wallet', 'Every token in a Solana wallet, priced with CoinGecko in the bill’s currency.'],
+    ['Replay the past year', 'Every stretch as long as the time to the due date, with all tokens on the same past dates.'],
+    ['Compare with the bill', 'The worst stretch against the bill: short, or covered with money to spare.'],
+    ['Size one swap', 'If short, part of the token behind most of the drop goes into USDC or EURC through Jupiter. You sign it.'],
+  ];
 
   return (
-    <main className="shell">
+    <>
+    <WaveBackdrop />
+    <main className="shell wave-app method-page">
       <header className="hd meta">
         <Link href="/" className="hd-brand">Covered</Link>
-        <div className="hd-right">
+        {/* Phones get one line: "Back to my check  Check". */}
+        <div className="hd-right method-nav">
           <BackToCheckLink />
-          <Link href="/check">Check my wallet</Link>
-          <Link href="/?s=ars">Examples</Link>
+          <Link href="/check"><span className="hd-long">Check my wallet</span><span className="hd-short">Check</span></Link>
+          <Link href="/?s=ars" className="hd-long">Examples</Link>
         </div>
         <ModeToggle />
       </header>
 
-      <section className="hero-metric">
-        <h1 className="sec">How Covered works</h1>
-        <p className="scope-line base">
-          Plain rules behind the check, where the prices come from, and what this tool does not cover.
-        </p>
+      <section className="hero-metric method-hero" id={meta && filters ? 'real-wallets' : undefined} aria-label="What real wallets show">
+        <p className="meta method-k">How Covered works</p>
+        {lines ? (
+          <>
+            <h1 className="method-figure"><span className="pri">{lines.key}</span></h1>
+            <p className="scope-line base">{lines.lead}</p>
+          </>
+        ) : (
+          <h1 className="method-figure"><span className="pri">How Covered works</span></h1>
+        )}
         <PricesFrom />
       </section>
 
-      <section className="section">
+      {lines ? (
+        <section className="card method-compare" aria-label="Each token replayed, against one rule for all">
+          <p className="base method-card-title">Each token on its own prices, against one rule for all</p>
+          <div className="compare-row">
+            <div className="compare-label"><span className="base">Each token replayed</span><span className="sec">{rp.short['1.5']} of {rp.wallets}</span></div>
+            <div className="compare-track"><span className="compare-fill" style={{ '--w': bar(rp.short['1.5'], rp.wallets) }} /></div>
+          </div>
+          <div className="compare-row is-flat">
+            <div className="compare-label"><span className="base">Every token as if it fell like SOL ({rp.solOnlyRule.solJanuaryWorstPct}%)</span><span className="sec">{rp.solOnlyRule.flaggedAt15} of {rp.wallets}</span></div>
+            <div className="compare-track"><span className="compare-fill" style={{ '--w': bar(rp.solOnlyRule.flaggedAt15, rp.wallets) }} /></div>
+          </div>
+          <p className="meta compare-caption">{lines.second}</p>
+        </section>
+      ) : null}
+
+      <section className="method-steps" aria-label="How a check works">
+        <h2 className="sec section-title method-steps-title">How a check works</h2>
+        <ol className="steps">
+          {steps.map(([title, text], i) => (
+            <li key={title} className="card step">
+              <span className="step-n" aria-hidden="true">{i + 1}</span>
+              <p className="base step-title">{title}</p>
+              <p className="meta step-text">{text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="card method-limits">
         <h2 className="sec section-title">Limits</h2>
         <ul className="limit-list">
           <li>History, not a forecast. A future drop can be steeper or faster than anything in the past year.</li>
@@ -79,8 +127,8 @@ export default function MethodPage() {
         </ul>
       </section>
 
-      <section className="section">
-        <h2 className="sec section-title">How each number is made</h2>
+      <details className="card hood method-more">
+        <summary className="hood-summary base"><h2 className="sec section-title">How each number is made</h2></summary>
         <div className="method-list">
           <div className="method-row">
             <p className="method-term">Wallet shows</p>
@@ -125,11 +173,36 @@ export default function MethodPage() {
             </p>
           </div>
         </div>
-      </section>
+      </details>
 
       {meta && filters ? (
-        <section className="section" id="real-wallets">
-          <h2 className="sec section-title">Real wallets</h2>
+        <details className="card hood method-more">
+          <summary className="hood-summary base"><h2 className="sec section-title">Real wallets</h2> <span className="hood-sub">· selection and raw counts</span></summary>
+          {rp ? (
+            <div className="table-wrap">
+              <table className="cohort-table">
+                <caption className="meta">Wallets short in a {hm?.windowDays || meta.windowDays}-day stretch starting in January 2026, by how many times over they held the bill (US dollars)</caption>
+                <thead>
+                  <tr>
+                    <th>Bill held</th>
+                    <th className="num">Each token replayed (of {rp.wallets})</th>
+                    <th className="num">Every token as SOL (of {rp.wallets})</th>
+                    <th className="num">All {hm.walletsKept}, stand-ins counted</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ratios.map(r => (
+                    <tr key={r}>
+                      <td>{r} times</td>
+                      <td className="num">{rp.baselines?.replay?.[r] ?? rp.short[r]}</td>
+                      <td className="num">{rp.baselines?.solOnly?.[r] ?? '\u2014'}</td>
+                      <td className="num">{atTimes(Number(r))?.januaryShort ?? '\u2014'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
           <div className="method-list">
             {hm ? (
               <div className="method-row">
@@ -177,11 +250,11 @@ export default function MethodPage() {
               </p>
             </div>
           </div>
-        </section>
+        </details>
       ) : null}
 
-      <section className="section">
-        <h2 className="sec section-title">Data sources</h2>
+      <details className="card hood method-more">
+        <summary className="hood-summary base"><h2 className="sec section-title">Data sources</h2></summary>
         <div className="method-list">
           <div className="method-row">
             <p className="method-term">CoinGecko</p>
@@ -208,9 +281,10 @@ export default function MethodPage() {
             </p>
           </div>
         </div>
-      </section>
+      </details>
 
       <Footer />
     </main>
+    </>
   );
 }
