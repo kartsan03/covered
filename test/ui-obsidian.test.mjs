@@ -54,7 +54,7 @@ const contrast = (x, y) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-test('text colours reach 4.5:1 on their backgrounds in the one light studio theme, on paper and on the colour fills', () => {
+test('text colours reach 4.5:1 on their backgrounds in the one light sky theme, on paper, on white and on the tints', () => {
   const css = read('app/globals.css');
   assert.doesNotMatch(css, /^\.dark\s*\{/m, 'one light theme');
   const tokens = Object.fromEntries([.../:root\s*\{([^}]*)\}/.exec(css)[1].matchAll(/--([\w-]+):\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]));
@@ -63,11 +63,11 @@ test('text colours reach 4.5:1 on their backgrounds in the one light studio them
     ['muted-foreground', 'background'], ['muted-foreground', 'card'],
     ['primary-foreground', 'primary'],
     ['destructive', 'card'], ['signal', 'card'], ['signal', 'background'],
-    // Studio text: the darker orange and teal on paper, paper on the indigo proof, the orange and teal buttons and
-    // the rail dots, ink on the saffron panels.
-    ['orange-ink', 'paper'], ['teal-ink', 'paper'], ['teal-ink', 'paper-hi'],
-    ['paper-hi', 'indigo'], ['paper-hi', 'orange-ink'], ['paper-hi', 'teal-ink'], ['paper-hi', 'teal'], ['ink-0', 'saffron'],
-    ['ink-dim', 'paper'], ['ink-dim', 'paper-hi'],
+    // Sky text: the darker sky, coral and green on white and on their own tints (pills, the short and spare figures),
+    // grey on the paper, the bands and the panels, white on the dark sheet, ink on the violet study tile.
+    ['sky-ink', 'paper-hi'], ['sky-ink', 'sky-tint'], ['sky-ink', 'paper-band'], ['coral-ink', 'paper-hi'], ['coral-ink', 'coral-tint'],
+    ['green-ink', 'paper-hi'], ['green-ink', 'green-tint'], ['paper-hi', 'dark'], ['ink-0', 'violet-tint'],
+    ['ink-dim', 'paper'], ['ink-dim', 'paper-hi'], ['ink-dim', 'paper-band'], ['ink-dim', 'panel'],
   ];
   for (const [text, bg] of pairs) {
     const ratio = contrast(tokens[text], tokens[bg]);

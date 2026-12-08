@@ -1,8 +1,10 @@
 // Server Component used by both the landing page (/) and the check page (/check).
 import AnswerDisplay from './AnswerDisplay.jsx';
+import { buildCardPath } from '../../lib/ui/card-query.mjs';
 import { getSwapProof } from '../../lib/server/swap-proof.mjs';
 
-export default function AnswerView({ answer, mode = 'sample', samples = [], checkedWallet = null, study = null, embedded = false }) {
+// `tail` (home page only) renders the sections between the example and the footer, given the example's share card.
+export default function AnswerView({ answer, mode = 'sample', samples = [], checkedWallet = null, study = null, embedded = false, tail = null }) {
   return (
     <AnswerDisplay
       answer={answer}
@@ -12,6 +14,8 @@ export default function AnswerView({ answer, mode = 'sample', samples = [], chec
       study={study}
       embedded={embedded}
       swapProof={getSwapProof()}
-    />
+    >
+      {tail ? tail(buildCardPath(answer)) : null}
+    </AnswerDisplay>
   );
 }

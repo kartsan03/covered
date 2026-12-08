@@ -71,6 +71,7 @@ function load(file, imports = {}, globals = {}) {
 
 // The studio's top bar, the home page's stress wave, the method's small canvases and the footer's ASCII shapes: every
 // page that renders them gets the real ones (their canvas effects never run here).
+shared['./CoveredMark.jsx'] = load('_components/CoveredMark.jsx');
 shared['./StudioBar.jsx'] = shared['../_components/StudioBar.jsx'] = load('_components/StudioBar.jsx', { 'next/link': ({ scroll, ...props }) => React.createElement('a', props) });
 shared['./StressWave.jsx'] = load('_components/StressWave.jsx');
 shared['../_components/BayerMini.jsx'] = load('_components/BayerMini.jsx');
@@ -81,6 +82,9 @@ shared['./Footer.jsx'] = load('_components/Footer.jsx');
 shared['../../lib/client/protect.mjs'] = protectClient;
 shared['./ProtectReplay.jsx'] = load('_components/ProtectReplay.jsx');
 shared['./SwapProofCard.jsx'] = load('_components/SwapProofCard.jsx');
+// The home page's middle and closing sections: the page test gets the real ones.
+shared['./_components/HomeStory.jsx'] = load('_components/HomeStory.jsx');
+shared['./_components/HomeClose.jsx'] = load('_components/HomeClose.jsx');
 
 // Match the existing protect-flow tests: retain hook state and invoke the actual UI handlers.
 function mountable(file, props, imports = {}, globals = {}) {
@@ -782,7 +786,7 @@ test('the home wave is every stretch of each example as built: its short count, 
   assert.equal(serverCheck.getStretchWave('none'), null);
 });
 
-test('home hero: the wave counts short stretches against the slider bill on the built window and lifts to the after series on Apply this swap', () => {
+test('home hero: the wave counts short stretches against the slider bill on the built window and lifts to the after series on Preview after swap', () => {
   const samples = serverCheck.getSamples();
   const answer = samples.find(s => s.inputs.sampleId === 'try');
   const wave = serverCheck.getStretchWave('try');
@@ -791,7 +795,7 @@ test('home hero: the wave counts short stretches against the slider bill on the 
   assert.match(view.html(), /<div class="wave-fig">/);
   assert.match(view.html(), new RegExp(`SHORT IN ${answer.funnel.shortStretches} OF ${wave.values.length} · 14-DAY STRETCHES`));
   assert.match(view.html(), /<span class="wave-beam mono"[^>]*>BILL TRY 12,000<\/span>/);
-  press('Apply this swap');
+  press('Preview after swap');
   assert.match(view.html(), /<div class="wave-fig is-after">/);
   assert.match(view.html(), /SHORT IN NONE OF 351 · 14-DAY STRETCHES/);
   // Another due date is not the series as built: the wave dims and offers the way back.
@@ -854,13 +858,14 @@ test('home hero opens on exactly the full example answer: same number, worst str
   assert.match(html, /<p class="prices-from meta"><a href="https:\/\/www\.coingecko\.com\/en\/api"[^>]*>Data provided by CoinGecko<\/a>/);
 });
 
-test('home hero: one tap applies the proposed swap to the same year with the bill fixed, and a second tap undoes it', () => {
+test('home hero: one tap previews the proposed swap on the same year with the bill fixed, and a second tap undoes it', () => {
   for (const id of ['ars', 'php']) {
     const { answer, view, settle, text } = hero(id);
     const c = answer.inputs.currency, after = answer.protect.after;
     const toggle = () => view.find(n => /hc-replay/.test(n.props?.className || ''));
     assert.equal(toggle().props['aria-pressed'], false);
-    assert.equal(toggle().props.children, 'Apply this swap');
+    assert.equal(toggle().props.children, 'Preview after swap');
+    assert.doesNotMatch(view.html(), /Apply this swap/);
     toggle().props.onClick();
     settle();
     assert.equal(toggle().props['aria-pressed'], true);
@@ -871,7 +876,7 @@ test('home hero: one tap applies the proposed swap to the same year with the bil
     toggle().props.onClick();
     settle();
     assert.ok(text().includes(`${format.formatMoney(answer.shortBy, c)} short`));
-    assert.equal(toggle().props.children, 'Apply this swap');
+    assert.equal(toggle().props.children, 'Preview after swap');
   }
 });
 
@@ -980,27 +985,26 @@ test('method Real wallets section reads JSON dynamically including optional _met
   assert.doesNotMatch(renderToStaticMarkup(React.createElement(MethodNone)), /id="real-wallets"/);
 });
 
-test('layout CSS sets the studio system: bone paper with its dot grain, 2px ink frames, one light theme, one signal colour', () => {
+test('layout CSS sets the sky system: cool paper, white sheets on hairlines, rounded cards, one light theme, one signal colour', () => {
   const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
   assert.match(css, /\.shell\s*\{[^}]*overflow-wrap: anywhere;/);
-  assert.match(css, /\.bill-card\s*\{[^}]*border: 2px solid var\(--ink-0\);/);
-  assert.match(css, /\.bill-card\s*\{[^}]*border-radius: 0;/);
-  // The only gradient is the paper's 16px dot grain.
-  assert.deepEqual(css.match(/(?:linear|radial|conic)-gradient\([^;]*/g), ['radial-gradient(rgba(21, 20, 18, 0.04) 1px, transparent 0)']);
-  assert.match(css, /background-size: 16px 16px;/);
+  assert.match(css, /\.bill-card\s*\{[^}]*border: 1px solid var\(--hair\);/);
+  assert.match(css, /\.bill-card\s*\{[^}]*border-radius: var\(--r-card\);/);
+  // The page itself is flat paper: no grain or gradient behind the text.
+  assert.doesNotMatch(css, /^html,\s*body\s*\{[^}]*(?:background-image|gradient)/m);
   const root = /:root\s*\{([^}]*)\}/.exec(css)[1];
-  const studio = { '--paper': '#f3eee2', '--ink-0': '#151412', '--orange': '#e04a1b', '--saffron': '#eab624', '--teal': '#177e68', '--indigo': '#2338a8', '--dark': '#111110' };
-  for (const [token, value] of Object.entries(studio)) assert.match(root, new RegExp(`${token}: ${value};`), token);
+  const sky = { '--paper': '#f7fafc', '--ink-0': '#1e1e1e', '--sky': '#1a96f5', '--coral': '#f05434', '--green': '#22a852', '--violet': '#6c5cf5', '--dark': '#0d111b' };
+  for (const [token, value] of Object.entries(sky)) assert.match(root, new RegExp(`${token}: ${value};`), token);
   for (const token of ['--background', '--foreground', '--card', '--primary', '--muted-foreground', '--border', '--destructive', '--signal']) {
     assert.match(root, new RegExp(`${token}: #[0-9a-f]{6};`, 'i'), token);
   }
   assert.doesNotMatch(css, /^\.dark\s*\{|^\.dark [.\w]/m, 'one light theme');
   assert.match(css, /--bg: var\(--background\);/);
   assert.match(css, /--ink: var\(--foreground\);/);
-  assert.match(css, /--font-sans: var\(--font-atkinson\)/);
+  assert.match(css, /--font-sans: var\(--font-inter\)/);
   assert.match(css, /\.btn-primary\s*\{[^}]*background: var\(--primary\);/);
   assert.equal((css.match(/color: var\(--signal\)/g) || []).length, 1, 'Only the short amount uses the signal colour');
-  assert.doesNotMatch(css, /--accent: #f2ff66|#0A0C10|great-wave|--font-display|--bone/i, 'The lemon accent, the old canvas and the print are gone');
+  assert.doesNotMatch(css, /--accent: #f2ff66|#0A0C10|great-wave|--font-display|--bone|--saffron:|--indigo:|--font-atkinson/i, 'The lemon accent, the old canvas, the print and the studio palette are gone');
 });
 
 test('answer chart describes its values, bill and dates and omits itself for stored answers without a path', () => {

@@ -1,13 +1,20 @@
 import { GeistMono } from 'geist/font/mono';
 import localFont from 'next/font/local';
+import MotionRoot from './_components/MotionRoot.jsx';
 import { ThemeProvider } from './_components/ui/theme-provider.jsx';
 import './globals.css';
 
-// Atkinson Hyperlegible Next (SIL OFL 1.1, app/fonts/AtkinsonHyperlegibleNext-OFL.txt): the text face; Geist Mono for
-// labels, codes and the footer's ASCII shapes.
+// Inter (SIL OFL 1.1, app/fonts/Inter-OFL.txt), the variable cut with its optical sizes: the display size for headings,
+// the text size for everything else. Caveat (SIL OFL 1.1, app/fonts/Caveat-OFL.txt) signs the quotes; Geist Mono sets
+// addresses and hashes.
 const sans = localFont({
-  src: [{ path: './fonts/AtkinsonHyperlegibleNext-wght.ttf', weight: '200 800', style: 'normal' }],
-  variable: '--font-atkinson',
+  src: [{ path: './fonts/InterVariable-latin.woff2', weight: '100 900', style: 'normal' }],
+  variable: '--font-inter',
+  display: 'swap',
+});
+const hand = localFont({
+  src: [{ path: './fonts/Caveat-SemiBold-latin.woff2', weight: '600', style: 'normal' }],
+  variable: '--font-caveat',
   display: 'swap',
 });
 
@@ -18,11 +25,11 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${sans.variable} ${GeistMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${sans.variable} ${hand.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <body>
-        {/* One light theme: the studio's bone paper. */}
+        {/* One light theme. */}
         <ThemeProvider attribute="class" forcedTheme="light" disableTransitionOnChange>
-          {children}
+          <MotionRoot>{children}</MotionRoot>
         </ThemeProvider>
       </body>
     </html>

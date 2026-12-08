@@ -1,35 +1,54 @@
-// The top bar on every page: Covered's mark and four bracketed links. The mark is three plain shapes on an indigo
-// square: a saffron arc that covers an orange dot (the bill).
+'use client';
+// The floating bar on every page: a one-line note on top, then Covered's mark, four links, the method and the check.
+// On a phone the links fold into a menu behind one button.
+import { useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'motion/react';
+import CoveredMark from './CoveredMark.jsx';
 
-export function CoveredMark() {
-  return (
-    <svg className="brand-badge" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <rect x="2" y="2" width="28" height="28" rx="6" fill="#2338a8" stroke="#151412" strokeWidth="2" />
-      <path d="M22.5 9.6a9 9 0 1 0 0 12.8" stroke="#eab624" strokeWidth="4.2" />
-      <circle cx="20.6" cy="16" r="3.4" fill="#e04a1b" />
-    </svg>
-  );
-}
 
-const LINKS = [['home', '/', 'Home'], ['check', '/check', 'Check'], ['method', '/method', 'Method']];
+const LINKS = [['/#how', 'How it works'], ['/#who', 'Who it’s for'], ['/#example', 'Example'], ['/#faq', 'FAQ']];
 
 export default function StudioBar({ current = null }) {
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
   return (
-    <header className="studio-bar">
-      <Link className="brand-mark" href="/" aria-label="Covered, home">
-        <CoveredMark />
-        <span>Covered</span>
-      </Link>
-      <nav className="nav-brackets mono" aria-label="Pages">
-        {LINKS.map(([key, href, label]) => (
-          <Link key={key} className={`nav-br${key === 'home' ? ' hide-mob' : ''}`} href={href}
-            aria-current={current === key ? 'page' : undefined}>[ {label.toUpperCase()} ]</Link>
-        ))}
-        <a className="nav-cta" href="https://cryptobebra.xyz" target="_blank" rel="noopener noreferrer">
-          [ <span className="nav-long">CRYPTOBEBRA.XYZ</span><span className="nav-short">STUDIO</span> ↗ ]
-        </a>
-      </nav>
+    <header className={`studio-bar${open ? ' is-open' : ''}`}>
+      <div className="bar-shell">
+        <Link className="bar-note" href="/#example" onClick={close}>
+          A Protect swap has run for real on Solana mainnet: see the proof <span aria-hidden="true">›</span>
+        </Link>
+        <div className="bar-row">
+          <Link className="brand-mark" href="/" aria-label="Covered, home" onClick={close}>
+            <CoveredMark />
+            <span>Covered</span>
+          </Link>
+          <nav className="bar-links" aria-label="Pages">
+            {LINKS.map(([href, label]) => <Link key={href} className="bar-link" href={href}>{label}</Link>)}
+          </nav>
+          <div className="bar-actions">
+            <Link className="bar-ghost" href="/method" aria-current={current === 'method' ? 'page' : undefined}>Method</Link>
+            <Link className="nav-cta" href="/check" aria-current={current === 'check' ? 'page' : undefined}>Check my wallet</Link>
+          </div>
+          <button type="button" className="bar-burger" aria-expanded={open} aria-controls="bar-menu"
+            aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(v => !v)}>
+            <span /><span />
+          </button>
+        </div>
+        <AnimatePresence initial={false}>
+          {open ? (
+            <motion.nav id="bar-menu" key="menu" className="bar-menu" aria-label="Menu"
+              initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
+              <div className="bar-menu-in">
+                {LINKS.map(([href, label]) => <Link key={href} className="bar-menu-link" href={href} onClick={close}>{label}</Link>)}
+                <Link className="bar-menu-link" href="/method" onClick={close}>Method</Link>
+                <Link className="nav-cta bar-menu-cta" href="/check" onClick={close}>Check my wallet</Link>
+              </div>
+            </motion.nav>
+          ) : null}
+        </AnimatePresence>
+      </div>
     </header>
   );
 }

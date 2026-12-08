@@ -1,6 +1,6 @@
 // Share card image generator (/card): 1200x630 PNG via next/og ImageResponse.
-// Studio system: warm bone paper inside a 2px ink frame, Signal Orange for a shortfall, Emerald-Teal for covered,
-// Saffron as the one highlight, Atkinson Hyperlegible Next for words and Geist Mono for figures.
+// Sky system, the same as the pages: a white bill card with hairline rows and a 28px radius on the cool near-white page,
+// Inter for every word and figure, coral for a shortfall, green for covered, sky blue for the stretches that hold.
 // The card is built only from the parsed query (bill, due date, amounts, counts): no wallet address ever reaches it.
 import { createElement as h } from 'react';
 import { readFileSync } from 'node:fs';
@@ -15,30 +15,30 @@ export const dynamic = 'force-dynamic';
 let cachedFonts;
 function loadFonts() {
   if (cachedFonts) return cachedFonts;
-  // Every face is a static file in app/fonts, so it ships with the route: the image renderer cannot read a weight
-  // axis, so the text face comes as 400/700 cuts and Geist Mono, the page's figure face, as its 400/600 files.
+  // Both faces are static files in app/fonts, so they ship with the route: the image renderer cannot read a weight
+  // axis, so Inter comes as its 400 and 600 cuts.
   const fonts = join(process.cwd(), 'app', 'fonts');
   cachedFonts = [
-    { name: 'Atkinson Hyperlegible Next', data: readFileSync(join(fonts, 'AtkinsonHyperlegibleNext-Regular.ttf')), weight: 400, style: 'normal' },
-    { name: 'Atkinson Hyperlegible Next', data: readFileSync(join(fonts, 'AtkinsonHyperlegibleNext-Bold.ttf')), weight: 700, style: 'normal' },
-    { name: 'Geist Mono', data: readFileSync(join(fonts, 'GeistMono-Regular.ttf')), weight: 400, style: 'normal' },
-    { name: 'Geist Mono', data: readFileSync(join(fonts, 'GeistMono-SemiBold.ttf')), weight: 600, style: 'normal' },
+    { name: 'Inter', data: readFileSync(join(fonts, 'Inter-Regular.ttf')), weight: 400, style: 'normal' },
+    { name: 'Inter', data: readFileSync(join(fonts, 'Inter-SemiBold.ttf')), weight: 600, style: 'normal' },
   ];
   return cachedFonts;
 }
 
 function buildCardTree(card) {
-  // Studio tokens, the same values as app/globals.css. Text on paper uses ink or ink-dim; orange and teal fill the
-  // status pill and colour the large figures only.
+  // Sky tokens, the same values as app/globals.css. Words use ink or ink-dim; coral and green colour the status pill
+  // and the large figure only, each on its own tint.
   const S = {
-    paper: '#f3eee2', paperHi: '#fbf7ec', ink: '#151412', inkDim: '#4a463f',
-    orange: '#e04a1b', teal: '#177e68', saffron: '#eab624',
-    text: 'Atkinson Hyperlegible Next', mono: 'Geist Mono',
+    page: '#f7fafc', sheet: '#ffffff', hair: '#ececee', line: '#e1e4e8', ink: '#1e1e1e', inkDim: '#686c73',
+    sky: '#1a96f5', skyInk: '#0a68b8', skyTint: '#d8edfd', brand: '#0b84e3',
+    coral: '#f05434', coralInk: '#bb3418', coralTint: '#fde3dc',
+    greenInk: '#167a3a', greenTint: '#dcf4e4', goldInk: '#7a5500', goldTint: '#fcf0cc',
+    text: 'Inter',
   };
   const isShort = card.verdict === 'short';
   const moneyShort = formatMoney(card.shortBy, card.currency);
   // Long amounts (VND, IDR) step down so the figure and its word stay on one line.
-  const figureSize = moneyShort.length <= 10 ? 132 : moneyShort.length <= 14 ? 100 : 76;
+  const figureSize = moneyShort.length <= 10 ? 128 : moneyShort.length <= 14 ? 98 : 74;
   // The replay checks 365 - D calendar windows, so m also preserves the original D.
   const countLine = formatStretchCount(card.verdict, card.shortStretches, card.windowsChecked, 365 - card.windowsChecked, card.drops);
   // Say how many drops show in real prices when some appear only through a stand-in price.
@@ -47,91 +47,100 @@ function buildCardTree(card) {
   const hasCounts = Number.isInteger(card.shortStretches) && Number.isInteger(card.windowsChecked) && card.windowsChecked > 0;
 
   const row = (style, ...children) => h('div', { style: { display: 'flex', ...style } }, ...children);
-  const pill = (label, background, color) => row({
-    alignItems: 'center', gap: 8, padding: '5px 12px', border: `2px solid ${S.ink}`, background, color,
-    fontFamily: S.mono, fontSize: 17, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase',
-  }, row({ width: 9, height: 9, background: color }), label);
+  // A soft pill: a dot and a label on the hue's own tint, as on the pages.
+  const pill = (label, background, color, dot = color) => row({
+    alignItems: 'center', gap: 10, padding: '7px 16px', borderRadius: 100, background, color,
+    fontFamily: S.text, fontSize: 19, fontWeight: 600, letterSpacing: '-0.005em',
+  }, row({ width: 9, height: 9, borderRadius: 9, background: dot }), label);
+  const label = text => row({ fontFamily: S.text, fontSize: 15, fontWeight: 600, letterSpacing: '0.09em', textTransform: 'uppercase', color: S.inkDim }, text);
   const figure = (amount, word, color) => row({ alignItems: 'baseline', flexWrap: 'wrap', color },
-    row({ fontFamily: S.text, fontSize: figureSize, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.025em' }, amount),
-    row({ marginLeft: 20, fontFamily: S.text, fontSize: Math.round(figureSize * 0.42), fontWeight: 700, lineHeight: 1 }, word));
-  const bigWord = (word, color) => row({ fontFamily: S.text, fontSize: 120, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.025em', color }, word);
-  const sub = (text, size = 30, color = S.inkDim) => row({ fontFamily: S.text, fontSize: size, fontWeight: 400, lineHeight: 1.25, color }, text);
+    row({ fontFamily: S.text, fontSize: figureSize, fontWeight: 600, lineHeight: 1, letterSpacing: '-0.04em' }, amount),
+    row({ marginLeft: 18, fontFamily: S.text, fontSize: Math.round(figureSize * 0.36), fontWeight: 600, lineHeight: 1, letterSpacing: '-0.02em' }, word));
+  const bigWord = (word, color) => row({ fontFamily: S.text, fontSize: 104, fontWeight: 600, lineHeight: 1, letterSpacing: '-0.04em', color }, word);
+  const sub = (text, size = 28, color = S.inkDim) => row({ fontFamily: S.text, fontSize: size, fontWeight: 400, lineHeight: 1.3, letterSpacing: '-0.01em', color }, text);
+  // Covered's mark: a sky tile with a white arc that covers a coral dot (the bill).
+  const mark = h('svg', { width: 34, height: 34, viewBox: '0 0 32 32', fill: 'none' },
+    h('rect', { x: 1, y: 1, width: 30, height: 30, rx: 9, fill: S.brand }),
+    h('path', { d: 'M22.4 9.8a8.6 8.6 0 1 0 0 12.4', stroke: '#ffffff', strokeWidth: 4, strokeLinecap: 'round' }),
+    h('circle', { cx: 20.4, cy: 16, r: 3.3, fill: '#ff6b4a' }));
 
   let status = null;
   let center;
   if (card.mode === 'default') {
+    // The home page's question, with its read-only promise as the pill.
     center = row({ flexDirection: 'column', gap: 26 },
-      bigWord('Covered', S.ink),
-      row({ width: 132, height: 10, background: S.saffron }),
-      sub('Would your crypto still pay the bill if the worst stretch came back?', 44, S.ink),
+      row({}, pill('Read-only check on Solana', S.skyTint, S.skyInk, S.sky)),
+      row({ maxWidth: 960, fontFamily: S.text, fontSize: 66, fontWeight: 600, lineHeight: 1.08, letterSpacing: '-0.035em', color: S.ink },
+        'Will your crypto pay the bill if the worst weeks come back?'),
     );
   } else if (card.beforeShort != null) {
-    status = isShort ? pill('Still short', S.orange, S.paperHi)
-      : card.partial ? pill('Partial check', S.saffron, S.ink) : pill('Protected', S.teal, S.paperHi);
-    center = row({ flexDirection: 'column', gap: 14 },
-      row({ alignItems: 'baseline', gap: 14, fontFamily: S.mono, fontSize: 24, color: S.inkDim },
-        row({ fontWeight: 600, letterSpacing: '0.08em' }, 'BEFORE'),
-        row({}, `${formatMoney(card.beforeShort, card.currency)} short`),
+    status = isShort ? pill('Still short', S.coralTint, S.coralInk, S.coral)
+      : card.partial ? pill('Partial check', S.goldTint, S.goldInk) : pill('Protected', S.greenTint, S.greenInk);
+    center = row({ flexDirection: 'column', gap: 12 },
+      row({ alignItems: 'baseline', gap: 14 },
+        label('Before'),
+        row({ fontFamily: S.text, fontSize: 24, color: S.inkDim }, `${formatMoney(card.beforeShort, card.currency)} short`),
       ),
       isShort
-        ? row({ flexDirection: 'column', gap: 8 },
-          row({ fontFamily: S.mono, fontSize: 24, fontWeight: 600, letterSpacing: '0.08em', color: S.inkDim }, 'NOW'),
-          figure(moneyShort, 'short', S.orange))
-        : bigWord(card.partial ? 'Covered' : 'Now covered', S.teal),
+        ? row({ flexDirection: 'column', gap: 8 }, label('Now'), figure(moneyShort, 'short', S.coralInk))
+        : bigWord(card.partial ? 'Covered' : 'Now covered', S.greenInk),
       card.partial ? sub('On a partial check') : null,
-      !isShort && card.spare > 0 ? sub(`${formatMoney(card.spare, card.currency)} to spare`, 34, S.ink) : null,
+      !isShort && card.spare > 0 ? sub(`${formatMoney(card.spare, card.currency)} to spare`, 32, S.ink) : null,
     );
   } else if (isShort) {
-    status = pill('Shortfall', S.orange, S.paperHi);
-    center = figure(moneyShort, 'short', S.orange);
+    status = pill('Shortfall', S.coralTint, S.coralInk, S.coral);
+    center = figure(moneyShort, 'short', S.coralInk);
   } else {
-    status = card.partial ? pill('Partial check', S.saffron, S.ink) : pill('Covered', S.teal, S.paperHi);
-    center = row({ flexDirection: 'column', gap: 14 },
-      bigWord('Covered', S.teal),
+    status = card.partial ? pill('Partial check', S.goldTint, S.goldInk) : pill('Covered', S.greenTint, S.greenInk);
+    center = row({ flexDirection: 'column', gap: 12 },
+      bigWord('Covered', S.greenInk),
       card.partial ? sub('On a partial check') : null,
-      card.spare > 0 ? sub(`${formatMoney(card.spare, card.currency)} to spare`, 40, S.ink) : null,
+      card.spare > 0 ? sub(`${formatMoney(card.spare, card.currency)} to spare`, 36, S.ink) : null,
     );
   }
 
-  // Share of the year's stretches that came up short, drawn to scale: orange short, teal covered.
-  const meter = hasCounts ? row({ width: 240, height: 16, flexShrink: 0, border: `2px solid ${S.ink}`, background: S.teal },
+  // Share of the year's stretches that came up short, drawn to scale: coral short, sky blue where the wallet holds.
+  const meter = hasCounts ? row({ width: 220, height: 12, flexShrink: 0, borderRadius: 12, background: S.sky, overflow: 'hidden' },
     card.shortStretches > 0
-      ? row({ width: Math.max(4, Math.round(236 * card.shortStretches / card.windowsChecked)), height: '100%', background: S.orange })
+      ? row({ width: Math.max(6, Math.round(220 * card.shortStretches / card.windowsChecked)), height: '100%', background: S.coral })
       : null,
   ) : null;
 
-  return row({ width: 1200, height: 630, padding: 22, background: S.paper },
+  return row({ width: 1200, height: 630, padding: 28, background: S.page },
     row({
-      width: '100%', height: '100%', flexDirection: 'column', justifyContent: 'space-between',
-      border: `2px solid ${S.ink}`, background: S.paper, color: S.ink, fontFamily: S.text,
+      width: '100%', height: '100%', flexDirection: 'column', justifyContent: 'space-between', borderRadius: 28,
+      border: `1px solid ${S.line}`, background: S.sheet, color: S.ink, fontFamily: S.text,
+      boxShadow: '0 1px 2px rgba(13,17,27,0.06), 0 24px 48px -12px rgba(13,17,27,0.10)',
     },
-    // Studio bar: brand left, the bill on the right in figures.
-    row({ flexShrink: 0, justifyContent: 'space-between', alignItems: 'center', height: 66, padding: '0 30px', borderBottom: `2px solid ${S.ink}` },
+    // The bill's header row: the brand left, the bill on the right.
+    row({ flexShrink: 0, justifyContent: 'space-between', alignItems: 'center', height: 84, padding: '0 36px', borderBottom: `1px solid ${S.hair}` },
       row({ alignItems: 'center', gap: 12 },
-        row({ width: 22, height: 22, background: S.saffron, border: `2px solid ${S.ink}` }),
-        row({ fontFamily: S.text, fontSize: 28, fontWeight: 700, color: S.ink }, 'Covered'),
+        mark,
+        row({ fontFamily: S.text, fontSize: 30, fontWeight: 600, letterSpacing: '-0.02em', color: S.ink }, 'Covered'),
       ),
       card.mode === 'answer'
-        ? row({ alignItems: 'center', gap: 16, fontFamily: S.mono, fontSize: 20, color: S.ink },
-          card.sample ? row({ padding: '3px 10px', background: S.saffron, border: `2px solid ${S.ink}`, fontWeight: 600, fontSize: 16, letterSpacing: '0.08em', textTransform: 'uppercase' }, 'Example wallet') : null,
-          row({}, `Bill ${formatMoney(card.bill, card.currency)} · due ${formatDate(card.dueDate)}`))
-        : row({ fontFamily: S.mono, fontSize: 18, fontWeight: 600, letterSpacing: '0.08em', color: S.ink }, 'BILL PROTECTION ON SOLANA'),
+        ? row({ alignItems: 'center', gap: 16 },
+          card.sample ? pill('Example wallet', S.skyTint, S.skyInk, S.sky) : null,
+          row({ alignItems: 'baseline', gap: 10 },
+            label('Bill'),
+            row({ fontFamily: S.text, fontSize: 22, fontWeight: 600, letterSpacing: '-0.01em', color: S.ink }, `${formatMoney(card.bill, card.currency)} · due ${formatDate(card.dueDate)}`)))
+        : label('Bill protection on Solana'),
     ),
-    row({ flexDirection: 'column', justifyContent: 'center', gap: 16, flex: 1, padding: '0 36px' },
+    row({ flexDirection: 'column', justifyContent: 'center', gap: 16, flex: 1, padding: '0 44px' },
       status ? row({}, status) : null,
       center,
       card.mode === 'answer'
-        ? sub(`if the worst stretch of the past year came back before ${formatDate(card.dueDate)}`, 28)
+        ? sub(`if the worst stretch of the past year came back before ${formatDate(card.dueDate)}`, 27)
         : null,
       stretchCountLine
         ? row({ alignItems: 'center', gap: 16 },
           meter,
-          row({ fontFamily: S.mono, fontSize: 20, color: S.ink }, stretchCountLine))
+          row({ fontFamily: S.text, fontSize: 20, color: S.ink }, stretchCountLine))
         : null,
     ),
     row({
-      flexDirection: 'column', flexShrink: 0, gap: 6, padding: '12px 30px 14px', borderTop: `2px solid ${S.ink}`,
-      fontFamily: S.mono, fontSize: 19, color: S.inkDim,
+      flexDirection: 'column', flexShrink: 0, gap: 6, padding: '14px 36px 18px', borderTop: `1px solid ${S.hair}`,
+      fontFamily: S.text, fontSize: 18, color: S.inkDim,
     },
       row({ justifyContent: 'space-between', alignItems: 'center' },
         row({}, 'Data provided by CoinGecko'),

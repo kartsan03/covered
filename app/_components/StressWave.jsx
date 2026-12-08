@@ -1,14 +1,15 @@
 'use client';
 // The home page's figure: every stretch of the past year for the example as built, each replayed on today's wallet,
 // against the bill (the beam). One column per one or two stretches (the lower value kept), filled with an ordered
-// (Bayer) dither: orange where the wallet falls short of the bill, ochre where it holds, teal once the swap is applied.
+// (Bayer) dither: coral where the wallet falls short of the bill, sky blue where it holds, green once the swap is applied,
+// over a violet floor under the bill.
 // Hover or the arrow keys read one stretch; a click ripples the surface, which then settles back onto the data.
 import { useEffect, useRef, useState } from 'react';
 import { formatDateRange, formatMoney, formatSignedPct } from '../../lib/ui/format.mjs';
 
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 const W = 172;
-const RGB = { orange: [224, 74, 27], ochre: [212, 158, 20], teal: [23, 126, 104], indigo: [35, 56, 168], ink: [21, 20, 18] };
+const RGB = { short: [240, 84, 52], hold: [26, 150, 245], after: [34, 168, 82], floor: [124, 108, 255], ink: [30, 30, 30] };
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -116,17 +117,17 @@ export default function StressWave({ wave, beam, showAfter = false, matches = tr
         const yTop = Math.round(clamp(H - (H - yOf(v)) * rise + ripple, 0, H - 1));
         p.yTop[x] = yTop;
         const short = v < p.beam;
-        const col = e > 0.5 ? RGB.teal : RGB.ochre;
+        const col = e > 0.5 ? RGB.after : RGB.hold;
         const dot = (y, sx = 0) => BAYER4[((y + sx) & 3) * 4 + ((x + sx) & 3)];
         if (short) {
-          // A short stretch: the gap between the bill and where the wallet ends up, in signal orange.
-          for (let y = beamY + 1; y < yTop; y++) if (0.82 > dot(y)) put(x, y, RGB.orange);
+          // A short stretch: the gap between the bill and where the wallet ends up, in coral.
+          for (let y = beamY + 1; y < yTop; y++) if (0.82 > dot(y)) put(x, y, RGB.short);
         } else {
           // Covered: solid at the surface, fading toward the bill.
           for (let y = yTop + 1; y < beamY; y++) if (1 - 0.6 * ((y - yTop) / Math.max(1, beamY - yTop)) > dot(y)) put(x, y, col);
         }
-        // Under the bill: the deep indigo floor every stretch has to stay above, slowly shimmering.
-        for (let y = Math.max(beamY, yTop) + 1; y < H; y++) if (0.3 + 0.55 * ((y - beamY) / Math.max(1, H - beamY)) > dot(y, shift)) put(x, y, RGB.indigo);
+        // Under the bill: the violet floor every stretch has to stay above, slowly shimmering.
+        for (let y = Math.max(beamY, yTop) + 1; y < H; y++) if (0.16 + 0.4 * ((y - beamY) / Math.max(1, H - beamY)) > dot(y, shift)) put(x, y, RGB.floor);
         put(x, yTop, RGB.ink);
       }
       for (let x = 0; x < W; x++) put(x, beamY, RGB.ink);
@@ -166,7 +167,7 @@ export default function StressWave({ wave, beam, showAfter = false, matches = tr
       const a = Math.random() * Math.PI - Math.PI;
       const f = 0.6 + Math.random() * 2.2;
       s.particles.push({ x, y, vx: Math.cos(a) * f, vy: Math.sin(a) * f * 1.3, life: 0.7 + Math.random() * 0.5,
-        c: s.showAfter ? RGB.teal : (s.wave.values[s.cols.before[x]] < s.beam ? RGB.orange : RGB.ochre) });
+        c: s.showAfter ? RGB.after : (s.wave.values[s.cols.before[x]] < s.beam ? RGB.short : RGB.hold) });
     }
     s.redraw?.();
   };

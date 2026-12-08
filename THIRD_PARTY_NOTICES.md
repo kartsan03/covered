@@ -48,18 +48,22 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Geist and Geist Mono (SIL Open Font License 1.1)
+## Inter (SIL Open Font License 1.1)
 
-Loaded from the `geist` npm package. Copyright (c) 2023 Vercel, in collaboration with basement.studio. The full
-licence text ships in `node_modules/geist/LICENSE.txt` and at https://openfontlicense.org. The share card (`/card`)
-uses two of the package's static files, `GeistMono-Regular.ttf` (400) and `GeistMono-SemiBold.ttf` (600), copied
-unchanged into `app/fonts/` so they ship with the route; the licence text is beside them in
-`app/fonts/GeistMono-OFL.txt`.
+The text face of every page and of the share card. Copyright (c) 2016 The Inter Project Authors
+(https://github.com/rsms/inter). The pages load the variable font with its optical-size axis, cut to the Latin range,
+from `app/fonts/InterVariable-latin.woff2`. The share card (`/card`) uses two static cuts, `Inter-Regular.ttf` (400)
+and `Inter-SemiBold.ttf` (600), because the image renderer cannot read a weight axis. The full licence text is in
+`app/fonts/Inter-OFL.txt`.
 
-## Atkinson Hyperlegible Next (SIL Open Font License 1.1)
+## Caveat (SIL Open Font License 1.1)
 
-The text face of every page. Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors
-(https://github.com/googlefonts/atkinson-hyperlegible-next). The variable font file is in `app/fonts/`, with the full
-licence text in `app/fonts/AtkinsonHyperlegibleNext-OFL.txt`. The share card (`/card`) uses two static cuts of it,
-`AtkinsonHyperlegibleNext-Regular.ttf` (400) and `AtkinsonHyperlegibleNext-Bold.ttf` (700), made from the variable
-file with fontTools' instancer, because the image renderer cannot read a weight axis.
+The handwritten face that signs the quotes. Copyright 2014 The Caveat Project Authors
+(https://github.com/googlefonts/caveat). The 600 weight, cut to the Latin range, is in
+`app/fonts/Caveat-SemiBold-latin.woff2`, with the full licence text in `app/fonts/Caveat-OFL.txt`.
+
+## Geist Mono (SIL Open Font License 1.1)
+
+Sets wallet addresses and transaction signatures. Loaded from the `geist` npm package. Copyright (c) 2023 Vercel, in
+collaboration with basement.studio. The full licence text ships in `node_modules/geist/LICENSE.txt` and at
+https://openfontlicense.org.

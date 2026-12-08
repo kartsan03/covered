@@ -80,8 +80,8 @@ recomputes all of it.
 ## 4. The share card holds no wallet address
 
 `/card` draws a 1200×630 PNG from the bill, the due date, the amounts and the stretch counts only.
-`parseCardQuery` drops every other parameter, and `buildCardPath` never adds one. The test "/card uses the Studio
-palette and frame, credits CoinGecko, and leaks no wallet address" (`test/ui-ical-card-security.test.mjs`) sends three
+`parseCardQuery` drops every other parameter, and `buildCardPath` never adds one. The test "/card uses the sky
+palette and bill-card frame, credits CoinGecko, and leaks no wallet address" (`test/ui-ical-card-security.test.mjs`) sends three
 real-looking addresses as `w`, `wallet`, `address`, `owner` and `pubkey` and checks that:
 
 - the parsed card is identical with and without them;

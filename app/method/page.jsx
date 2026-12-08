@@ -208,6 +208,7 @@ export default function MethodPage() {
                   ))}
                 </tbody>
               </table>
+              <PricesFrom />
             </div>
           ) : null}
           <div className="method-list">

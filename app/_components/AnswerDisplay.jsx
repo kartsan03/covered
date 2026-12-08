@@ -217,6 +217,7 @@ function StudyCard({ study }) {
       <p className="sec study-key">{lines.key}</p>
       <p className="base">{lines.lead}</p>
       <p className="meta"><Link href="/method#real-wallets">How we measured</Link></p>
+      <PricesFrom />
     </section>
   );
 }
@@ -232,10 +233,11 @@ export default function AnswerDisplay({
   study = null,
   embedded = false,
   swapProof = null,
+  children = null,
 }) {
   const isSample = mode === 'sample';
-  // Under the home page's first screen: that screen holds the header, the h1 and the example switch.
-  const Heading = embedded ? 'h2' : 'h1';
+  // On the home page, under its own h2: that page holds the bar, the h1 and the example switch.
+  const Heading = embedded ? 'h3' : 'h1';
   const currency = answer.inputs.currency;
   const wallet = isSample ? null : (answer.inputs.wallet || checkedWallet || null);
   const checkPath = buildCheckPath({
@@ -289,8 +291,13 @@ export default function AnswerDisplay({
     <>
     {embedded ? null : <StudioBar current={isSample ? 'home' : 'check'} />}
     <main className={embedded ? 'shell studio-main shell-embedded' : 'shell studio-main'}>
-      {embedded ? <p className="below-label mono"><span className="rail-n">01</span> The {currency} example in full: the bill and due date it was built with.</p> : (
-        // The orange strip says what this screen is: a seeded example or a live read of a wallet on Solana.
+      {embedded ? (
+        <div className="sub-head example-head">
+          <h2 className="sub-title">The {currency} example in full</h2>
+          <p className="sub-text"><span className="ink">The bill and due date it was built with.</span> The verdict, the one swap replayed on the same year, the swap that ran for real, and what real wallets show.</p>
+        </div>
+      ) : (
+        // The strip says what this screen is: a seeded example or a live read of a wallet on Solana.
         <section className="result-strip" aria-label="This check">
           <span className={isSample ? 'seed-pill mono' : 'live-pill mono'}>{isSample ? 'Seeded example' : 'Live on-chain check'}</span>
           <p className="result-strip-line">
@@ -547,6 +554,7 @@ export default function AnswerDisplay({
             {answer.notChecked.count} small {answer.notChecked.count === 1 ? 'token' : 'tokens'} ({formatMoney(answer.notChecked.valueLocal, currency)} total) not checked.
           </p>
         ) : null}
+        <PricesFrom />
       </section>
 
       {stretchCountLine ? (
@@ -639,6 +647,8 @@ export default function AnswerDisplay({
       </div>
       </div>
     </main>
+    {/* The home page's closing sections, between the example and the footer. */}
+    {children}
     <Footer />
     </>
   );
