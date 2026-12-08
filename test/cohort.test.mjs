@@ -189,6 +189,19 @@ test('a call budget stops new wallets once spent and is recorded', async () => {
   assert.ok(capped.cohort._meta.calls>=1);
 });
 
+test('cohort uses client.stats.calls when present and skips sub-1% unlisted dust tokens', async () => {
+  const dustMint = address(241);
+  const dust = balance(1, { mint: dustMint, symbol: 'DUST', id: null, price: 0.5 });
+  const wallets = new Map([[10, [balance(10), dust]]]);
+  const { client, requests } = clientFor(wallets);
+  const stats = { calls: 0 };
+  const tracked = { stats, get: async (...args) => { stats.calls++; return client.get(...args); } };
+  const res = await buildCohort({ client: tracked, now: NOW, wallets: 10, candidates: 10, progress: () => {}, callBudget: 100 });
+  assert.equal(res.cohort._meta.walletsKept, 1);
+  assert.equal(res.cohort._meta.calls, stats.calls);
+  assert.equal(requests.some(r => r.path.includes(dustMint)), false);
+});
+
 test('the daily job writes dated copies and puts the checkout data back', async () => {
   const { gatherDaily, parseDailyArgs } = await import('../scripts/daily-gather.mjs');
   const dataDir=new URL('../data/',import.meta.url);

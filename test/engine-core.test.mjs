@@ -431,6 +431,31 @@ test('empty OHLCV response does not request another empty page', async () => {
   let calls = 0; const c = { get: async () => { calls++; return { data: { attributes: { ohlcv_list: [] } } }; } };
   assert.equal((await loadHistory({ mint: SOL.mint, coinId: null }, c, NOW)).size, 0); assert.equal(calls, 1);
 });
+test('loadHistory falls back to the most liquid mint-matched pool OHLCV when token OHLCV fails', async () => {
+  const mint = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+  const poolLow = '11111111111111111111111111111111111111111112';
+  const poolWrong = '22222222222222222222222222222222222222222223';
+  const poolBest = '5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9';
+  const rows = [...series(() => 2, 40)].reverse().map(([d, p]) => [Date.parse(d) / 1000, 1, 2, 1, p, 10]);
+  const seen = [];
+  const client = { get: async (path, query) => {
+    seen.push({ path, query });
+    if (path.endsWith(`/tokens/${mint}/ohlcv/day`)) throw new CheckError('data_unavailable', '404', 503);
+    if (path.endsWith(`/tokens/${mint}/pools`)) return { data: [
+      { attributes: { address: poolLow, reserve_in_usd: '500' }, relationships: { base_token: { data: { id: `solana_${mint}` } } } },
+      { attributes: { address: poolWrong, reserve_in_usd: '999999' }, relationships: { base_token: { data: { id: 'solana_other' } } } },
+      { attributes: { address: poolBest, reserve_in_usd: '125000' }, relationships: { quote_token: { data: { id: `solana_${mint}` } } } },
+    ] };
+    if (path.endsWith(`/pools/${poolBest}/ohlcv/day`)) {
+      assert.equal(query.token, mint);
+      return { data: { attributes: { ohlcv_list: query.before_timestamp ? [] : rows } } };
+    }
+    throw new Error(`Unexpected path ${path}`);
+  } };
+  const prices = await loadHistory({ mint, coinId: null }, client, NOW);
+  assert.equal(prices.size, 40);
+  assert.ok(seen.some(s => s.path.includes(`/pools/${poolBest}/ohlcv/day`)));
+});
 test('FX is local USDC divided by USD USDC on matching dates only', () => {
   const result = divideSeries(new Map([['a', 100], ['b', 110]]), new Map([['a', 0.5]])); assert.equal(result.get('a'), 200); assert.equal(result.has('b'), false);
 });

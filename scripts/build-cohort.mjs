@@ -77,23 +77,27 @@ export function aggregateCohort(rows) {
 function pacedClient() {
   const client = createClient();
   let queue = Promise.resolve(), last = 0;
-  return { get(...args) {
-    const response = queue.then(async () => {
-      await wait(Math.max(0, last + 550 - Date.now()));
-      last = Date.now();
-      return client.get(...args);
-    });
-    queue = response.catch(() => {});
-    return response;
-  } };
+  return {
+    stats: client.stats,
+    get(...args) {
+      const response = queue.then(async () => {
+        await wait(Math.max(0, last + 550 - Date.now()));
+        last = Date.now();
+        return client.get(...args);
+      });
+      queue = response.catch(() => {});
+      return response;
+    },
+  };
 }
 
 export async function buildCohort({ client = pacedClient(), now = Date.now(), wallets = 150, candidates = 400,
   seed = COHORT_SEED, progress = text => process.stderr.write(`${text}\n`), outputDir, callBudget = Infinity } = {}) {
-  // Count every CoinGecko call; once the budget is spent, no new wallet is started (the daily job stays under its cap).
-  let calls = 0;
+  // Count actual HTTP attempts when exposed by the client (excluding cache hits); fallback to logical gets for mocks.
+  let logicalCalls = 0;
   const paced = client;
-  client = { get: (...args) => { calls++; return paced.get(...args); } };
+  const httpCalls = () => (paced.stats && Number.isFinite(paced.stats.calls) ? paced.stats.calls : logicalCalls);
+  client = { get: (...args) => { logicalCalls++; return paced.get(...args); } };
   let stoppedForBudget = false;
   if (![wallets, candidates].every(n => Number.isSafeInteger(n) && n > 0)) throw new Error('Wallet and candidate limits must be positive integers.');
   const selection = await selectWallets(client, { candidates, seed });
@@ -115,7 +119,7 @@ export async function buildCohort({ client = pacedClient(), now = Date.now(), wa
   let candidatesTried = 0, failedWallets = 0;
   const dropped = { underMinimum: 0, overMaximum: 0, shortHistory: 0 };
   for (const address of selection.addresses) {
-    if (calls >= callBudget) { stoppedForBudget = true; break; }
+    if (httpCalls() >= callBudget) { stoppedForBudget = true; break; }
     candidatesTried++;
     try {
       const loaded = await loadBalances(address, client);
@@ -124,8 +128,9 @@ export async function buildCohort({ client = pacedClient(), now = Date.now(), wa
       if (walletShows < 100) dropped.underMinimum++;
       else if (walletShows > 25_000) dropped.overMaximum++;
       else {
-        await Promise.all(prepared.filter(h => h.couldSellUsd > 0).map(async h => applyHistory(h, await historyFor(h))));
         const saleUsd = prepared.reduce((sum, h) => sum + h.couldSellUsd, 0);
+        const toLoad = prepared.filter(h => h.couldSellUsd > 0 && (h.counted || h.coinId || h.couldSellUsd >= saleUsd * 0.01));
+        await Promise.all(toLoad.map(async h => applyHistory(h, await historyFor(h))));
         const usableUsd = prepared.filter(h => h.historyDays >= 30).reduce((sum, h) => sum + h.couldSellUsd, 0);
         if (saleUsd > 0 && usableUsd >= saleUsd * 0.9) {
           const currencies = Object.fromEntries(COHORT_CURRENCIES.map(code => {
@@ -140,6 +145,7 @@ export async function buildCohort({ client = pacedClient(), now = Date.now(), wa
     if (candidatesTried % 25 === 0) progress(`Tried ${candidatesTried} wallets; kept ${rows.length} of ${wallets}.`);
     if (rows.length >= wallets) break;
   }
+  const calls = httpCalls();
   const date = new Date(now).toISOString().slice(0, 10);
   const cohort = { _meta: { date, asOf: new Date(now).toISOString(), poolsUsed: selection.poolsUsed, tradesRead: selection.tradesRead,
     candidatesFound: selection.candidatesFound, candidatesTried, walletsKept: rows.length, failedWallets, dropped,
