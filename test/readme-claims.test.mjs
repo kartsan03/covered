@@ -136,6 +136,21 @@ test('README quotes the January study exactly as data/headline.json has it, and 
   for (const claim of claims) assert.ok(readme.includes(claim), `README is missing study claim: ${claim}`);
 });
 
+test('CLAIMS quotes each example after its protecting swap exactly as data/samples.json has it', () => {
+  const claims = readFileSync(new URL('../CLAIMS.md', import.meta.url), 'utf8');
+  const samples = JSON.parse(readFileSync(new URL('../data/samples.json', import.meta.url), 'utf8'));
+  const after = cur => samples.find(s => s.inputs.currency === cur).protect.after;
+  const money = v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const php = samples.find(s => s.inputs.currency === 'PHP');
+  assert.equal(after('ARS').verdict, 'covered');
+  assert.equal(after('TRY').verdict, 'covered');
+  assert.equal(after('PHP').verdict, 'short');
+  const line = `leave ARS and TRY covered and PHP still PHP ${money(after('PHP').shortBy)} short (PHP ${money(after('PHP').worstStretch)} against the PHP ${php.inputs.bill.toLocaleString('en-US')} bill)`;
+  assert.ok(claims.includes(line), `CLAIMS.md should say: ${line}`);
+  const built = php.asOf;
+  assert.ok(claims.includes(`rebuilt after that run (${day(built.slice(0, 10))} ${built.slice(0, 4)}, ${built.slice(11, 16)} UTC)`));
+});
+
 test('README names the non-custodial exact-output swap, the Blink route and the mainnet proof card', () => {
   for (const claim of ['exact-output (`ExactOut`) quote', 'No deposit, no custody, no fee to Covered.', '`/api/actions/protect` is a Solana Action',
     'dial.to', '(`/#swap-proof`)', '0.25 SOL before, 0.0745 SOL + 9.95 EURC after', 'slot 478,283,730']) {

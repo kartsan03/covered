@@ -1,41 +1,23 @@
 'use client';
 
 import { useEffect, useRef, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, ChevronDown, Search, SlidersHorizontal, Wallet } from 'lucide-react';
+import { ArrowRight, ChevronDown, Wallet } from 'lucide-react';
 import { CURRENCIES } from '../../lib/currencies.mjs';
 import { readLastCheckedWallet } from '../../lib/client/last-check.mjs';
-import {
-  buildWalletBrowseLinks,
-  connectWallet,
-  isMobileBrowser,
-  isUserRejection,
-  subscribeWallets,
-} from '../../lib/client/wallet.mjs';
-import {
-  buildCheckPath,
-  buildCheckSubmission,
-  currencyForLocale,
-  formatBillInput,
-  resolveCheckNavigation,
-  stripBillFormatting,
-} from '../../lib/ui/check-input.mjs';
+import { buildWalletBrowseLinks, connectWallet, isMobileBrowser, isUserRejection, readConnectedWallet, subscribeConnectedWallet, subscribeWallets } from '../../lib/client/wallet.mjs';
+import { ambiguousBillMessage, buildCheckPath, buildCheckSubmission, currencyForLocale, editBillInput, formatBillInput, resolveCheckNavigation, stripBillFormatting } from '../../lib/ui/check-input.mjs';
 import { shortHash } from '../../lib/ui/base58.mjs';
 import { addUtcDays, formatDueDateHint } from '../../lib/ui/format.mjs';
 import { Alert, AlertDescription } from '../_components/ui/alert.jsx';
 import { Button } from '../_components/ui/button.jsx';
-import { FieldDescription, FieldError } from '../_components/ui/field.jsx';
+import { FieldError } from '../_components/ui/field.jsx';
 import { Input } from '../_components/ui/input.jsx';
 import { Label } from '../_components/ui/label.jsx';
 import { Spinner } from '../_components/ui/spinner.jsx';
 
-// The bill currencies most people pick, one tap each; the other 38 sit behind "More". USD is not here because the
-// live check measures bills in a local currency and USDC already is the dollar.
-const QUICK_CURRENCIES = ['EUR', 'ARS', 'TRY', 'PHP', 'NGN', 'BRL'];
-// Due-date windows, counted in days from today (UTC) like the date bounds. A new check starts on 21 days, the window
-// the home page's cohort is measured on; an exact date up to a year out sits under Options.
 const WINDOWS = [7, 14, 21, 30];
-const DEFAULT_WINDOW = 21;
 
 function windowDate(minDate, maxDate, days) {
   if (!minDate) return '';
@@ -44,23 +26,17 @@ function windowDate(minDate, maxDate, days) {
 }
 
 export default function CheckForm({
-  initial = {},
-  minDate,
-  maxDate,
-  errors = {},
-  formError = '',
-  currentPath = '',
-  besideSubmit = null,
-  onCurrencyChange,
+  initial = {}, minDate, maxDate, errors = {}, formError = '', currentPath = '', besideSubmit = null, onCurrencyChange,
+  presets = [], activePreset = null,
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [currency, setCurrency] = useState(initial.currency || 'ARS');
-  const [bill, setBill] = useState(formatBillInput(initial.bill || ''));
-  const [dueDate, setDueDate] = useState(initial.dueDate || windowDate(minDate, maxDate, DEFAULT_WINDOW));
+  const [bill, setBill] = useState(formatBillInput(initial.bill || '', initial.currency || 'ARS'));
+  const [dueDate, setDueDate] = useState(initial.dueDate || windowDate(minDate, maxDate, 21));
+  const [fee, setFee] = useState(initial.fee || '');
   const [wallet, setWallet] = useState(initial.wallet || '');
   const [connectedWallet, setConnectedWallet] = useState(null);
-
   const [wallets, setWallets] = useState([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [connecting, setConnecting] = useState(false);
@@ -68,60 +44,74 @@ export default function CheckForm({
   const [mobile, setMobile] = useState(false);
   const [origin, setOrigin] = useState('');
   const [nowMs, setNowMs] = useState(null);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  // Options start open when the date in play is not one of the window pills, or when the date needs fixing.
-  const [optionsOpen, setOptionsOpen] = useState(() => Boolean(errors.dueDate)
-    || Boolean(initial.dueDate && !WINDOWS.some(days => windowDate(minDate, maxDate, days) === initial.dueDate)));
-
+  const [optionsOpen, setOptionsOpen] = useState(null);
+  // A bill counts as entered once pasted, left or submitted; only then may the field ask about an ambiguous amount.
+  const [billEntered, setBillEntered] = useState(true);
   const billInputRef = useRef(null);
   const pendingCaretRef = useRef(null);
+  // The address a connected wallet put in the field; '' once the reader types or another source fills it.
+  const walletFillRef = useRef('');
 
   useEffect(() => {
     setNowMs(Date.now());
-  }, []);
-
-  useEffect(() => {
-    if (!initial.currency) {
-      const detected = currencyForLocale(navigator.language);
-      setCurrency(detected);
-      onCurrencyChange?.(detected);
-    }
-  }, [initial.currency]);
-
-  useEffect(() => {
-    if (!initial.wallet) {
-      let storage = null;
-      try {
-        storage = typeof window !== 'undefined' ? window.localStorage : null;
-      } catch {
-        storage = null;
-      }
-      const lastWallet = readLastCheckedWallet(storage);
-      if (lastWallet) setWallet(current => current || lastWallet);
-    }
-  }, [initial.wallet]);
-
-  useEffect(() => {
     setMobile(isMobileBrowser());
-    if (typeof window !== 'undefined') {
-      setOrigin(window.location.origin);
+    if (typeof window !== 'undefined') setOrigin(window.location.origin);
+    const existing = readConnectedWallet();
+    if (existing?.address) {
+      setConnectedWallet(current => current || existing);
+      if (!initial.wallet) setWallet(current => current || existing.address);
+      if (!initial.wallet || initial.wallet === existing.address) walletFillRef.current = existing.address;
     }
-    return subscribeWallets(setWallets);
+    const offWallets = subscribeWallets(setWallets);
+    const offConn = subscribeConnectedWallet(next => {
+      if (next?.address) {
+        // A connect elsewhere on the page or an account switch in the wallet: the checker follows the account in use.
+        walletFillRef.current = next.address;
+        setConnectedWallet(next);
+        setWallet(next.address);
+        return;
+      }
+      // Disconnected: clear the wallet's own fill, keep an address the reader typed or pasted.
+      const filled = walletFillRef.current;
+      walletFillRef.current = '';
+      setConnectedWallet(null);
+      setWallet(current => (filled && current.trim() === filled ? '' : current));
+    });
+    return () => {
+      offWallets();
+      offConn();
+    };
   }, []);
 
   useEffect(() => {
-    if (errors.dueDate) setOptionsOpen(true);
-  }, [errors.dueDate]);
+    const next = initial.currency || currencyForLocale(navigator.language);
+    setCurrency(next);
+    if (!initial.currency) onCurrencyChange?.(next);
+  }, [initial.currency, activePreset]);
+
+  useEffect(() => { setBill(formatBillInput(initial.bill || '', initial.currency || 'ARS')); }, [initial.bill, activePreset]);
+  useEffect(() => { setDueDate(initial.dueDate || windowDate(minDate, maxDate, 21)); }, [initial.dueDate, minDate, maxDate, activePreset]);
+  useEffect(() => { setFee(initial.fee || ''); }, [initial.fee, activePreset]);
+  useEffect(() => {
+    if (errors.dueDate || errors.fee) setOptionsOpen(true);
+  }, [errors.dueDate, errors.fee]);
+
+  useEffect(() => {
+    if (initial.wallet) {
+      setWallet(initial.wallet);
+      setConnectedWallet(current => current?.address === initial.wallet ? current : null);
+      return;
+    }
+    let storage = null;
+    try { storage = typeof window !== 'undefined' ? window.localStorage : null; } catch { /* Storage is optional. */ }
+    setWallet(current => current || readLastCheckedWallet(storage) || '');
+  }, [initial.wallet]);
 
   useEffect(() => {
     const pos = pendingCaretRef.current;
     if (pos == null) return;
     pendingCaretRef.current = null;
-    const el = billInputRef.current;
-    if (el && typeof el.setSelectionRange === 'function') {
-      el.setSelectionRange(pos, pos);
-    }
+    billInputRef.current?.setSelectionRange(pos, pos);
   }, [bill]);
 
   async function handleConnect(chosen) {
@@ -129,15 +119,12 @@ export default function CheckForm({
     setWalletMsg('');
     try {
       const connected = await connectWallet(chosen);
+      walletFillRef.current = connected.address;
       setWallet(connected.address);
       setConnectedWallet({ name: connected.wallet.name, address: connected.address });
       setPickerOpen(false);
     } catch (err) {
-      if (isUserRejection(err)) {
-        setWalletMsg('You cancelled in your wallet. Nothing was sent.');
-      } else {
-        setWalletMsg('Could not connect to that wallet. Paste your address below instead.');
-      }
+      setWalletMsg(isUserRejection(err) ? 'You cancelled in your wallet. Nothing was sent.' : 'Could not connect. Paste your Solana address.');
     } finally {
       setConnecting(false);
     }
@@ -145,32 +132,22 @@ export default function CheckForm({
 
   function onConnectClick() {
     setWalletMsg('');
-    if (wallets.length === 0) {
-      setWalletMsg('No Solana wallet found in this browser. Paste an address below.');
-      return;
-    }
-    if (wallets.length === 1) {
-      return handleConnect(wallets[0]);
-    }
-    setPickerOpen(open => !open);
-  }
-
-  function pickCurrency(next) {
-    setCurrency(next);
-    onCurrencyChange?.(next);
-  }
-
-  function pickFromMore(next) {
-    pickCurrency(next);
-    setMoreOpen(false);
-    setQuery('');
+    if (wallets.length === 0) setWalletMsg('No Solana wallet found in this browser. Paste your address.');
+    else if (wallets.length === 1) return handleConnect(wallets[0]);
+    else setPickerOpen(open => !open);
   }
 
   function onBillChange(event) {
     const raw = event.target.value;
-    const formatted = formatBillInput(raw);
+    // A paste or drop arrives complete, so its decimal comma is read at once (12,50 -> 12.50); a typed comma waits for blur.
+    const inputType = event.nativeEvent?.inputType;
+    const whole = inputType === 'insertFromPaste' || inputType === 'insertFromDrop' || raw.length - bill.length > 1;
+    const formatted = whole ? formatBillInput(raw, currency) : editBillInput(raw, bill, currency);
+    setBillEntered(whole);
     const caret = event.target.selectionStart;
-    if (typeof caret === 'number' && formatted !== raw) {
+    if (whole && formatted !== raw) {
+      pendingCaretRef.current = formatted.length;
+    } else if (typeof caret === 'number' && formatted !== raw) {
       const nonCommaBefore = raw.slice(0, caret).replace(/,/g, '').length;
       let nextPos = 0;
       let seen = 0;
@@ -183,247 +160,138 @@ export default function CheckForm({
     setBill(formatted);
   }
 
-  function submitCheck() {
-    if (isPending) return;
-    const targetPath = buildCheckSubmission({ currency, bill, dueDate, wallet });
-    const currentLocation = typeof window !== 'undefined' && typeof window.location?.pathname === 'string'
-      ? `${window.location.pathname}${window.location.search || ''}`
-      : currentPath;
-    const nav = resolveCheckNavigation(targetPath, currentLocation);
-    startTransition(() => {
-      if (nav.action === 'refresh') {
-        router.refresh();
-      } else {
-        router.push(nav.path);
-      }
-    });
+  // The amount keeps its value across currencies: read under the old currency's decimals, shown under the new one's
+  // (USD 2,500 stays 2500 as KWD 2500, never KWD 2.5).
+  function changeCurrency(next) {
+    setBill(current => formatBillInput(stripBillFormatting(current, currency), next));
+    setCurrency(next);
+    onCurrencyChange?.(next);
   }
 
-  function onSubmit(event) {
-    event.preventDefault();
-    submitCheck();
+  function submitCheck() {
+    if (isPending) return;
+    // BHD 2,500 could be 2500 or 2.500 dinars: ask in place instead of sending either one.
+    if (ambiguousBillMessage(bill, currency)) {
+      setBillEntered(true);
+      billInputRef.current?.focus();
+      return;
+    }
+    const targetPath = buildCheckSubmission({ currency, bill, dueDate, wallet, exchangeFeePct: fee });
+    const currentLocation = typeof window !== 'undefined' && typeof window.location?.pathname === 'string'
+      ? `${window.location.pathname}${window.location.search || ''}` : currentPath;
+    const nav = resolveCheckNavigation(targetPath, currentLocation);
+    startTransition(() => nav.action === 'refresh' ? router.refresh() : router.push(nav.path));
   }
 
   const browseLinks = mobile && wallets.length === 0 && origin
-    ? buildWalletBrowseLinks(
-      `${origin}${buildCheckPath({ currency, bill: stripBillFormatting(bill), dueDate: dueDate.trim(), wallet: wallet.trim() })}`,
-      origin,
-    )
+    ? buildWalletBrowseLinks(`${origin}${buildCheckPath({ currency, bill: stripBillFormatting(bill, currency), dueDate, wallet: wallet.trim(), exchangeFeePct: fee })}`, origin)
     : null;
   const dueDateHint = nowMs == null ? '' : formatDueDateHint(dueDate, nowMs);
-  const chips = QUICK_CURRENCIES.includes(currency) ? QUICK_CURRENCIES : [...QUICK_CURRENCIES, currency];
-  const needle = query.trim().toLowerCase();
-  const matches = needle
-    ? CURRENCIES.filter(c => c.code.toLowerCase().includes(needle) || c.name.toLowerCase().includes(needle))
-    : CURRENCIES;
+  const customDate = dueDate && !WINDOWS.some(days => windowDate(minDate, maxDate, days) === dueDate);
+  const showOptions = optionsOpen ?? Boolean(customDate || errors.dueDate || errors.fee);
   const walletLabel = connecting ? 'Connecting…' : connectedWallet ? 'Use another wallet' : 'Connect wallet';
+  const billQuestion = billEntered ? ambiguousBillMessage(bill, currency) : '';
+  const shownErrors = billQuestion ? { ...errors, bill: billQuestion } : errors;
+  const fieldError = field => !isPending && shownErrors[field] ? <FieldError id={`error-${field}`} className="field-error">{shownErrors[field]}</FieldError> : null;
+  const errorA11y = field => !isPending && shownErrors[field] ? { 'aria-invalid': true, 'aria-describedby': `error-${field}` } : {};
 
   return (
-    <form className="bill-card check-form" method="GET" action="/check" onSubmit={onSubmit} noValidate>
-      {!isPending && formError ? (
-        <div className="bill-row">
-          <div className="inline-actions">
-            <Alert variant="destructive" className="status-msg base"><AlertDescription>{formError}</AlertDescription></Alert>
-            <Button type="button" variant="outline" className="btn-secondary" onClick={submitCheck}>
-              Try again
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      <div className="bill-row">
-        <p className="cf-label" id="cf-currency-label">Bill currency</p>
-        <input type="hidden" id="field-currency" name="c" value={currency} />
-        <div className="cf-chips" role="group" aria-labelledby="cf-currency-label">
-          {chips.map(code => (
-            <button key={code} type="button" className="cf-chip" aria-pressed={currency === code} onClick={() => pickCurrency(code)}>
-              {code}
-            </button>
-          ))}
-          <button
-            type="button"
-            className="cf-chip cf-chip-more"
-            aria-expanded={moreOpen}
-            aria-controls="cf-more"
-            onClick={() => setMoreOpen(open => !open)}
-          >
-            More ({CURRENCIES.length})<ChevronDown aria-hidden="true" />
-          </button>
-        </div>
-        {moreOpen ? (
-          <div className="cf-more" id="cf-more">
-            <div className="cf-search">
-              <Search aria-hidden="true" />
-              <Input
-                type="search"
-                aria-label="Search currencies"
-                placeholder={`Search ${CURRENCIES.length} currencies`}
-                autoComplete="off"
-                className="field-input cf-search-input"
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-              />
-            </div>
-            {matches.length ? (
-              <ul className="cf-cur-grid">
-                {matches.map(c => (
-                  <li key={c.code}>
-                    <button type="button" className="cf-cur" aria-pressed={currency === c.code} onClick={() => pickFromMore(c.code)}>
-                      <b>{c.code}</b><span>{c.name}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="cf-hint">No currency matches {'“'}{query.trim()}{'”'}.</p>
-            )}
-          </div>
-        ) : null}
-
-        <div className="cf-amount-field">
-          <Label className="cf-label" htmlFor="field-bill">Amount</Label>
-          <div className="cf-amount">
-            <span className="cf-amount-code" aria-hidden="true">{currency}</span>
-            <Input
-              ref={billInputRef}
-              id="field-bill"
-              name="b"
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              className="field-input cf-amount-input"
-              value={bill}
-              onChange={onBillChange}
-            />
-          </div>
-        </div>
-        {!isPending && errors.currency ? (
-          <FieldError className="field-error">{errors.currency}</FieldError>
-        ) : null}
-        {!isPending && errors.bill ? (
-          <FieldError className="field-error">{errors.bill}</FieldError>
-        ) : null}
-      </div>
-
-      <div className="bill-row">
-        <div className="cf-row-head">
-          <p className="cf-label" id="cf-window-label">Due in</p>
-          <button
-            type="button"
-            className="cf-options"
-            aria-expanded={optionsOpen}
-            aria-controls="cf-options-panel"
-            onClick={() => setOptionsOpen(open => !open)}
-          >
-            <SlidersHorizontal aria-hidden="true" />Options
-          </button>
-        </div>
-        {minDate ? (
-          <div className="cf-pills" role="group" aria-labelledby="cf-window-label">
-            {WINDOWS.map(days => {
-              const iso = windowDate(minDate, maxDate, days);
-              if (!iso) return null;
-              return (
-                <button
-                  key={days}
-                  type="button"
-                  className="cf-pill"
-                  aria-label={`In ${days} days`}
-                  aria-pressed={dueDate === iso}
-                  onClick={() => setDueDate(iso)}
-                >
-                  {`${days}d`}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
-        {dueDateHint ? <FieldDescription className="cf-hint" id="due-date-hint">{dueDateHint}</FieldDescription> : null}
-        <div className="cf-options-panel" id="cf-options-panel" hidden={!optionsOpen}>
-          <Label className="cf-label cf-label-sm" htmlFor="field-due">Exact due date</Label>
-          <Input
-            id="field-due"
-            name="d"
-            type="date"
-            min={minDate}
-            max={maxDate}
-            className="field-input cf-date"
-            value={dueDate}
-            onChange={e => setDueDate(e.target.value)}
-            aria-describedby={dueDateHint ? 'due-date-hint' : undefined}
-          />
-          <p className="cf-hint">Any day up to a year from today.</p>
-        </div>
-        {!isPending && errors.dueDate ? (
-          <FieldError className="field-error">{errors.dueDate}</FieldError>
-        ) : null}
-      </div>
-
-      <div className="bill-row">
-        <Label className="cf-label" htmlFor="field-wallet">Paid from</Label>
+    <form className="bill-card check-form" method="GET" action="/check" onSubmit={event => { event.preventDefault(); submitCheck(); }} noValidate aria-busy={isPending}>
+      <div className="cf-section cf-wallet-section">
+        <Label className="cf-label" htmlFor="field-wallet">Wallet address</Label>
+        <Input id="field-wallet" name="w" type="text" autoComplete="off" autoCapitalize="off" spellCheck={false}
+          placeholder="Paste a Solana address" className="field-input code cf-address" value={wallet} {...errorA11y('wallet')}
+          onChange={event => {
+            walletFillRef.current = '';
+            setWallet(event.target.value);
+            if (event.target.value.trim() !== connectedWallet?.address) setConnectedWallet(null);
+          }} />
+        {fieldError('wallet')}
         {browseLinks ? (
           <div className="cf-wallet-links">
-            <a className="cf-wallet-btn" href={browseLinks.phantom}><span className="cf-wallet-ico" aria-hidden="true"><Wallet /></span><span className="cf-wallet-name">Open in Phantom</span></a>
-            <a className="cf-wallet-btn" href={browseLinks.solflare}><span className="cf-wallet-ico" aria-hidden="true"><Wallet /></span><span className="cf-wallet-name">Open in Solflare</span></a>
+            <a className="cf-wallet-btn" href={browseLinks.phantom}><Wallet aria-hidden="true" />Open in Phantom</a>
+            <a className="cf-wallet-btn" href={browseLinks.solflare}><Wallet aria-hidden="true" />Open in Solflare</a>
           </div>
         ) : (
-          <button type="button" className="cf-wallet-btn" onClick={onConnectClick} disabled={connecting}>
-            <span className="cf-wallet-ico" aria-hidden="true"><Wallet /></span>
-            <span className="cf-wallet-name">{walletLabel}</span>
-            <ArrowRight className="cf-wallet-go" aria-hidden="true" />
+          <button type="button" className="cf-wallet-btn" onClick={onConnectClick} disabled={connecting}
+            aria-expanded={wallets.length > 1 ? pickerOpen : undefined}>
+            <Wallet aria-hidden="true" />{walletLabel}
           </button>
         )}
-        <FieldDescription className="cf-hint">Phantom, Solflare or another Solana wallet</FieldDescription>
-
-        {connectedWallet ? (
-          <p className="cf-connected" role="status">
-            Connected: {connectedWallet.name} {'·'} <span className="code">{shortHash(connectedWallet.address, 4, 3)}</span>. Covered can only see balances; it cannot move money.
-          </p>
-        ) : null}
-
+        {connectedWallet ? <p className="cf-connected" role="status">{connectedWallet.name} connected · <span className="code">{shortHash(connectedWallet.address, 4, 3)}</span></p> : null}
         {pickerOpen && wallets.length > 0 ? (
           <div className="cf-chips" role="group" aria-label="Detected wallets">
-            {wallets.map(w => (
-              <button key={w.name} type="button" className="cf-chip" onClick={() => handleConnect(w)} disabled={connecting}>
-                {w.name}
-              </button>
-            ))}
+            {wallets.map(w => <button key={w.name} type="button" className="cf-pill" onClick={() => handleConnect(w)} disabled={connecting}>{w.name}</button>)}
           </div>
         ) : null}
-
         {walletMsg ? <p className="cf-hint" role="status">{walletMsg}</p> : null}
-
-        <p className="cf-or" aria-hidden="true"><span>or paste an address</span></p>
-        <Input
-          id="field-wallet"
-          name="w"
-          type="text"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="Paste a Solana address"
-          className="field-input code cf-address"
-          value={wallet}
-          onChange={e => {
-            setWallet(e.target.value);
-            if (e.target.value.trim() !== connectedWallet?.address) setConnectedWallet(null);
-          }}
-        />
-        {!isPending && errors.wallet ? (
-          <FieldError className="field-error">{errors.wallet}</FieldError>
+        {presets.length ? (
+          <nav className="cf-presets" aria-label="Examples">
+            <span className="cf-hint">Or try an example</span>
+            <div className="cf-chips">
+              {presets.map(({ id, label }) => <Link key={id} href={`/check?s=${id}`} scroll={false} aria-current={activePreset === id ? 'true' : undefined}>{label}</Link>)}
+            </div>
+          </nav>
         ) : null}
       </div>
 
-      <div className="bill-row bill-action">
-        <div className="submit-line">
-          <Button type="submit" size="lg" className="btn-primary bill-submit" disabled={isPending}>
-            {isPending ? <><Spinner />Checking your wallet{'…'}</> : 'Check this bill'}
-          </Button>
-          {besideSubmit}
+      {/* The bill as one row: the currency (its code shown over the closed select) beside the amount. */}
+      <div className="cf-section" role="group" aria-labelledby="cf-bill-label">
+        <p className="cf-label" id="cf-bill-label">Bill</p>
+        <div className="cf-bill-row">
+          <div className="cf-select cf-currency">
+            <select id="field-currency" name="c" className="field-input" aria-label="Bill currency" value={currency} {...errorA11y('currency')}
+              onChange={event => changeCurrency(event.target.value)}>
+              {!CURRENCIES.some(c => c.code === currency) ? <option value={currency}>Select currency</option> : null}
+              {CURRENCIES.map(c => <option key={c.code} value={c.code}>{c.code} · {c.name}</option>)}
+            </select>
+            <span className="cf-select-code" aria-hidden="true">{currency}</span>
+            <ChevronDown aria-hidden="true" />
+          </div>
+          <Input ref={billInputRef} id="field-bill" name="b" type="text" inputMode="decimal" autoComplete="off" aria-label="Bill amount"
+            className="field-input cf-amount-input" value={bill} placeholder="0.00" onChange={onBillChange}
+            onBlur={() => { setBillEntered(true); setBill(current => formatBillInput(current, currency)); }} {...errorA11y('bill')} />
         </div>
-        <p className="base secondary">
-          We only read balances. Nothing moves unless you approve a swap later.
-        </p>
-        {isPending ? <p className="meta" role="status">This can take up to 30 seconds the first time.</p> : null}
+        {fieldError('currency')}
+        {fieldError('bill')}
+      </div>
+
+      <div className="cf-section">
+        <div className="cf-row-head">
+          <p className="cf-label" id="cf-window-label">Due in</p>
+          <button type="button" className="cf-options" aria-expanded={showOptions} aria-controls="cf-options-panel" onClick={() => setOptionsOpen(!showOptions)}>
+            Options<ChevronDown aria-hidden="true" />
+          </button>
+        </div>
+        <div className="cf-seg" role="group" aria-labelledby="cf-window-label">
+          {WINDOWS.map(days => {
+            const iso = windowDate(minDate, maxDate, days);
+            return iso ? <button key={days} type="button" aria-label={`In ${days} days`} aria-pressed={dueDate === iso} onClick={() => setDueDate(iso)}>{days}d</button> : null;
+          })}
+        </div>
+        {dueDateHint ? <p className="cf-hint" id="due-date-hint">{dueDateHint}</p> : null}
+        <div className="cf-options-panel" id="cf-options-panel" hidden={!showOptions}>
+          <div>
+            <Label className="cf-label" htmlFor="field-due">Exact due date</Label>
+            <Input id="field-due" name="d" type="date" min={minDate} max={maxDate} className="field-input cf-date"
+              value={dueDate} onChange={event => setDueDate(event.target.value)} aria-describedby={dueDateHint ? 'due-date-hint' : undefined} {...errorA11y('dueDate')} />
+            {fieldError('dueDate')}
+          </div>
+          <div>
+            <Label className="cf-label" htmlFor="field-fee">Exchange fee %</Label>
+            <Input id="field-fee" name="x" type="text" inputMode="decimal" placeholder="0" className="field-input"
+              value={fee} onChange={event => setFee(event.target.value)} {...errorA11y('fee')} />
+            {fieldError('fee')}
+          </div>
+        </div>
+      </div>
+
+      <div className="cf-section cf-submit">
+        {!isPending && formError ? <Alert variant="destructive" className="status-msg"><AlertDescription>{formError}</AlertDescription></Alert> : null}
+        <Button type="submit" size="lg" className="btn-primary bill-submit" disabled={isPending}>
+          {isPending ? <><Spinner />Checking your wallet…</> : <>Check wallet <ArrowRight aria-hidden="true" /></>}
+        </Button>
+        {besideSubmit}
       </div>
     </form>
   );

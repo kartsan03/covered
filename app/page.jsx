@@ -9,8 +9,8 @@ import HomeStory from './_components/HomeStory.jsx';
 
 export const dynamic = 'force-dynamic';
 
-// The home page: the question and the one field over the stone stage (the seeded wallets' replay and the mainnet
-// swap), the telemetry strip, the real-wallet finding beside the swap proof, who it is for, the FAQ and the close.
+// The home page: the question and the one field over the example wallet's replay, the measured figures, the real-wallet
+// finding beside the swap proof, who it is for, the FAQ and the close.
 // `?s=try` opens the stage on that example. The full worked example lives at /example.
 export default async function HomePage({ searchParams }) {
   const sp = (await searchParams) || {};
@@ -29,7 +29,7 @@ export default async function HomePage({ searchParams }) {
     <>
       <StudioBar current="home" />
       <main className="studio-main">
-        <HomeHero samples={samples} initialId={selected.inputs.sampleId} waves={waves} cohort={cohort} proof={proof} />
+        <HomeHero samples={samples} initialId={selected.inputs.sampleId} waves={waves} cohort={cohort} />
         <HomeStory cohort={cohort} proof={proof} />
         <HomeClose />
       </main>

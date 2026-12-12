@@ -5,6 +5,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
 import CoveredMark from './CoveredMark.jsx';
+import WalletConnectButton from './WalletConnectButton.jsx';
 
 const LINKS = [['/#how', 'How it works'], ['/#swap-proof', 'Swap proof'], ['/method', 'Method'], ['/#faq', 'FAQ']];
 
@@ -24,8 +25,9 @@ export default function StudioBar({ current = null }) {
             {LINKS.map(([href, label]) => <Link prefetch={false} key={href} className="bar-link" href={href} aria-current={here(href)}>{label}</Link>)}
           </nav>
           <div className="bar-actions">
-            <Link prefetch={false} className="bar-ghost" prefetch={false} href="/example" aria-current={current === 'example' ? 'page' : undefined}>Try example</Link>
-            <Link prefetch={false} className="nav-cta" prefetch={false} href="/check" aria-current={current === 'check' ? 'page' : undefined}>Check my wallet</Link>
+            <Link prefetch={false} className="bar-ghost" href="/example" aria-current={current === 'example' ? 'page' : undefined}>Try example</Link>
+            <WalletConnectButton variant="bar" />
+            <Link prefetch={false} className="nav-cta" href="/check" aria-current={current === 'check' ? 'page' : undefined}>Check my wallet</Link>
           </div>
           <button type="button" className="bar-burger" aria-expanded={open} aria-controls="bar-menu"
             aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(v => !v)}>
@@ -39,8 +41,9 @@ export default function StudioBar({ current = null }) {
               transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
               <div className="bar-menu-in">
                 {LINKS.map(([href, label]) => <Link prefetch={false} key={href} className="bar-menu-link" href={href} onClick={close}>{label}</Link>)}
-                <Link prefetch={false} className="bar-menu-link" prefetch={false} href="/example" onClick={close}>Try example</Link>
-                <Link prefetch={false} className="nav-cta bar-menu-cta" prefetch={false} href="/check" onClick={close}>Check my wallet</Link>
+                <Link prefetch={false} className="bar-menu-link" href="/example" onClick={close}>Try example</Link>
+                <WalletConnectButton variant="menu" onAction={close} />
+                <Link prefetch={false} className="nav-cta bar-menu-cta" href="/check" onClick={close}>Check my wallet</Link>
               </div>
             </motion.nav>
           ) : null}

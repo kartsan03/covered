@@ -1,30 +1,9 @@
 'use client';
 // One tap replays the past year with the proposed swap applied: the bill stays where it is, the worst stretch and
 // every stretch of the year move to their after-swap values. No wallet needed; both sides come from the same answer.
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { formatMoney } from '../../lib/ui/format.mjs';
-
-function useEased(value) {
-  const [shown, setShown] = useState(value);
-  const from = useRef(value);
-  useEffect(() => {
-    const start = from.current;
-    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduce || start === value) { from.current = value; setShown(value); return undefined; }
-    let frame = 0;
-    const began = performance.now();
-    const tick = now => {
-      const t = Math.min(1, (now - began) / 700);
-      const current = start + (value - start) * (1 - (1 - t) ** 3);
-      from.current = current;
-      setShown(current);
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [value]);
-  return shown;
-}
+import CoveragePill from './CoveragePill.jsx';
 
 const validMap = (map, n) => typeof map === 'string' && /^[01]+$/.test(map) && map.length === n && n <= 400;
 const count = map => map.split('1').length - 1;
@@ -40,8 +19,8 @@ export default function ProtectReplay({ currency, bill, days, before, after, on:
   const on = controlled ?? own;
   const set = value => { if (onChange) onChange(value); else setOwn(value); };
   const side = on ? after : before;
-  const worst = useEased(side.worstStretch);
-  const short = worst < bill;
+  const worst = side.worstStretch;
+  const short = side.verdict === 'short';
   const n = before.shortMap?.length;
   const strip = validMap(before.shortMap, n) && validMap(after.shortMap, n) ? (on ? after.shortMap : before.shortMap) : null;
   // One scale for both sides, with room above the larger of the bill and the two worst stretches.
@@ -61,11 +40,12 @@ export default function ProtectReplay({ currency, bill, days, before, after, on:
         </div>
       </div>
       <p className="replay-number" aria-live="polite">
-        <span className={short ? 'sec replay-amount is-short' : 'sec replay-amount'}>{formatMoney(Math.abs(bill - worst), currency)}</span>
-        {' '}<span className="base replay-word">{short ? 'short' : 'to spare'}</span>
+        <span className="replay-amount">{formatMoney(short ? side.shortBy : side.spare, currency)}</span>
+        <CoveragePill short={short} />
+        {!short ? <span className="replay-word">to spare</span> : null}
       </p>
       <div className="replay-gauge" role="img" aria-label={`The worst ${days} days leave ${formatMoney(side.worstStretch, currency)} against a bill of ${formatMoney(bill, currency)}.`}>
-        <span className={short ? 'replay-fill is-short' : 'replay-fill'} style={{ width: pct(worst) }} />
+        <span className="replay-fill" style={{ width: pct(worst) }} />
         <span className="replay-bill" style={{ left: pct(bill) }} />
       </div>
       <div className="replay-scale meta">
@@ -74,11 +54,8 @@ export default function ProtectReplay({ currency, bill, days, before, after, on:
       </div>
       {strip ? (
         <>
-          <svg className="replay-strip" role="img" aria-label={replayCountLine(strip, days)} viewBox={`0 0 ${n} 2`} preserveAspectRatio="none" shapeRendering="crispEdges">
-            {[...strip].map((c, i) => (
-              <rect key={i} x={i} y={0} width={1} height={2} className={c === '1' ? 'is-short' : undefined}
-                style={{ transitionDelay: `${Math.round(i / n * 520)}ms` }} />
-            ))}
+          <svg className="replay-strip" aria-hidden="true" viewBox={`0 0 ${n} 4`} preserveAspectRatio="none">
+            <path d={[...strip].map((c, i) => c === '1' ? `M${i + 0.5} 0v4` : '').join('')} />
           </svg>
           <p className="meta replay-count">{replayCountLine(strip, days)}</p>
         </>

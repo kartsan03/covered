@@ -25,6 +25,15 @@ test('published proof: the chain-built answers are short in 66 of 344 stretches 
   assert.equal(STALE_QUOTE.heldMs, 35_500);
 });
 
+test('the proof chart is the same wallet\'s year: 344 windows each side, short exactly where the published maps say', () => {
+  const { wave, bill, before, after } = proof;
+  assert.equal(wave.values.length, 344); assert.equal(wave.after.length, 344);
+  const map = values => values.map(v => (v < bill ? '1' : '0')).join('');
+  assert.equal(map(wave.values), before.shortMap); assert.equal(map(wave.after), after.shortMap);
+  assert.ok(Math.abs(Math.min(...wave.values) - before.worstStretch) <= 1e-4);
+  assert.ok(Math.abs(Math.min(...wave.after) - after.worstStretch) <= 1e-4);
+});
+
 test('re-reading the proof: one getTransaction for the published signature with no Origin header, and both balance sets compared', async () => {
   let sent;
   const fetchImpl = async (url, init) => { sent = { url, init }; return { ok: true, json: async () => ({ result: tx() }) }; };

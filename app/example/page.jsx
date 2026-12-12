@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getHeadline, getSamples } from '../../lib/server/check.mjs';
+import { getHeadline, getSamples, getStretchWave } from '../../lib/server/check.mjs';
 import AnswerView from '../_components/AnswerView.jsx';
 
 export const dynamic = 'force-dynamic';
@@ -18,5 +18,5 @@ export default async function ExamplePage({ searchParams }) {
       String(sample?.inputs?.sampleId || '').toLowerCase() === wanted ||
       String(sample?.inputs?.currency || '').toLowerCase() === wanted,
   ) || samples[0];
-  return <AnswerView answer={selected} mode="sample" samples={samples} study={getHeadline()} />;
+  return <AnswerView answer={selected} mode="sample" samples={samples} study={getHeadline()} wave={getStretchWave(selected.inputs.sampleId)} />;
 }

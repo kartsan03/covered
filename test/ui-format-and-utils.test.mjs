@@ -34,14 +34,20 @@ import {
   formatTargetExplain,
   formatTokenAmount,
   formatStretchCount,
+  formatLowestWindow,
+  formatWindowCount,
 } from '../lib/ui/format.mjs';
 import {
+  ambiguousBillAmount,
+  ambiguousBillMessage,
   buildCheckPath,
   buildCheckSubmission,
   currencyForLocale,
   dueDateBounds,
+  editBillInput,
   errorCodeToField,
   formatBillInput,
+  normalizeBillAmount,
   resolveCheckNavigation,
   stripBillFormatting,
   validateCheckParams,
@@ -677,6 +683,127 @@ test('bill input formats thousands separators while keeping plain submission, va
   assert.deepEqual(resolveCheckNavigation(path, '/check'), { action: 'push', path });
 });
 
+test('bill amounts read a decimal comma, European and US grouping, and reject ambiguous text with the bill error', () => {
+  for (const [raw, plain, shown] of [
+    ['12,50', '12.50', '12.50'], ['12,5', '12.5', '12.5'], ['0,5', '0.5', '0.5'],
+    ['1.250,50', '1250.50', '1,250.50'], ['1.250.000', '1250000', '1,250,000'],
+    ['1,250.50', '1250.50', '1,250.50'], ['1,250', '1250', '1,250'], ['12,000', '12000', '12,000'],
+    [' 1,250,000 ', '1250000', '1,250,000'], ['1,250,50', '1250.50', '1,250.50'], ['12.50', '12.50', '12.50'],
+  ]) {
+    assert.equal(normalizeBillAmount(raw), plain, raw);
+    assert.equal(formatBillInput(raw), shown, raw);
+  }
+  for (const raw of ['12,50,10', '1,2,3', '1.2.3', '12.50,10', '1,25.50', '1,2500', '1234,567', '12,', ',5', '1 250', 'abc', '-5', '']) {
+    assert.equal(normalizeBillAmount(raw), null, raw);
+  }
+
+  const fixedNow = () => Date.parse('2026-12-02T15:00:00Z');
+  const check = b => validateCheckParams({ c: 'EUR', b, d: '2026-12-23', w: ACCOUNT }, { now: fixedNow });
+  assert.equal(check('12,50').input.bill, 12.5);
+  assert.equal(check('1.250,50').input.bill, 1250.5);
+  assert.equal(check('1,250.50').input.bill, 1250.5);
+  assert.equal(check('12,000').input.bill, 12000);
+  for (const bad of ['12,50,10', '1,2,3', '1.2.3']) {
+    const result = check(bad);
+    assert.equal(result.ok, false, bad);
+    assert.deepEqual(result.errors, { bill: 'Enter a positive bill amount.' }, bad);
+  }
+  assert.deepEqual(check('').errors, { bill: 'Enter your bill amount.' });
+
+  // The URL keeps one canonical dot-decimal form, and an invalid amount reaches the validator as typed.
+  const submit = bill => buildCheckSubmission({ currency: 'eur', bill, dueDate: '2026-12-23', wallet: ACCOUNT });
+  assert.equal(submit('12,50'), `/check?c=EUR&b=12.50&d=2026-12-23&w=${ACCOUNT}`);
+  assert.equal(submit('1.250,50'), `/check?c=EUR&b=1250.50&d=2026-12-23&w=${ACCOUNT}`);
+  assert.equal(submit('1,250.50'), `/check?c=EUR&b=1250.50&d=2026-12-23&w=${ACCOUNT}`);
+  assert.equal(submit('12,000'), `/check?c=EUR&b=12000&d=2026-12-23&w=${ACCOUNT}`);
+  assert.equal(submit('12,50,10'), `/check?c=EUR&b=12%2C50%2C10&d=2026-12-23&w=${ACCOUNT}`);
+  assert.equal(buildCheckPath({ currency: 'EUR', bill: '12,50', dueDate: '2026-12-23' }), '/check?c=EUR&b=12.50&d=2026-12-23');
+  assert.equal(stripBillFormatting('12,50'), '12.50');
+
+  // Typing: the field's own commas regroup after an edit; a typed comma stays until the amount is complete.
+  const type = keys => [...keys].reduce((value, key) => editBillInput(value + key, value), '');
+  assert.equal(type('1250,50'), '1,250,50');
+  assert.equal(formatBillInput(type('1250,50')), '1,250.50');
+  assert.equal(type('1,250,000'), '1,250,000');
+  assert.equal(type('12,50'), '12,50');
+  assert.equal(type('1.250,50'), '1.250,50');
+  assert.equal(editBillInput('1,20', '1,250'), '120');
+  assert.equal(editBillInput('1,2350', '1,250'), '12,350');
+  assert.equal(editBillInput('12,5', '12,50'), '12,5');
+  assert.equal(formatBillInput('12,50.'), '12,50.');
+});
+
+test('a three-decimal bill never changes 1,000 times: KWD 0,125 is 0.125, BHD 2,500 is asked about, while USD 12,000 stays 12000', () => {
+  // The selected currency's decimals decide one comma; a comma after a lone zero is never a thousands group.
+  for (const [raw, currency, plain] of [
+    ['0,125', 'KWD', '0.125'], ['2,500.000', 'BHD', '2500.000'], ['2.500,000', 'BHD', '2500.000'], ['12,5', 'KWD', '12.5'], ['1234,567', 'KWD', '1234.567'],
+    ['1.250,500', 'KWD', '1250.500'], ['1,250.500', 'BHD', '1250.500'], ['1,250,500', 'KWD', '1250500'], ['2.500', 'BHD', '2.500'],
+    ['0,125', undefined, '0.125'], ['0,125', 'USD', '0.125'],
+    ['12,000', 'USD', '12000'], ['2,500', 'USD', '2500'], ['12,50', 'EUR', '12.50'], ['1.250,50', 'EUR', '1250.50'],
+    ['1,250.50', 'EUR', '1250.50'], ['12,000', 'JPY', '12000'],
+  ]) assert.equal(normalizeBillAmount(raw, currency), plain, `${currency} ${raw}`);
+  // One comma after 1 to 999 in a dinar amount could group thousands or mark decimals: no reading is picked.
+  for (const [raw, currency] of [['12,50,10', 'EUR'], ['12,50,10', 'KWD'], ['0,125,000', 'USD'], ['0.125.000', 'EUR'],
+    ['2,500', 'BHD'], ['2,500', 'KWD'], ['999,999', 'KWD'], [' 1,000 ', 'BHD']]) {
+    assert.equal(normalizeBillAmount(raw, currency), null, `${currency} ${raw}`);
+  }
+
+  // The submitted URL carries one canonical dot-decimal amount, never 125 or 2500.
+  const submit = (currency, bill) => new URL(buildCheckSubmission({ currency, bill, dueDate: '2026-12-23', wallet: ACCOUNT }), 'https://x.test').searchParams.get('b');
+  assert.equal(submit('KWD', '0,125'), '0.125');
+  // An ambiguous dinar amount is sent as typed, never as 2.500 or 2500: the server asks which one was meant.
+  assert.equal(submit('BHD', '2,500'), '2,500');
+  assert.equal(submit('BHD', '2.500'), '2.500');
+  assert.equal(submit('BHD', '2,500.000'), '2500.000');
+  assert.equal(submit('USD', '12,000'), '12000');
+  assert.equal(submit('EUR', '12,50'), '12.50');
+  assert.equal(buildCheckPath({ currency: 'KWD', bill: '0,125', dueDate: '2026-12-23' }), '/check?c=KWD&b=0.125&d=2026-12-23');
+
+  // The server reads a raw comma the same way, in the bill's own currency.
+  const fixedNow = () => Date.parse('2026-12-02T15:00:00Z');
+  const check = (c, b) => validateCheckParams({ c, b, d: '2026-12-23', w: ACCOUNT }, { now: fixedNow });
+  assert.equal(check('KWD', '0,125').input.bill, 0.125);
+  assert.deepEqual(check('BHD', '2,500').errors, { bill: 'Did you mean 2500 or 2.500? Use a period for decimals or remove the comma.' });
+  assert.equal(check('BHD', '2.500').input.bill, 2.5);
+  assert.equal(check('BHD', '2,500.000').input.bill, 2500);
+  assert.equal(check('KWD', '0.125').input.bill, 0.125);
+  assert.equal(check('GBP', '12,000').input.bill, 12000);
+  assert.equal(check('EUR', '12,50').input.bill, 12.5);
+  // A two-decimal currency: 0,125 is an error, never GBP 125.
+  assert.deepEqual(check('GBP', '0,125').errors, { bill: 'Enter a positive bill amount.' });
+
+  // The field adds no comma of its own to a dinar amount, so typed digits keep their value and a typed comma reads as
+  // decimals when the amount is complete.
+  const type = (keys, currency) => [...keys].reduce((value, key) => editBillInput(value + key, value, currency), '');
+  assert.equal(type('2500', 'KWD'), '2500');
+  assert.equal(type('2500', 'USD'), '2,500');
+  assert.equal(type('0,125', 'KWD'), '0,125');
+  assert.equal(formatBillInput(type('0,125', 'KWD'), 'KWD'), '0.125');
+  assert.equal(formatBillInput('2,500', 'BHD'), '2,500');
+  assert.equal(formatBillInput('1250000', 'KWD'), '1250000');
+  assert.equal(formatBillInput('1250000', 'USD'), '1,250,000');
+  assert.equal(stripBillFormatting('0,125', 'KWD'), '0.125');
+});
+
+test('an ambiguous dinar amount gives both readings, and nothing else is ambiguous', () => {
+  assert.deepEqual(ambiguousBillAmount('2,500', 'BHD'), { thousands: '2500', decimal: '2.500' });
+  assert.deepEqual(ambiguousBillAmount(' 12,000 ', 'KWD'), { thousands: '12000', decimal: '12.000' });
+  assert.equal(ambiguousBillMessage('2,500', 'BHD'), 'Did you mean 2500 or 2.500? Use a period for decimals or remove the comma.');
+  // A lone zero, fewer or more than three decimals, a second comma, a period or a two-decimal currency decide it.
+  for (const [raw, currency] of [['0,125', 'KWD'], ['00,125', 'BHD'], ['2,50', 'BHD'], ['2,5000', 'BHD'], ['1234,567', 'KWD'],
+    ['1,250,500', 'KWD'], ['2.500', 'BHD'], ['2,500.000', 'BHD'], ['2.500,000', 'BHD'], ['2,500', 'USD'], ['2,500', 'EUR'],
+    ['2,500', 'JPY'], ['2,500', undefined], ['', 'BHD'], [null, 'KWD']]) {
+    assert.equal(ambiguousBillAmount(raw, currency), null, `${currency} ${raw}`);
+    assert.equal(ambiguousBillMessage(raw, currency), '', `${currency} ${raw}`);
+  }
+});
+
+test('an example check-in link names its preset first, so /check opens that example', () => {
+  assert.equal(buildCheckPath({ currency: 'TRY', bill: 12000, dueDate: '2026-12-20', preset: 'try' }), '/check?s=try&c=TRY&b=12000&d=2026-12-20');
+  assert.equal(buildCheckPath({ currency: 'PHP', bill: 12000, dueDate: '2027-01-05', preset: 'PHP' }), '/check?s=php&c=PHP&b=12000&d=2027-01-05');
+  assert.equal(buildCheckPath({ currency: 'ARS', bill: 450000, dueDate: '2026-12-27' }), '/check?c=ARS&b=450000&d=2026-12-27');
+});
+
 test('readLastCheckedWallet returns the most recent valid wallet from last-check storage', () => {
   const entries = new Map();
   const mockStorage = {
@@ -780,4 +907,12 @@ test('last-check path restores the latest check and ignores malformed or externa
   assert.equal(readLastCheckPath(storage), path);
   assert.equal(readLastCheckedWallet(storage), ACCOUNT);
   assert.equal(readLastCheckPath({ get length() { throw new Error('Denied'); } }), '');
+});
+
+test('the line under a verdict: the lowest past window, then how many windows fell short in plain words', () => {
+  assert.equal(formatLowestWindow(429_932, 'ARS', 1, 344), 'Lowest past year: ARS 429,932 · short in 1 of 344 windows');
+  assert.equal(formatLowestWindow(459_004, 'ARS', 0, 344), 'Lowest past year: ARS 459,004 · covered in all 344 windows');
+  assert.equal(formatLowestWindow(7.7239, 'EUR', null, 344), 'Lowest past year: EUR 7.72');
+  assert.equal(formatWindowCount(66, 344), 'short in 66 of 344 windows');
+  assert.equal(formatWindowCount(3, 0), null);
 });

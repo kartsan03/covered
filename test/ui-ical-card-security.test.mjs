@@ -12,6 +12,8 @@ import { buildCardPath, parseCardQuery } from '../lib/ui/card-query.mjs';
 import { formatDate, formatMoney, formatStretchCount } from '../lib/ui/format.mjs';
 import * as reminderRoute from '../app/api/reminder.ics/route.js';
 import * as cardRoute from '../app/card/route.js';
+import { getSamples, getStretchWave } from '../lib/server/check.mjs';
+import { DrawdownPlot } from '../lib/ui/drawdown.mjs';
 
 const ORIGIN = 'https://covered.example';
 const ACCOUNT = '11111111111111111111111111111111';
@@ -82,6 +84,41 @@ test('iCalendar output uses CRLF, <=75-octet folding, weekly UNTIL, and escaped 
   assert.equal(routeBad.status, 400);
 });
 
+test('each bill gets its own stable calendar UID and the reminder keeps the exchange fee in its links', () => {
+  const wallet = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+  const now = () => Date.parse('2026-12-02T15:00:00Z');
+  const ics = input => buildReminderIcs({ currency: 'EUR', bill: '12', dueDate: '2026-12-23', wallet, origin: ORIGIN, now, ...input });
+  const lines = result => result.body.replace(/\r\n /g, '').split('\r\n');
+  const uid = result => lines(result).find(l => l.startsWith('UID:'));
+
+  // EUR 12 and EUR 250 on the same wallet and date are two events; saving the same check again keeps its UID.
+  assert.notEqual(uid(ics({})), uid(ics({ bill: '250' })));
+  assert.equal(uid(ics({})), uid(ics({})));
+  assert.equal(uid(ics({ bill: '12' })), uid(ics({ bill: '12.00' })));
+  assert.match(uid(ics({})), /^UID:covered-eur-20261223-[0-9a-f]{16}@covered\.example$/);
+  // Every other check parameter moves it too, the whole address included (two addresses sharing their first 12 characters).
+  const twin = '11111111111111111111111111111111';
+  const twin2 = '11111111111111111111111111111112';
+  assert.equal(twin.slice(0, 12), twin2.slice(0, 12));
+  const ids = [ics({}), ics({ currency: 'GBP' }), ics({ dueDate: '2026-12-24' }), ics({ exchangeFeePct: '1.5' }),
+    ics({ wallet: twin }), ics({ wallet: twin2 }), ics({ wallet: '' })].map(uid);
+  assert.equal(new Set(ids).size, ids.length);
+
+  // The fee reaches both re-check links in the calendar file.
+  const withFee = ics({ exchangeFeePct: '1.5' });
+  const expectedUrl = `${ORIGIN}/check?c=EUR&b=12&d=2026-12-23&w=${wallet}&x=1.5`;
+  assert.equal(withFee.checkUrl, expectedUrl);
+  assert.ok(lines(withFee).includes(`URL:${expectedUrl}`));
+  assert.ok(lines(withFee).some(l => l.startsWith('DESCRIPTION:') && l.includes(expectedUrl)));
+  assert.doesNotMatch(ics({ exchangeFeePct: '0' }).checkUrl, /x=/);
+  for (const bad of ['11', '-1', '1.234', 'abc']) assert.equal(ics({ exchangeFeePct: bad }).status, 400, bad);
+
+  // Through the route, as the result screens link to it.
+  const res = reminderRoute.GET(new Request(`${ORIGIN}/api/reminder.ics?c=EUR&b=12&d=2027-01-05&w=${wallet}&x=2.5`));
+  assert.equal(res.status, 200);
+  return res.text().then(body => assert.ok(body.replace(/\r\n /g, '').includes(`URL:${ORIGIN}/check?c=EUR&b=12&d=2027-01-05&w=${wallet}&x=2.5`)));
+});
+
 test('reminder confirmation names the downloaded calendar weekday including a due date within a week', () => {
   for (const [dueDate, weekday, date] of [
     ['2026-12-30', 'Wednesday', '30 Dec'],
@@ -139,6 +176,7 @@ test('card query validation bounds inputs, ignores wallets, and /card renders va
   // Live ImageResponse PNG rendering via /card route
   for (const path of [
     '/card',
+    buildCardPath(getSamples()[0], { wave: getStretchWave('ars') }),
     '/card?c=ARS&b=450000&d=2026-12-23&short=62000',
     '/card?c=ARS&b=450000&d=2026-12-23&spare=12000',
     '/card?c=ARS&b=450000&d=2026-12-23&spare=2000&before=62000',
@@ -221,7 +259,7 @@ test('/card uses the stone palette and bill-card frame, credits CoinGecko, and l
     assert.equal(read(), host, value);
   }
   // Each status is a soft pill on its hue's tint: shortfall in brick, covered in emerald, a partial check in quiet stone.
-  assert.match(markup(queries[1]), /background:#fbe9e4;color:#b4371f[^>]*>.*Shortfall/);
+  assert.match(markup(queries[1]), /background:#fef2f0;color:#b42318;border:1px solid #f9d4ce[^>]*>.*Short/);
   assert.match(markup(queries[2]), /background:#e3f4ee;color:#0b7a5c[^>]*>.*Covered/);
   assert.match(markup(queries[3]), /background:#e3f4ee;color:#0b7a5c[^>]*>.*Protected/);
   assert.match(markup(queries[4]), /background:#eceae4;color:#4b4f57[^>]*>.*Partial check/);
@@ -238,6 +276,27 @@ test('/card uses the stone palette and bill-card frame, credits CoinGecko, and l
   const [r, , b] = px(5, 5);
   assert.ok(r >= b && r > 235 && r < 252, `stone corner: ${px(5, 5)}`);
   assert.deepEqual(px(1000, 300), [0xff, 0xff, 0xff]);
+});
+
+test('share cards round-trip replay geometry and draw the shared SVG with an obsidian figure', () => {
+  const source = readFileSync(new URL('../app/card/route.js', import.meta.url), 'utf8');
+  const buildTree = runInNewContext(`(${source.slice(source.indexOf('function buildCardTree'), source.indexOf('export async function GET')).trim()})`,
+    { h, DrawdownPlot, formatDate, formatMoney, formatStretchCount });
+  const answer = getSamples()[0];
+  const wave = getStretchWave('ars');
+  const params = new URL(buildCardPath(answer, { wave }), ORIGIN).searchParams;
+  const { card } = parseCardQuery(params);
+  assert.equal(card.chart.points.length, 344);
+  assert.equal(card.chart.points.filter(([, y]) => y > card.chart.billY).length, answer.funnel.shortStretches);
+  assert.equal(params.has('w'), false);
+  const html = renderToStaticMarkup(buildTree(card));
+  assert.match(html, /<svg viewBox="0 0 640 200"/);
+  assert.match(html, /stroke="#0A68B8" stroke-width="2"/);
+  assert.match(html, /font-variant-numeric:tabular-nums;color:#141414[^>]*>ARS 20,068<\/div>/);
+  for (const invalid of ['x'.repeat(800), 'x', '#'.repeat(params.get('v').length)]) {
+    params.set('v', invalid);
+    assert.equal(parseCardQuery(params).card.chart, undefined);
+  }
 });
 
 test('card counts round-trip from answers and invalid optional counts are ignored', () => {
@@ -278,8 +337,8 @@ test('share cards show the exact count below the scope and keep both sources and
       assert.match(html, /#f5f4f0/);
       assert.match(html, /border-radius:16px;overflow:hidden;border:1px solid #e4e1da/);
       assert.doesNotMatch(html, /#0A0C10|#11141A|#f2ff66|#eab624/i);
-      if (verdict === 'covered') { assert.doesNotMatch(html, /#b4371f|#c9472b/); assert.match(html, /color:#0b7a5c/); }
-      else { assert.match(html, /color:#b4371f/); assert.doesNotMatch(html, /color:#0b7a5c/); }
+      if (verdict === 'covered') { assert.doesNotMatch(html, /#b42318/); assert.match(html, /color:#0b7a5c/); }
+      else { assert.match(html, /color:#b42318/); assert.doesNotMatch(html, /color:#0b7a5c/); }
       assert.ok(html.includes(text));
       assert.ok(html.indexOf('if the worst stretch') < html.indexOf(text));
       assert.ok(html.indexOf(text) < html.indexOf('Data provided by'));
@@ -428,4 +487,36 @@ test('/card reads every face from app/fonts, so the fonts ship with the route', 
     assert.ok(statSync(new URL(file, fonts)).size > 20000, file);
   }
   assert.match(readFileSync(new URL('Inter-OFL.txt', fonts), 'utf8'), /SIL Open Font License, Version 1\.1/);
+});
+
+test('an example reminder names its preset first, keeps it in the UID, and refuses a malformed one', () => {
+  const now = () => Date.parse('2026-12-10T12:00:00Z');
+  const base = { currency: 'TRY', bill: '12000', dueDate: '2026-12-31', origin: ORIGIN, now };
+  const tryIcs = buildReminderIcs({ ...base, preset: 'try' });
+  assert.equal(tryIcs.ok, true);
+  assert.equal(tryIcs.checkUrl, `${ORIGIN}/check?s=try&c=TRY&b=12000&d=2026-12-31`);
+  assert.ok(tryIcs.body.replace(/\r\n /g, '').includes(`URL:${ORIGIN}/check?s=try&c=TRY&b=12000&d=2026-12-31\r\n`));
+  // Upper case is read as the same preset; an own-wallet reminder keeps its old UID and link.
+  assert.equal(buildReminderIcs({ ...base, preset: 'TRY' }).checkUrl, tryIcs.checkUrl);
+  const plain = buildReminderIcs(base);
+  assert.equal(plain.checkUrl, `${ORIGIN}/check?c=TRY&b=12000&d=2026-12-31`);
+  const uid = ics => ics.body.match(/^UID:(.+)$/m)[1];
+  assert.notEqual(uid(tryIcs), uid(plain));
+  assert.equal(uid(buildReminderIcs(base)), uid(plain));
+  for (const preset of ['tr y', '<b>', 'x'.repeat(25), '../php']) {
+    assert.deepEqual(buildReminderIcs({ ...base, preset }), { ok: false, status: 400, message: 'Choose a valid example.' });
+  }
+});
+
+test('the reminder route passes s through, so the TRY and PHP examples\' reminders open their own replay', async () => {
+  const due = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
+  for (const [preset, currency] of [['try', 'TRY'], ['php', 'PHP']]) {
+    const res = reminderRoute.GET(new Request(`${ORIGIN}/api/reminder.ics?s=${preset}&c=${currency}&b=12000&d=${due}`));
+    assert.equal(res.status, 200);
+    const body = (await res.text()).replace(/\r\n /g, '');
+    assert.ok(body.includes(`URL:${ORIGIN}/check?s=${preset}&c=${currency}&b=12000&d=${due}\r\n`), body);
+  }
+  const bad = reminderRoute.GET(new Request(`${ORIGIN}/api/reminder.ics?s=%3Cb%3E&c=TRY&b=12000&d=${due}`));
+  assert.equal(bad.status, 400);
+  assert.deepEqual(await bad.json(), { message: 'Choose a valid example.' });
 });

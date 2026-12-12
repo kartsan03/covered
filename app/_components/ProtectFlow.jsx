@@ -13,6 +13,7 @@ import {
   canApproveRefreshedQuote,
   fetchFreshCheck,
   fetchProtectQuote,
+  fetchTxStatus,
   formatQuoteSummary,
   getTargetBalance,
   isQuoteStale,
@@ -50,7 +51,7 @@ function Step({ children, className }) {
   );
 }
 
-export default function ProtectFlow({ answer, checkedWallet }) {
+export default function ProtectFlow({ answer, checkedWallet, compact = false, startLabel = null }) {
   const swapContext = useSwapResult();
   const protect = answer?.protect;
   const walletAddress = answer?.inputs?.wallet || checkedWallet || '';
@@ -244,6 +245,7 @@ export default function ProtectFlow({ answer, checkedWallet }) {
       bill: answer.inputs.bill,
       dueDate: answer.inputs.dueDate,
       wallet: walletAddress,
+      ...(answer.inputs.exchangeFeePct > 0 ? { exchangeFeePct: answer.inputs.exchangeFeePct } : {}),
     };
 
     const balanceRes = await pollBalanceUpdate(
@@ -268,16 +270,43 @@ export default function ProtectFlow({ answer, checkedWallet }) {
     setPhase('lagged');
   }
 
+  // The swap counts as done only once Solana confirms its signature and the fresh balances show it.
   async function onManualRecheck() {
+    if (!signature || rechecking) return;
     setRechecking(true);
-    setMessage('');
     try {
-      const next = await fetchFreshCheck({
-        currency,
-        bill: answer.inputs.bill,
-        dueDate: answer.inputs.dueDate,
-        wallet: walletAddress,
-      });
+      let status;
+      try {
+        status = await fetchTxStatus(signature);
+      } catch {
+        setMessage('Could not reach Solana to check the swap. Try again in a moment.');
+        return;
+      }
+      if (status.failed) {
+        setMessage(status.message);
+        setPhase('error');
+        return;
+      }
+      if (!status.confirmed) {
+        setMessage('Still waiting for Solana confirmation… Check Solscan or re-check in a minute.');
+        return;
+      }
+      let next;
+      try {
+        next = await fetchFreshCheck({
+          currency,
+          bill: answer.inputs.bill,
+          dueDate: answer.inputs.dueDate,
+          wallet: walletAddress,
+          ...(answer.inputs.exchangeFeePct > 0 ? { exchangeFeePct: answer.inputs.exchangeFeePct } : {}),
+        });
+      } catch {
+        next = null;
+      }
+      if (!next || getTargetBalance(next, protect.targetMint) <= getTargetBalance(answer, protect.targetMint) + 1e-6) {
+        setMessage('Swap confirmed. Balances can take a minute to update.');
+        return;
+      }
       if (swapContext?.onProtected) {
         swapContext.onProtected({
           answer: next,
@@ -285,8 +314,7 @@ export default function ProtectFlow({ answer, checkedWallet }) {
           signature,
         });
       }
-    } catch {
-      setMessage('Balances are still updating. Try again in a moment.');
+      setPhase('idle');
     } finally {
       setRechecking(false);
     }
@@ -299,19 +327,19 @@ export default function ProtectFlow({ answer, checkedWallet }) {
   const solscanUrl = signature ? `https://solscan.io/tx/${signature}` : '';
 
   return (
-    <div className="action-block card" aria-label="Protect action">
+    <div className={compact ? 'action-block' : 'action-block card'} aria-label="Protect action">
       {protect.possible ? (
         <>
           {phase === 'idle' || phase === 'error' ? (
             <div className="protect-line">
               <Button type="button" size="lg" className="btn-primary" onClick={onStartProtect}>
-                Protect {formatMoney(answer.shortBy, currency)}
+                {startLabel || `Protect ${formatMoney(answer.shortBy, currency)}`}
               </Button>
-              {formatSwapMove(answer) ? <p className="swap-move"><span className="meta">Moves about</span> <span className="sec">{formatSwapMove(answer)}</span></p> : null}
+              {!compact && formatSwapMove(answer) ? <p className="swap-move"><span className="meta">Moves about</span> <span className="sec">{formatSwapMove(answer)}</span></p> : null}
             </div>
           ) : null}
 
-          {phase !== 'quoted' ? (
+          {!compact && phase !== 'quoted' ? (
             <>
               {/* Fees are under the answer's hood. A token other than SOL says why it was picked, and a swap that cannot
                   close the whole gap says so before the tap. */}

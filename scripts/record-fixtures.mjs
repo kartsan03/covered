@@ -2,11 +2,11 @@
 // Run: node --env-file=<path to a file with COINGECKO_API_KEY> scripts/record-fixtures.mjs [wallet ...]
 // The key travels only in the request header; this script never prints it, the URL carries no key.
 import { mkdir, writeFile } from 'node:fs/promises';
+import { JUPITER_BASE as JUP, jupiterHeaders } from '../lib/server/jupiter.mjs';
 
 const KEY = process.env.COINGECKO_API_KEY;
 if (!KEY) { console.error('COINGECKO_API_KEY is not set'); process.exit(1); }
 const CG = 'https://pro-api.coingecko.com/api/v3';
-const JUP = 'https://lite-api.jup.ag/swap/v1';
 const OUT = new URL('../data/raw/', import.meta.url);
 
 export const MINTS = {
@@ -74,9 +74,9 @@ for (const [i, wallet] of process.argv.slice(2).entries()) {
   await save(`balances_${i}`, `${CG}/onchain/wallets/${wallet}/balances?networks=solana&per_page=100`);
 }
 const q = (input, output, amount, mode) => `${JUP}/quote?inputMint=${input}&outputMint=${output}&amount=${amount}&swapMode=${mode}&slippageBps=50&restrictIntermediateTokens=true`;
-await save('jup_quote_sol_usdc_exactout_100', q(MINTS.SOL, MINTS.USDC, '100000000', 'ExactOut'), { cg: false });
-await save('jup_quote_sol_eurc_exactout_100', q(MINTS.SOL, MINTS.EURC, '100000000', 'ExactOut'), { cg: false });
-await save('jup_quote_sol_paxg_exactout_005', q(MINTS.SOL, MINTS.PAXG, '50000', 'ExactOut'), { cg: false });
-await save('jup_quote_usdc_paxg_exactin_100', q(MINTS.USDC, MINTS.PAXG, '100000000', 'ExactIn'), { cg: false });
+await save('jup_quote_sol_usdc_exactout_100', q(MINTS.SOL, MINTS.USDC, '100000000', 'ExactOut'), { cg: false, init: { headers: jupiterHeaders() } });
+await save('jup_quote_sol_eurc_exactout_100', q(MINTS.SOL, MINTS.EURC, '100000000', 'ExactOut'), { cg: false, init: { headers: jupiterHeaders() } });
+await save('jup_quote_sol_paxg_exactout_005', q(MINTS.SOL, MINTS.PAXG, '50000', 'ExactOut'), { cg: false, init: { headers: jupiterHeaders() } });
+await save('jup_quote_usdc_paxg_exactin_100', q(MINTS.USDC, MINTS.PAXG, '100000000', 'ExactIn'), { cg: false, init: { headers: jupiterHeaders() } });
 await save('key_usage_after', `${CG}/key`);
 console.log(`CoinGecko calls: ${calls}`);

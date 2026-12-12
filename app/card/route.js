@@ -1,11 +1,11 @@
 // Share card image generator (/card): 1200x630 PNG via next/og ImageResponse.
-// Sky system, the same as the pages: a white bill card with a 28px radius and soft depth on a sky gradient, Inter for
-// every word and figure, coral for a shortfall, green for covered, sky blue for the stretches that hold.
-// The card is built only from the parsed query (bill, due date, amounts, counts): no wallet address ever reaches it.
+// A share URL carries the bill, verdict and optional replay geometry. It never needs a wallet address.
 import { createElement as h } from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og.js';
+import { getSamples, getStretchWave } from '../../lib/server/check.mjs';
+import { DrawdownPlot, drawdownBillY, drawdownPoints, drawdownScale } from '../../lib/ui/drawdown.mjs';
 import { CURRENCIES } from '../../lib/currencies.mjs';
 import { parseCardQuery } from '../../lib/ui/card-query.mjs';
 import { formatDate, formatMoney, formatStretchCount } from '../../lib/ui/format.mjs';
@@ -51,20 +51,16 @@ function publicHost() {
   }
 }
 
-function buildCardTree(card, { site = '', marks = null, currencyCount = 0 } = {}) {
-  // Stone tokens, the same values as app/globals.css. Words use ink or ink-dim; brick and emerald colour the status
-  // pill and the large figure only, each on its own tint; a partial check is a quiet stone pill.
+function buildCardTree(card, { site = '', marks = null, currencyCount = 0, chart = card.chart } = {}) {
   const S = {
     page: '#f5f4f0', sheet: '#ffffff', hair: '#ebe8e2', line: '#e4e1da', ink: '#141414', inkDim: '#6b6e75', bar: '#f5f4f0',
     sky: '#0a68b8', skyInk: '#0a68b8', skyTint: '#e6f0f9', brand: '#0a68b8', emerald: '#0f9d76',
-    coral: '#c9472b', coralInk: '#b4371f', coralTint: '#fbe9e4',
+    coralInk: '#b42318', coralTint: '#fef2f0', coralLine: '#f9d4ce',
     greenInk: '#0b7a5c', greenTint: '#e3f4ee', warnInk: '#4b4f57', warnTint: '#eceae4',
     text: 'Inter',
   };
   const isShort = card.verdict === 'short';
   const moneyShort = formatMoney(card.shortBy, card.currency);
-  // Long amounts (VND, IDR) step down so the figure and its word stay on one line.
-  const figureSize = moneyShort.length <= 10 ? 120 : moneyShort.length <= 14 ? 94 : 72;
   // The replay checks 365 - D calendar windows, so m also preserves the original D.
   const countLine = formatStretchCount(card.verdict, card.shortStretches, card.windowsChecked, 365 - card.windowsChecked, card.drops);
   // Say how many drops show in real prices when some appear only through a stand-in price.
@@ -75,10 +71,10 @@ function buildCardTree(card, { site = '', marks = null, currencyCount = 0 } = {}
 
   const row = (style, ...children) => h('div', { style: { display: 'flex', ...style } }, ...children);
   // A soft pill: a dot and a label on the hue's own tint, as on the pages.
-  const pill = (label, background, color, dot = color) => row({
-    alignItems: 'center', gap: 10, padding: '7px 14px', borderRadius: 8, background, color,
+  const pill = (label, background, color, line) => row({
+    alignItems: 'center', gap: 10, padding: '5px 12px', borderRadius: 7, background, color, border: `1px solid ${line || background}`,
     fontFamily: S.text, fontSize: 19, fontWeight: 600, letterSpacing: '-0.005em',
-  }, row({ width: 9, height: 9, borderRadius: 9, background: dot }), label);
+  }, row({ width: 6, height: 6, borderRadius: 6, background: color }), label);
   // The stress window, top right: what this card measured, in the bill's currency.
   const badge = text => row({
     alignItems: 'center', gap: 10, padding: '8px 14px 8px 12px', borderRadius: 8, background: S.skyTint, color: S.skyInk,
@@ -86,10 +82,10 @@ function buildCardTree(card, { site = '', marks = null, currencyCount = 0 } = {}
   }, h('svg', { width: 18, height: 18, viewBox: '0 0 18 18', fill: 'none' },
     h('path', { d: 'M1.5 12.5l3.6-4.2 3 2.6 4.4-6.1 4 4.6', stroke: S.skyInk, strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' })), text);
   const label = text => row({ fontFamily: S.text, fontSize: 15, fontWeight: 600, letterSpacing: '0.09em', textTransform: 'uppercase', color: S.inkDim }, text);
-  const figure = (amount, word, color) => row({ alignItems: 'baseline', flexWrap: 'wrap', color },
-    row({ fontFamily: S.text, fontSize: figureSize, fontWeight: 600, lineHeight: 1, letterSpacing: '-0.04em' }, amount),
-    row({ marginLeft: 18, fontFamily: S.text, fontSize: Math.round(figureSize * 0.36), fontWeight: 600, lineHeight: 1, letterSpacing: '-0.02em' }, word));
-  const bigWord = (word, color, size = 100) => row({ fontFamily: S.text, fontSize: size, fontWeight: 600, lineHeight: 1, letterSpacing: '-0.04em', color }, word);
+  const figure = amount => row({
+    fontFamily: S.text, fontSize: amount.length <= 10 ? 82 : amount.length <= 14 ? 64 : 48,
+    fontWeight: 600, lineHeight: 1.05, letterSpacing: '-0.04em', fontVariantNumeric: 'tabular-nums', color: S.ink,
+  }, amount);
   const sub = (text, size = 26, color = S.inkDim) => row({ fontFamily: S.text, fontSize: size, fontWeight: 400, lineHeight: 1.3, letterSpacing: '-0.01em', color }, text);
   const billLine = card.mode === 'answer'
     ? row({ fontFamily: S.text, fontSize: 22, fontWeight: 400, letterSpacing: '-0.01em', color: S.inkDim },
@@ -113,38 +109,33 @@ function buildCardTree(card, { site = '', marks = null, currencyCount = 0 } = {}
         h('circle', { cx: 8, cy: 8, r: 8, fill: '#ffffff' }),
         h('path', { d: 'M4.7 8.2l2.2 2.2 4.4-4.6', stroke: S.skyInk, strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' })),
       'Read-only check on Solana')),
-      row({ maxWidth: 960, fontFamily: S.text, fontSize: 64, fontWeight: 600, lineHeight: 1.04, letterSpacing: '-0.03em', color: S.ink },
+      row({ maxWidth: 510, fontFamily: S.text, fontSize: 58, fontWeight: 600, lineHeight: 1.04, letterSpacing: '-0.03em', color: S.ink },
         'Will your crypto pay the bill? Know before it drops.'),
     );
-  } else if (card.beforeShort != null) {
-    status = isShort ? pill('Still short', S.coralTint, S.coralInk, S.coral)
-      : card.partial ? pill('Partial check', S.warnTint, S.warnInk) : pill('Protected', S.greenTint, S.greenInk);
-    // Before is one quiet line; the pill already says where the wallet stands now, so the figure needs no label.
-    center = row({ flexDirection: 'column', gap: 8 },
-      row({ alignItems: 'baseline', gap: 14 },
-        label('Before'),
-        row({ fontFamily: S.text, fontSize: 24, color: S.inkDim }, `${formatMoney(card.beforeShort, card.currency)} short`),
-      ),
-      isShort ? figure(moneyShort, 'short', S.coralInk) : bigWord(card.partial ? 'Covered' : 'Now covered', S.greenInk, 86),
-      !isShort && card.spare > 0 ? sub(`${formatMoney(card.spare, card.currency)} to spare`, 28, S.ink) : null,
-    );
-  } else if (isShort) {
-    status = pill('Shortfall', S.coralTint, S.coralInk, S.coral);
-    center = figure(moneyShort, 'short', S.coralInk);
   } else {
-    status = card.partial ? pill('Partial check', S.warnTint, S.warnInk) : pill('Covered', S.greenTint, S.greenInk);
-    // A partial check says so in its stone pill, right above the word.
-    center = row({ flexDirection: 'column', gap: 10 },
-      bigWord('Covered', S.greenInk),
-      card.spare > 0 ? sub(`${formatMoney(card.spare, card.currency)} to spare`, 34, S.ink) : null,
+    status = isShort ? pill('Short', S.coralTint, S.coralInk, S.coralLine)
+      : card.partial ? pill('Partial check', S.warnTint, S.warnInk) : pill(card.beforeShort != null ? 'Protected' : 'Covered', S.greenTint, S.greenInk);
+    center = row({ flexDirection: 'column', gap: 8 },
+      card.beforeShort != null ? row({ alignItems: 'baseline', gap: 10 },
+        label('Before'),
+        sub(`${formatMoney(card.beforeShort, card.currency)} short`, 22),
+      ) : null,
+      figure(isShort ? moneyShort : formatMoney(card.spare, card.currency)),
+      !isShort ? sub('To spare', 23) : null,
     );
   }
 
-  // Share of the year's stretches that came up short, drawn to scale: brick short, cobalt where the wallet holds.
-  const meter = hasCounts ? row({ width: 200, height: 12, flexShrink: 0, borderRadius: 12, background: S.sky, overflow: 'hidden' },
-    card.shortStretches > 0
-      ? row({ width: Math.max(6, Math.round(200 * card.shortStretches / card.windowsChecked)), height: '100%', background: S.coral })
-      : null,
+  const graph = chart ? row({ width: 480, flexShrink: 0, flexDirection: 'column', gap: 12, padding: 18,
+    background: S.page, border: `1px solid ${S.line}`, borderRadius: 12,
+  },
+    row({ justifyContent: 'space-between', gap: 8 }, label('Wallet value'), label(card.mode === 'default' ? 'Seeded ARS replay' : `${chart.points.length} stretches`)),
+    row({ position: 'relative', width: 442, height: 150 },
+      h(DrawdownPlot, { ...chart, id: 'card-replay', width: 442, height: 150, covered: !isShort && card.beforeShort != null }),
+      row({ position: 'absolute', top: Math.max(0, chart.billY * 0.75 - 26), right: 6, padding: '3px 8px', borderRadius: 4,
+        background: S.ink, color: S.sheet, fontSize: 13, fontVariantNumeric: 'tabular-nums',
+      }, `Bill ${formatMoney(chart.bill ?? card.bill, card.currency)}`),
+    ),
+    row({ justifyContent: 'space-between' }, sub('First stretch', 14), sub('Last stretch', 14)),
   ) : null;
 
   // What to do next: check your own wallet, at the site's own address when it has a public one.
@@ -190,17 +181,14 @@ function buildCardTree(card, { site = '', marks = null, currencyCount = 0 } = {}
           : badge(currencyCount ? `Stress test · ${currencyCount} bill currencies` : 'Past-year stress test'),
       ),
     ),
-    row({ flexDirection: 'column', justifyContent: 'center', gap: 12, flex: 1, padding: '0 44px' },
-      status || billLine ? row({ alignItems: 'center', gap: 16 }, status, billLine) : null,
-      center,
-      card.mode === 'answer'
-        ? sub(`if the worst stretch of the past year came back before ${formatDate(card.dueDate)}`)
-        : null,
-      stretchCountLine
-        ? row({ alignItems: 'center', gap: 16 },
-          meter,
-          row({ fontFamily: S.text, fontSize: 20, color: S.ink }, stretchCountLine))
-        : null,
+    row({ flex: 1, alignItems: 'center', justifyContent: 'space-between', gap: 26, padding: '0 44px' },
+      row({ flexDirection: 'column', justifyContent: 'center', gap: 10, flex: 1, minWidth: 0 },
+        status || billLine ? row({ alignItems: 'center', flexWrap: 'wrap', gap: 12 }, status, billLine) : null,
+        center,
+        card.mode === 'answer' ? sub(`if the worst stretch of the past year came back before ${formatDate(card.dueDate)}`, 23) : null,
+        stretchCountLine ? sub(stretchCountLine, 20, S.ink) : null,
+      ),
+      graph,
     ),
     row({ flexShrink: 0, padding: '0 44px 24px' }, cue),
     row({
@@ -227,7 +215,20 @@ export async function GET(request) {
     });
   }
 
-  const image = new ImageResponse(buildCardTree(parsed.card, { site: publicHost(), marks: loadMarks(), currencyCount: CURRENCIES.length }), {
+  const { card } = parsed;
+  let chart = card.chart;
+  if (!chart && (card.mode === 'default' || card.sample)) {
+    const sample = getSamples().find(answer => answer.inputs.currency === card.currency && (card.mode === 'default' || (
+      answer.inputs.bill === card.bill && answer.inputs.dueDate === card.dueDate && answer.verdict === card.verdict &&
+      formatMoney(answer.verdict === 'short' ? answer.shortBy : answer.spare, card.currency) === formatMoney(card.verdict === 'short' ? card.shortBy : card.spare, card.currency)
+    )));
+    const wave = sample && getStretchWave(sample.inputs.sampleId);
+    if (wave) {
+      const scale = drawdownScale(wave.values, wave.after, wave.bill);
+      chart = { points: drawdownPoints(wave.values, scale), billY: drawdownBillY(wave.bill, scale), bill: wave.bill };
+    }
+  }
+  const image = new ImageResponse(buildCardTree(card, { chart, site: publicHost(), marks: loadMarks(), currencyCount: CURRENCIES.length }), {
     width: 1200,
     height: 630,
     fonts: loadFonts(),

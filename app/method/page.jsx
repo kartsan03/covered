@@ -1,11 +1,10 @@
-import Link from 'next/link';
+import { ArrowDownUp, ChartNoAxesCombined, ReceiptText, Wallet } from 'lucide-react';
 import { getCohort, getHeadline } from '../../lib/server/check.mjs';
 import { formatFullDate } from '../../lib/ui/format.mjs';
 import { headlineLines } from '../../lib/ui/headline.mjs';
 import { cohortPoolSource, cohortRebuildCommand } from '../../lib/ui/cohort.mjs';
 import Footer, { PricesFrom } from '../_components/Footer.jsx';
 import BackToCheckLink from '../_components/BackToCheckLink.jsx';
-import BayerMini from '../_components/BayerMini.jsx';
 import StudioBar from '../_components/StudioBar.jsx';
 
 export const metadata = {
@@ -58,12 +57,11 @@ export default function MethodPage() {
   const rebuild = meta && filters ? cohortRebuildCommand(meta) : null;
   const ratios = ['2', '1.5', '1.25'];
   const bar = (n, of) => `${Math.max(0, Math.min(100, (n / of) * 100)).toFixed(2)}%`;
-  const kinds = ['read', 'replay', 'compare', 'swap'];
   const steps = [
-    ['Read the wallet', 'Every token in a Solana wallet, priced with CoinGecko in the bill’s currency.'],
-    ['Replay the past year', 'Every stretch as long as the time to the due date, with all tokens on the same past dates.'],
-    ['Compare with the bill', 'The worst stretch against the bill: short, or covered with money to spare.'],
-    ['Size one swap', 'If short, part of the token behind most of the drop goes into USDC or EURC through Jupiter. You sign it.'],
+    [Wallet, 'Read the wallet', 'Every token in a Solana wallet, priced with CoinGecko in the bill’s currency.'],
+    [ChartNoAxesCombined, 'Replay the past year', 'Every stretch as long as the time to the due date, with all tokens on the same past dates.'],
+    [ReceiptText, 'Compare with the bill', 'The worst stretch against the bill: short, or covered with money to spare.'],
+    [ArrowDownUp, 'Size one swap', 'If short, part of the token behind most of the drop goes into USDC or EURC through Jupiter. You sign it.'],
   ];
 
   return (
@@ -123,9 +121,9 @@ export default function MethodPage() {
       <section className="method-steps step-sec" id="how" aria-label="How a check works">
         <h2 className="sec section-title method-steps-title"><span className="mob-step mono">01</span>How a check works</h2>
         <ol className="steps">
-          {steps.map(([title, text], i) => (
+          {steps.map(([Icon, title, text], i) => (
             <li key={title} className="card step work-row">
-              <BayerMini kind={kinds[i]} label={title} />
+              <span className="who-ico method-step-icon" aria-hidden="true"><Icon strokeWidth={1.5} /></span>
               <span className="step-n mono" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               <p className="base step-title">{title}</p>
               <p className="meta step-text">{text}</p>

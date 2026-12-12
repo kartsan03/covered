@@ -214,6 +214,16 @@ test('fresh skips balances and preserves daily history cache', async () => {
   await c.get('/balances', {}, { balances: true, fresh: true }); await c.get('/market_chart', {}, { fresh: true });
   assert.equal(c.stats.calls, 3); assert.equal(c.stats.historyCalls, 1); assert.equal(c.stats.balanceCalls, 2);
 });
+test('a wallet balance lookup leaves server memory after 60 seconds; daily history stays', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const cache = new Map();
+  const c = createClient({ fetchImpl: async () => ok({ source }), getApiKey: () => SECRET, now: () => NOW, cache });
+  await c.get('/balances', {}, { balances: true }); await c.get('/market_chart');
+  assert.equal(cache.size, 2);
+  t.mock.timers.tick(59_999); assert.equal(cache.size, 2);
+  t.mock.timers.tick(1);
+  assert.deepEqual([...cache.keys()].map(k => k.split('?')[0]), ['/market_chart']);
+});
 test('one instance stops at its per-minute call ceiling with a plain 503, then recovers', async () => {
   let time = NOW + 10 * DAY; // a clock no other test shares
   const c = createClient({ fetchImpl: async () => ok({ source }), getApiKey: () => SECRET, now: () => time, cache: new Map(), callsPerMinute: 3 });
@@ -730,6 +740,29 @@ test('a check whose balances fail twice runs once more and answers', async () =>
   const a = await runCheck(input(), f.deps);
   assert.ok(['covered', 'short'].includes(a.verdict)); assert.equal(balanceCalls, 3);
 });
+test('a fresh balance check gets one pass, so it ends inside the browser deadline; the browser polls again', async () => {
+  let balanceCalls = 0;
+  const f = fake({ handler: path => path.includes('/balances') && ++balanceCalls <= 2 ? new Response('slow', { status: 503 }) : undefined });
+  await assert.rejects(runCheck(input({ fresh: true }), f.deps), error503);
+  assert.equal(balanceCalls, 2);
+  assert.ok(['covered', 'short'].includes((await runCheck(input({ fresh: true }), f.deps)).verdict));
+});
+test('a swap preview keeps its own stand-in record: the remaining token’s missing-price stretches, named, and the real-price-only result', async () => {
+  // SOL has no price for 15 days; the swap sells part of it into USDC, so the rest still needs stand-ins.
+  const f = fake({ assetSeries: i => (i >= 200 && i < 215 ? 0 : i < 180 ? 100 : 50) });
+  const a = await runCheck(stated(), { ...f.deps, includeStretchValues: true });
+  assert.equal(a.protect.possible, true);
+  assert.ok(a.funnel.fillMap.includes('1'));
+  const after = a.protect.after;
+  assert.equal(after.fillMap.length, a.funnel.windowsChecked);
+  assert.ok(after.fillMap.includes('1'));
+  assert.equal(after.filledStretches, after.fillMap.split('1').length - 1);
+  assert.deepEqual(after.estimated.map(e => [e.symbol, e.missingDays]), [['SOL', 15]]);
+  assert.ok(Number.isInteger(after.observed.stretches) && after.observed.stretches < a.funnel.windowsChecked);
+  assert.ok(after.observed.worst >= after.worstStretch);
+  assert.ok(Array.isArray(after.shortDrops));
+  assert.equal(after.stretchValues.length, a.funnel.windowsChecked);
+});
 test('a token whose history does not load counts as zero instead of failing the check', async () => {
   const balances = structuredClone(balanceFixture.body);
   const rows = balances.data.attributes.balances;
@@ -781,6 +814,16 @@ test('every field of the example answer is present with the same type', async ()
   sampleShape.funnel.shortStretches = 0;
   Object.assign(sampleShape.funnel, { shortMap: '', firstStart: '', lastStart: '', worstPath: [0], worstPathFilled: false, firstShortDay: 0 });
   shape(actual, sampleShape);
+});
+test('checks can return the exact stretch values before and after the proposed swap', async () => {
+  const f = fake();
+  const answer = await runCheck(stated(), { ...f.deps, includeStretchValues: true });
+  const sides = [answer.funnel, answer.protect.after];
+  for (const { stretchValues, worstStretch, shortMap } of sides) {
+    assert.equal(stretchValues.length, answer.funnel.windowsChecked);
+    assert.equal(Math.min(...stretchValues), worstStretch);
+    assert.equal(stretchValues.map(value => value < answer.inputs.bill ? '1' : '0').join(''), shortMap);
+  }
 });
 test('sentinel key never appears in answers, thrown errors, or console output', async () => {
   const logs = [], saved = Object.fromEntries(['log', 'error', 'warn', 'info'].map(k => [k, console[k]]));

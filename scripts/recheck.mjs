@@ -349,8 +349,10 @@ function checkAnswer(s, answer, summary, id, out) {
   }
   if (s.afterSwap) {
     const after = answer.protect?.after;
+    const gap = s.afterSwap.worst - s.bill;
     out.check(id, 'answer after-swap worst', relativeStrict(after?.worstStretch, s.afterSwap.worst)
-      && after?.verdict === (s.afterSwap.worst < s.bill ? 'short' : 'covered'));
+      && after?.verdict === (s.afterSwap.worst < s.bill ? 'short' : 'covered'),
+    `${gap < 0 ? 'short' : 'covered'}: ${s.currency} ${s.afterSwap.worst.toFixed(2)} worst vs ${s.currency} ${s.bill.toFixed(2)} bill, ${s.currency} ${Math.abs(gap).toFixed(2)} ${gap < 0 ? 'short' : 'spare'}`);
   }
 }
 

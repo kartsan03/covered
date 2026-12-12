@@ -75,3 +75,31 @@ test('text colours reach 4.5:1 on their backgrounds in the one light stone theme
     assert.ok(ratio >= 4.5, `--${text} on --${bg} is ${ratio.toFixed(2)}:1`);
   }
 });
+
+test('the quiet chart dates use the slate text colour, which reads at 4.5:1 or more on white and on the stone proof panel', () => {
+  const css = read('app/globals.css');
+  const tokens = Object.fromEntries([.../:root\s*\{([^}]*)\}/.exec(css)[1].matchAll(/--([\w-]+):\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]));
+  const rule = /\.drawdown\.is-quiet \.drawdown-axis\s*\{([^}]*)\}/.exec(css)?.[1] || '';
+  assert.match(rule, /color:\s*var\(--ink-dim\)/);
+  // The old grey: 3.33:1 on white and 3.02:1 on stone, below the 4.5:1 that 10-11px text needs.
+  assert.ok(contrast('#8a8d93', tokens.stone) < 4.5);
+  for (const bg of ['paper-hi', 'stone']) assert.ok(contrast(tokens['ink-dim'], tokens[bg]) >= 4.5, `--ink-dim on --${bg}`);
+  assert.ok(Math.abs(contrast(tokens['ink-dim'], tokens.stone) - 4.64) < 0.01);
+});
+
+test('in the phone menu the open wallet picker stacks under its button and may shrink to the menu width', () => {
+  const css = read('app/globals.css');
+  const block = selector => new RegExp(`(?:^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`).exec(css)?.[1] || '';
+  const wrap = block('.wallet-wrap-menu');
+  assert.match(wrap, /width:\s*100%/);
+  assert.match(wrap, /min-width:\s*0/);
+  assert.match(wrap, /flex-direction:\s*column/);
+  assert.match(wrap, /align-items:\s*stretch/);
+  const pop = block('.wallet-wrap-menu .wallet-pop');
+  assert.match(pop, /position:\s*static/);
+  assert.match(pop, /width:\s*100%/);
+  // The floating popover keeps its 240px minimum elsewhere; inside the menu it must not.
+  assert.match(pop, /min-width:\s*0/);
+  assert.match(block('.wallet-pop'), /min-width:\s*240px/);
+  assert.match(block('.wallet-wrap-menu .wallet-btn-menu'), /min-width:\s*0/);
+});

@@ -93,7 +93,7 @@ test('sale quotes use exact movable atomic amounts, USDC price and a maximum of 
   assert.equal(requests[0].searchParams.get('amount'),'9007199254740992');
   assert.equal(requests[1].searchParams.get('amount'),'250000000');
   for(const u of requests) {
-    assert.equal(u.origin+u.pathname,'https://lite-api.jup.ag/swap/v1/quote');
+    assert.equal(u.origin+u.pathname,'https://api.jup.ag/swap/v1/quote');
     assert.equal(u.searchParams.get('restrictIntermediateTokens'),'true'); assert.equal(u.searchParams.get('slippageBps'),'50');
   }
   assert.equal(result.get('token0').couldSellUsd,55.148317*0.99);
@@ -246,3 +246,55 @@ test('chart line says every price is real only when the drawn stretch has no sta
   assert.equal(formatChartPrices(old),'');
   assert.equal(formatObserved(old),'');
 });
+
+// Protect tries every eligible token, most exposed first, until one swap can be funded and raises the worst window.
+{
+  const { sizeProtect, rankSources, NETWORK_FEE_SOL } = await import('../lib/engine/protect.mjs');
+  const usdc = { ...TARGETS.USDC, priceUsd: 1, reserveUsd: 1e9, historyUsable: true };
+  // The worst window in local money (ARS 100 per USD) with each token's own drop; the swap's USDC holds its value.
+  const assessWith = drops => async hs => {
+    const worstStretch = 100 * hs.reduce((sum, h) => sum + h.amount * h.priceUsd * (drops[h.mint] ?? 1), 0);
+    return { funnel: { worstStretch }, verdict: worstStretch >= 1040 ? 'covered' : 'short', shortBy: Math.max(0, 1040 - worstStretch), spare: Math.max(0, worstStretch - 1040) };
+  };
+  const wallet = solAmount => [
+    { ...SOL, symbol: 'SOL', amount: solAmount, priceUsd: 150, reserveUsd: 1e9, counted: true, couldSellUsd: solAmount * 150 },
+    { ...token, amount: 10, priceUsd: 1, reserveUsd: 1e9, counted: true, couldSellUsd: 10 },
+  ];
+  const ranks = new Map([[SOL.mint, 0.4], [JUP, 0.9]]);
+
+  test('a wallet with 0.02005 SOL and 10 JUP gets the JUP to USDC swap for an ARS 1,040 bill, not "no swap"', async () => {
+    const holdings = wallet(0.02005);
+    const drops = { [SOL.mint]: 0.4, [JUP]: 0.9 };
+    const before = await assessWith(drops)(holdings);
+    assert.equal(before.verdict, 'short');
+    // SOL above 0.02 but not above the 0.0201 SOL kept back (fees plus the network fee) cannot fund a swap: not ranked.
+    assert.deepEqual(rankSources(holdings, usdc, before, ranks).map(r => r.source.symbol), ['JUP']);
+    assert.equal(chooseSource(holdings, usdc, before, ranks).source.mint, JUP);
+    assert.deepEqual(rankSources(wallet(KEEP_SOL + NETWORK_FEE_SOL + 0.001), usdc, before, ranks).map(r => r.source.symbol), ['SOL', 'JUP']);
+    const p = await sizeProtect({ holdings, target: usdc, bill: 1040, code: 'ARS', rate: 100, before, evaluateAfter: assessWith(drops), worstWindowRatios: ranks });
+    assert.equal(p.possible, true);
+    assert.deepEqual([p.fromSymbol, p.fromMint, p.target], ['JUP', JUP, 'USDC']);
+    assert.ok(p.after.worstStretch >= 1040 * 1.02);
+    assert.ok(Number(p.outAmount) > 0 && p.inputEstimate <= 10);
+    assert.equal(p.limitReason, null);
+  });
+
+  test('when the most exposed token\'s swap would not raise the worst window, Protect sizes the next token', async () => {
+    const holdings = wallet(0.05);
+    // In the replay, SOL falls less than USDC holds against the bill, so selling SOL lowers the worst window; JUP falls more.
+    const drops = { [SOL.mint]: 0.6, [JUP]: 0.5, [usdc.mint]: 0.55 };
+    const before = await assessWith(drops)(holdings);
+    assert.equal(before.verdict, 'short');
+    assert.deepEqual(rankSources(holdings, usdc, before, new Map([[SOL.mint, 0.1], [JUP, 0.5]])).map(r => r.source.symbol), ['SOL', 'JUP']);
+    const run = d => sizeProtect({ holdings, target: usdc, bill: 1040, code: 'ARS', rate: 100, before, evaluateAfter: assessWith(d), worstWindowRatios: new Map([[SOL.mint, 0.1], [JUP, 0.5]]) });
+    const p = await run(drops);
+    assert.equal(p.possible, true);
+    assert.equal(p.fromSymbol, 'JUP');
+    assert.ok(p.after.worstStretch > before.funnel.worstStretch);
+    // With no token that helps, the answer keeps the first token's reason.
+    const none = await run({ ...drops, [usdc.mint]: 0.4 });
+    assert.equal(none.possible, false);
+    assert.equal(none.fromSymbol, 'SOL');
+    assert.match(none.limitReason, /would not improve/);
+  });
+}

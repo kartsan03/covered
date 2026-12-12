@@ -1,9 +1,13 @@
+'use client';
+
 // Shared answer layout for server rendering and completed swaps.
 // Used on the server by AnswerView (SSR for / and /check) and on the client after a completed swap.
 import Link from 'next/link';
+import { useState } from 'react';
 import { buildCardPath } from '../../lib/ui/card-query.mjs';
 import { buildCheckPath } from '../../lib/ui/check-input.mjs';
 import { shortHash } from '../../lib/ui/base58.mjs';
+import { isDrawdownSeries } from '../../lib/ui/drawdown.mjs';
 import {
   duplicateHoldingSymbols,
   formatDate,
@@ -44,6 +48,8 @@ import LastCheckBanner from './LastCheckBanner.jsx';
 import LocalAsOf from './LocalAsOf.jsx';
 import ProtectFlow from './ProtectFlow.jsx';
 import ProtectReplay from './ProtectReplay.jsx';
+import ReplayDrawdown from './ReplayDrawdown.jsx';
+import CoveragePill from './CoveragePill.jsx';
 import SwapProofCard from './SwapProofCard.jsx';
 import ReminderLink from './ReminderLink.jsx';
 import { Alert, AlertDescription } from './ui/alert.jsx';
@@ -81,40 +87,8 @@ function ChainFacts({ proof }) {
   );
 }
 
-function WorstStretchChart({ answer }) {
-  const { worstPath: path, worstWindow, firstShortDay, worstPathFilled } = answer.funnel;
-  if (!Array.isArray(path) || path.length < 2 || !path.every(Number.isFinite) || !worstWindow) return null;
-  const { bill, currency, window: days } = answer.inputs;
-  // Scale between the lowest and highest of the path and the bill, so the crossing is visible; the start value is labelled.
-  const lo = Math.min(...path, bill), hi = Math.max(...path, bill);
-  const pad = (hi - lo) * 0.1 || hi * 0.05 || 1;
-  const y = value => 22 + (hi + pad - value) / (hi - lo + 2 * pad) * 90;
-  const billY = y(bill);
-  // Where the line first crosses below the bill (a dot there; none if it starts below or never crosses).
-  const i = firstShortDay;
-  const crossX = answer.verdict === 'short' && i > 0 && path[i - 1] > path[i]
-    ? (i - 1 + Math.min(1, Math.max(0, (path[i - 1] - bill) / (path[i - 1] - path[i])))) / (path.length - 1) * 536 / 560 * 100 : null;
-  const billTop = `${billY / 120 * 100}%`;
-  const billBelow = path[0] >= bill && billY / 120 <= 0.6;
-  const label = `Wallet sale value from ${formatMoney(path[0], currency)} to ${formatMoney(path.at(-1), currency)}, against a bill of ${formatMoney(bill, currency)}, from ${formatFullDate(worstWindow.start)} to ${formatFullDate(worstWindow.end)}.`;
-  return (
-    <figure className="worst-chart">
-      <div className="value-chart">
-        <svg role="img" aria-label={label} viewBox="0 0 560 120" preserveAspectRatio="none">
-          <line x1="0" x2="560" y1={billY} y2={billY} style={{ stroke: 'var(--ink-2)' }} strokeWidth="1" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-          <polyline points={path.map((value, i) => `${i / (path.length - 1) * 536},${y(value)}`).join(' ')} fill="none" style={{ stroke: 'var(--ink)' }} strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        </svg>
-        <span className="chart-start meta">{formatMoney(path[0], currency)}</span>
-        {/* Below the dashed line only when it sits high in the chart: low down, a label under it would run into the dates. */}
-        {/* Above the line near the top, it moves to the right end so it does not sit on the start label. */}
-        <span className={!billBelow && billY / 120 < 0.4 ? 'chart-bill chart-bill-end meta' : 'chart-bill meta'} style={{ top: billBelow ? `calc(${billTop} + 4px)` : `calc(${billTop} - 18px)` }}>Bill {formatMoney(bill, currency)}</span>
-        {crossX != null ? <span className="chart-dot" style={{ left: `${crossX}%`, top: billTop }} /> : null}
-      </div>
-      <div className="chart-axis meta"><span>{formatFullDate(worstWindow.start)}</span><span>{formatFullDate(worstWindow.end)}</span></div>
-      {firstShortDay != null ? <p className="meta chart-note">{firstShortDay === days ? `Below the bill on day ${days}, the due date` : firstShortDay === 0 ? 'Below the bill from the start' : `Below the bill from day ${firstShortDay} of ${days}`}</p> : null}
-    </figure>
-  );
-}
+const ORIGINAL_SHARE_HELP = 'Share original check: the card shows this check before the previewed swap';
+const ORIGINAL_DOWNLOAD_HELP = 'Download original check: the card shows this check before the previewed swap';
 
 function clampPct(value, max) {
   if (!Number.isFinite(value) || !Number.isFinite(max) || max <= 0) return 0;
@@ -233,8 +207,10 @@ export default function AnswerDisplay({
   study = null,
   embedded = false,
   swapProof = null,
+  wave = null,
   children = null,
 }) {
+  const [preview, setPreview] = useState(false);
   const isSample = mode === 'sample';
   // On the home page, under its own h2: that page holds the bar, the h1 and the example switch.
   const Heading = embedded ? 'h3' : 'h1';
@@ -247,18 +223,23 @@ export default function AnswerDisplay({
     wallet,
     exchangeFeePct: answer.inputs.exchangeFeePct,
   });
+  // An example's check-in names its preset, so /check opens this example's replay beside the copied form.
+  const preset = isSample ? answer.inputs.sampleId || null : null;
   const sampleCheckPath = buildCheckPath({
     currency,
     bill: answer.inputs.bill,
     dueDate: answer.inputs.dueDate,
+    preset,
   });
   const reminderPath = `/api/reminder.ics?${new URLSearchParams({
+    ...(preset ? { s: preset } : {}),
     c: currency,
     b: String(answer.inputs.bill),
     d: answer.inputs.dueDate,
     ...(wallet ? { w: wallet } : {}),
+    ...(answer.inputs.exchangeFeePct > 0 ? { x: String(answer.inputs.exchangeFeePct) } : {}),
   }).toString()}`;
-  const cardPath = buildCardPath(answer, { beforeShort });
+  const cardPath = buildCardPath(answer, { beforeShort, wave });
 
   const isShort = answer.verdict === 'short';
   const worstWindowLabel = formatDateRange(
@@ -273,6 +254,11 @@ export default function AnswerDisplay({
     n => n && n.trim() !== 'History, not a forecast. Not financial advice.',
   );
   const protect = answer.protect;
+  const after = protect?.possible ? protect.after : null;
+  const side = preview && after ? after : answer;
+  const previewing = Boolean(preview && after);
+  const shownShort = side.verdict === 'short';
+  const firstShortDay = answer.funnel.worstWindow && isDrawdownSeries(answer.funnel.worstPath) ? answer.funnel.firstShortDay : null;
   const limitReasonText = formatProtectLimitReason(answer);
   const duplicateSymbols = duplicateHoldingSymbols(answer.holdings);
   const checkInTools = (
@@ -382,14 +368,25 @@ export default function AnswerDisplay({
           {isSample ? <p className="sample-label"><Badge variant="outline" className="base">Example wallet, not yours</Badge></p> : null}
           {!isShort ? <p className="sec">{formatCoveredHeading(answer, justProtected)}</p> : null}
           <Heading className="headline-sentence">
-            <span className={isShort ? 'pri key-number' : 'pri spare-line'}>{formatMoney(isShort ? answer.shortBy : answer.spare, currency)}</span>
+            <span className="headline-amount">
+              <span className="pri">{formatMoney(shownShort ? side.shortBy : side.spare, currency)}</span>
+              <CoveragePill short={shownShort} />
+            </span>
             <span className="scope-line base">
-              {isShort ? 'short of' : 'to spare for'} your {formatMoney(answer.inputs.bill, currency)} bill if the past year&apos;s worst {answer.inputs.window} days came back before {formatDate(answer.inputs.dueDate)}.
+              {shownShort ? 'short of' : 'to spare for'} your {formatMoney(answer.inputs.bill, currency)} bill if the past year&apos;s worst {answer.inputs.window} days came back before {formatDate(answer.inputs.dueDate)}.
             </span>
           </Heading>
           {!isShort && formatPartialCheck(answer) ? <Alert role="note" className="base unchecked-line"><AlertDescription>{formatPartialCheck(answer)}</AlertDescription></Alert>
             : formatUnchecked(answer) ? <p className="base unchecked-line">{formatUnchecked(answer)}</p> : null}
-          <WorstStretchChart answer={answer} />
+          <ReplayDrawdown answer={answer} wave={wave} showAfter={preview} protectedOnChain={justProtected} />
+          {!wave && !answer.funnel.stretchValues && isShort && firstShortDay != null ? (
+            <p className="meta chart-note">{firstShortDay === answer.inputs.window ? `Below the bill on day ${firstShortDay}, the due date` : firstShortDay === 0 ? 'Below the bill from the start' : `Below the bill from day ${firstShortDay} of ${answer.inputs.window}`}</p>
+          ) : null}
+          {after && (wave?.after || after.stretchValues) ? (
+            <button type="button" className="sr-toggle" aria-pressed={preview} onClick={() => setPreview(!preview)}>
+              {preview ? 'Show before swap' : 'Preview after swap'}
+            </button>
+          ) : null}
           <PricesFrom />
         </div>
       </section>
@@ -418,7 +415,7 @@ export default function AnswerDisplay({
       {isShort && protect?.possible && protect.after ? (
         <ProtectReplay currency={currency} bill={answer.inputs.bill} days={answer.inputs.window}
           before={{ worstStretch: answer.funnel.worstStretch, verdict: answer.verdict, shortBy: answer.shortBy, spare: answer.spare, shortMap: answer.funnel.shortMap }}
-          after={protect.after} />
+          after={protect.after} on={preview} onChange={setPreview} />
       ) : null}
       </div>
       {(isShort && swapProof) || (isSample && study) ? (
@@ -639,9 +636,13 @@ export default function AnswerDisplay({
 
       <nav className="links-row" aria-label="Answer tools">
         <Link prefetch={false} href="/method">Method</Link>
-        <a href={cardPath} target="_blank" rel="noopener noreferrer">Share card</a>
+        {/* The card is the checked answer, never the previewed swap: while the preview is on screen, the link says so. */}
+        {previewing ? (
+          <a href={cardPath} target="_blank" rel="noopener noreferrer" aria-label={ORIGINAL_SHARE_HELP} title={ORIGINAL_SHARE_HELP}>Share original check</a>
+        ) : <a href={cardPath} target="_blank" rel="noopener noreferrer">Share card</a>}
         {/* One click saves the same image: the card is built from the bill and the answer only, never the wallet. */}
-        <a href={cardPath} download={`covered-${currency.toLowerCase()}-${answer.inputs.dueDate}.png`}>Download card</a>
+        <a href={cardPath} download={`covered-${currency.toLowerCase()}-${answer.inputs.dueDate}.png`}
+          {...(previewing ? { 'aria-label': ORIGINAL_DOWNLOAD_HELP, title: ORIGINAL_DOWNLOAD_HELP } : {})}>{previewing ? 'Download original check' : 'Download card'}</a>
       </nav>
 
       </div>

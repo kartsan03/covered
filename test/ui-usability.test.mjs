@@ -22,7 +22,11 @@ import * as serverCheck from '../lib/server/check.mjs';
 import example from '../data/fixtures/answer-example.json' with { type: 'json' };
 import { isButton, textOf, uiModule } from './ui-components.mjs';
 import * as sampleGrid from '../lib/sample-grid.mjs';
-import { getSwapProof } from '../lib/server/swap-proof.mjs';
+import * as swapProofServer from '../lib/server/swap-proof.mjs';
+import * as drawdown from '../lib/ui/drawdown.mjs';
+import * as blink from '../lib/ui/blink.mjs';
+
+const { getSwapProof } = swapProofServer;
 
 const require = createRequire(import.meta.url);
 const compiled = new Map();
@@ -39,6 +43,9 @@ const shared = {
   '../../lib/ui/cohort.mjs': cohortUi,
   '../../lib/ui/headline.mjs': headlineUi,
   '../../lib/server/check.mjs': serverCheck,
+  '../../lib/server/swap-proof.mjs': swapProofServer,
+  '../../lib/ui/drawdown.mjs': drawdown,
+  '../../lib/ui/blink.mjs': blink,
 };
 
 function load(file, imports = {}, globals = {}) {
@@ -69,13 +76,13 @@ function load(file, imports = {}, globals = {}) {
   return Object.assign(module.exports.default, module.exports.PricesFrom ? { PricesFrom: module.exports.PricesFrom } : {});
 }
 
-// The studio's top bar, the home page's stress wave, the method's small canvases and the footer's ASCII shapes: every
-// page that renders them gets the real ones (their canvas effects never run here).
 shared['./CoveredMark.jsx'] = load('_components/CoveredMark.jsx');
-shared['./StudioBar.jsx'] = shared['../_components/StudioBar.jsx'] = load('_components/StudioBar.jsx', { 'next/link': ({ scroll, ...props }) => React.createElement('a', props) });
-shared['./StressWave.jsx'] = load('_components/StressWave.jsx');
-shared['../_components/BayerMini.jsx'] = load('_components/BayerMini.jsx');
-shared['./AsciiSculptures.jsx'] = load('_components/AsciiSculptures.jsx');
+shared['./WalletConnectButton.jsx'] = load('_components/WalletConnectButton.jsx', { 'next/link': ({ scroll, prefetch, ...props }) => React.createElement('a', props) });
+shared['./StudioBar.jsx'] = shared['../_components/StudioBar.jsx'] = load('_components/StudioBar.jsx', { 'next/link': ({ scroll, prefetch, ...props }) => React.createElement('a', props) });
+shared['./CoveragePill.jsx'] = load('_components/CoveragePill.jsx');
+shared['./Verdict.jsx'] = load('_components/Verdict.jsx');
+shared['./DrawdownChart.jsx'] = load('_components/DrawdownChart.jsx');
+shared['./ReplayDrawdown.jsx'] = load('_components/ReplayDrawdown.jsx');
 // The plain-text CoinGecko line sits inside data cards (home hero, answer, method): tests get the real one.
 shared['./Footer.jsx'] = load('_components/Footer.jsx');
 // The replay and the proof card render inside every short answer; tests get the real ones.
@@ -84,7 +91,6 @@ shared['./ProtectReplay.jsx'] = load('_components/ProtectReplay.jsx');
 shared['./SwapProofCard.jsx'] = load('_components/SwapProofCard.jsx');
 // The home page's one field, telemetry digits and real-wallet dot field: the hero and story get the real ones.
 shared['./ActionBar.jsx'] = load('_components/ActionBar.jsx');
-shared['./Odometer.jsx'] = load('_components/Odometer.jsx');
 shared['./CohortField.jsx'] = load('_components/CohortField.jsx');
 // The home page's middle and closing sections: the page test gets the real ones.
 shared['./_components/HomeStory.jsx'] = load('_components/HomeStory.jsx');
@@ -102,6 +108,7 @@ function mountable(file, props, imports = {}, globals = {}) {
       if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial;
       return [slots[i], value => { slots[i] = typeof value === 'function' ? value(slots[i]) : value; }];
     },
+    useId() { return `test-${cursor++}`; },
     useRef(initial) {
       const i = cursor++;
       if (!(i in slots)) slots[i] = { current: initial };
@@ -153,15 +160,17 @@ const ACCOUNT = 'HWYA7D1111111111111111111111111111111113QE';
 const formProps = { initial: {}, minDate: '2026-12-02', maxDate: '2027-12-02' };
 const browser = { window: { location: { origin: 'https://covered.example' } }, navigator: { language: 'en-PH' } };
 const formImports = {
+  'next/link': ({ scroll, ...props }) => React.createElement('a', props),
   'next/navigation': { useRouter: () => ({ push() {}, refresh() {} }) },
   '../../lib/client/wallet.mjs': { ...walletClient, isMobileBrowser: () => false, subscribeWallets: () => () => {} },
 };
 
 test('the check form puts an optional line right beside its submit button', () => {
   const plain = mountable('check/CheckForm.jsx', formProps, formImports).html();
-  assert.match(plain, /Check this bill<\/button><\/div><p class="base secondary">/);
+  assert.match(plain, /Check wallet <svg/);
+  assert.doesNotMatch(plain, /stretch|replay/i);
   const beside = mountable('check/CheckForm.jsx', { ...formProps, besideSubmit: React.createElement('nav', { className: 'beside-test' }, 'No wallet?') }, formImports).html();
-  assert.match(beside, /<div class="submit-line"><button[^>]*>Check this bill<\/button><nav class="beside-test">No wallet\?<\/nav><\/div>/);
+  assert.match(beside, /Check wallet <svg.*<\/button><nav class="beside-test">No wallet\?<\/nav>/);
 });
 
 test('form hydrates with ARS then applies locale currency without replacing an explicit currency', () => {
@@ -169,7 +178,7 @@ test('form hydrates with ARS then applies locale currency without replacing an e
   const client = mountable('check/CheckForm.jsx', formProps, formImports, browser);
   assert.equal(server.html(), client.html());
   assert.equal(client.find(node => node.props?.id === 'field-currency').props.value, 'ARS');
-  assert.equal(client.find(node => node.props?.id === 'field-bill').props.placeholder, undefined);
+  assert.equal(client.find(node => node.props?.id === 'field-bill').props.inputMode, 'decimal');
   client.mount();
   assert.equal(client.find(node => node.props?.id === 'field-currency').props.value, 'PHP');
   const explicit = mountable('check/CheckForm.jsx', { ...formProps, initial: { currency: 'EUR' } }, formImports, browser);
@@ -178,41 +187,17 @@ test('form hydrates with ARS then applies locale currency without replacing an e
   assert.equal(explicit.find(node => node.props?.id === 'field-currency').props.value, 'EUR');
 });
 
-test('currency chips cover the common bills in one tap and More opens all 44, searchable', () => {
+test('the compact bill fields expose all 44 currencies and update the submitted currency', () => {
   const client = mountable('check/CheckForm.jsx', formProps, formImports, { ...browser, navigator: { language: 'vi-VN' } });
-  const server = mountable('check/CheckForm.jsx', formProps, formImports);
-  assert.equal(server.html(), client.html());
-  const html = client.html();
-  assert.doesNotMatch(html, /<select|<option /);
-  const chips = client.all(node => node.props?.className === 'cf-chip').map(node => node.props.children);
-  assert.deepEqual(chips, ['EUR', 'ARS', 'TRY', 'PHP', 'NGN', 'BRL']);
-  assert.equal(client.find(node => node.props?.className === 'cf-chip' && node.props['aria-pressed']).props.children, 'ARS');
-  const more = () => client.find(node => node.props?.className === 'cf-chip cf-chip-more');
-  assert.equal(textOf(more().props.children), 'More (44)');
-  assert.equal(more().props['aria-expanded'], false);
-  more().props.onClick();
-  assert.equal(more().props['aria-expanded'], true);
-  assert.equal(client.all(node => node.props?.className === 'cf-cur').length, 44);
-  assert.match(client.html(), /<b>VND<\/b><span>Vietnamese dong<\/span>/);
-  assert.match(client.html(), /<b>KRW<\/b><span>South Korean won<\/span>/);
-  const search = () => client.find(node => node.props?.['aria-label'] === 'Search currencies');
-  search().props.onChange({ target: { value: 'won' } });
-  assert.deepEqual(client.all(node => node.props?.className === 'cf-cur').map(node => textOf(node.props.children)), ['KRWSouth Korean won']);
-  search().props.onChange({ target: { value: 'zzz' } });
-  assert.match(client.html(), /No currency matches “zzz”\./);
-  search().props.onChange({ target: { value: '' } });
-  client.find(node => node.props?.className === 'cf-cur' && textOf(node.props.children) === 'GBPPound sterling').props.onClick();
-  assert.equal(client.find(node => node.props?.id === 'field-currency').props.value, 'GBP');
-  assert.equal(more().props['aria-expanded'], false);
-  // A currency picked from More, or set by the locale, joins the chips so the choice stays visible.
-  assert.equal(client.find(node => node.props?.className === 'cf-chip' && node.props['aria-pressed']).props.children, 'GBP');
-  client.find(node => node.props?.className === 'cf-chip' && node.props.children === 'EUR').props.onClick();
-  assert.equal(client.find(node => node.props?.id === 'field-currency').props.value, 'EUR');
-  const vn = mountable('check/CheckForm.jsx', formProps, formImports, { ...browser, navigator: { language: 'vi-VN' } });
-  vn.render();
-  vn.mount();
-  assert.equal(vn.find(node => node.props?.id === 'field-currency').props.value, 'VND');
-  assert.equal(vn.find(node => node.props?.className === 'cf-chip' && node.props['aria-pressed']).props.children, 'VND');
+  const field = () => client.find(node => node.props?.id === 'field-currency');
+  assert.equal(field().type, 'select');
+  assert.equal(client.all(node => node.type === 'option').length, 44);
+  assert.match(client.html(), /VND · Vietnamese dong/);
+  assert.match(client.html(), /KRW · South Korean won/);
+  client.mount();
+  assert.equal(field().props.value, 'VND');
+  field().props.onChange({ target: { value: 'GBP' } });
+  assert.equal(field().props.value, 'GBP');
 });
 
 test('connecting a single detected wallet connects directly and multiple wallets show the picker', async () => {
@@ -228,18 +213,15 @@ test('connecting a single detected wallet connects directly and multiple wallets
   }, browser);
   ui.render();
   ui.mount();
-  assert.match(ui.html(), /Paid from/);
-  assert.match(ui.html(), /Phantom, Solflare or another Solana wallet/);
-  assert.match(ui.html(), /class="base secondary">We only read balances\. Nothing moves unless you approve a swap later\./);
+  assert.match(ui.html(), /Solana address/);
   // Single detected wallet connects directly on the first tap (no picker button).
   await ui.find(node => isButton(node) && textOf(node.props.children) === 'Connect wallet').props.onClick();
   assert.equal(ui.find(node => isButton(node) && node.props.children === 'Phantom'), undefined);
-  assert.match(ui.html(), /Connected: Phantom · <span class="code">HWYA…3QE/);
-  assert.match(ui.html(), /<\/span>\. Covered can only see balances; it cannot move money\./);
+  assert.match(ui.html(), /Phantom connected · <span class="code">HWYA…3QE/);
   assert.ok(ui.find(node => isButton(node) && textOf(node.props.children) === 'Use another wallet'));
   assert.equal(ui.all(node => isButton(node) && node.props.type === 'submit').length, 1);
   ui.find(node => node.props?.id === 'field-wallet').props.onChange({ target: { value: 'another address' } });
-  assert.doesNotMatch(ui.html(), /Connected:/);
+  assert.doesNotMatch(ui.html(), /Phantom connected/);
 
   // Two detected wallets still open the picker so the user chooses one.
   const multi = mountable('check/CheckForm.jsx', formProps, {
@@ -255,10 +237,10 @@ test('connecting a single detected wallet connects directly and multiple wallets
   multi.find(node => isButton(node) && textOf(node.props.children) === 'Connect wallet').props.onClick();
   assert.ok(multi.find(node => isButton(node) && node.props.children === 'Solflare'));
   await multi.find(node => isButton(node) && node.props.children === 'Phantom').props.onClick();
-  assert.match(multi.html(), /Connected: Phantom · <span class="code">HWYA…3QE/);
+  assert.match(multi.html(), /Phantom connected · <span class="code">HWYA…3QE/);
 });
 
-test('unchanged submit and try again after an error refresh the route and show checking state', () => {
+test('unchanged submits retry the check and show the checking state', () => {
   const pushed = [];
   let refreshed = 0;
   const search = `?c=ARS&b=3000000&d=2026-12-23&w=${ACCOUNT}`;
@@ -277,14 +259,12 @@ test('unchanged submit and try again after an error refresh the route and show c
     window: { location: { origin: 'https://covered.example', pathname: '/check', search } },
   });
 
-  // Initial error state shows formatted bill, error banner, Try again button and enabled submit.
+  // The check button is also the retry button.
   assert.equal(ui.find(node => node.props?.id === 'field-bill').props.value, '3,000,000');
   assert.match(ui.html(), /Price data is unavailable\. Please try again\./);
-  assert.ok(ui.find(node => isButton(node) && node.props.children === 'Try again'));
   const submitBefore = ui.find(node => isButton(node) && node.props.type === 'submit');
-  assert.equal(submitBefore.props.children, 'Check this bill');
+  assert.equal(textOf(submitBefore.props.children).trim(), 'Check wallet');
   assert.equal(submitBefore.props.disabled, false);
-  assert.doesNotMatch(ui.html(), /This can take up to 30 seconds the first time\./);
 
   // Submitting unchanged inputs refreshes instead of pushing the same URL, disables with checking copy, hides old error.
   ui.find(node => node.type === 'form').props.onSubmit({ preventDefault() {} });
@@ -293,15 +273,13 @@ test('unchanged submit and try again after an error refresh the route and show c
   const submitPending = ui.find(node => isButton(node) && node.props.type === 'submit');
   assert.equal(textOf(submitPending.props.children), 'Checking your wallet\u2026');
   assert.equal(submitPending.props.disabled, true);
-  assert.match(ui.html(), /class="meta" role="status">This can take up to 30 seconds the first time\./);
+  assert.match(ui.html(), /aria-busy="true"/);
   assert.doesNotMatch(ui.html(), /Price data is unavailable/);
-  assert.equal(ui.find(node => isButton(node) && node.props.children === 'Try again'), undefined);
 
   // When the retry finishes (even with the same error), the form is usable again and Try again works.
   ui.finishTransitions();
   assert.equal(ui.find(node => isButton(node) && node.props.type === 'submit').props.disabled, false);
-  assert.doesNotMatch(ui.html(), /This can take up to 30 seconds the first time\./);
-  ui.find(node => isButton(node) && node.props.children === 'Try again').props.onClick();
+  ui.find(node => node.type === 'form').props.onSubmit({ preventDefault() {} });
   assert.equal(refreshed, 2);
   assert.equal(textOf(ui.find(node => isButton(node) && node.props.type === 'submit').props.children), 'Checking your wallet\u2026');
 
@@ -312,6 +290,164 @@ test('unchanged submit and try again after an error refresh the route and show c
   ui.find(node => node.type === 'form').props.onSubmit({ preventDefault() {} });
   assert.equal(refreshed, 2);
   assert.deepEqual(pushed, [`/check?c=ARS&b=2500000&d=2026-12-23&w=${ACCOUNT}`]);
+});
+
+test('a decimal-comma bill is read as decimals in the form and the URL, and a malformed one gets the bill error', async () => {
+  const pushed = [];
+  const ui = mountable('check/CheckForm.jsx', { ...formProps, initial: { currency: 'EUR', dueDate: '2026-12-23', wallet: ACCOUNT } }, {
+    ...formImports,
+    'next/navigation': { useRouter: () => ({ push: p => pushed.push(p), refresh() {} }) },
+  }, { ...browser, window: { location: { origin: 'https://covered.example', pathname: '/check', search: '' } } });
+  const field = () => ui.find(node => node.props?.id === 'field-bill');
+  const submit = () => ui.find(node => node.type === 'form').props.onSubmit({ preventDefault() {} });
+
+  // Pasted: read at once. 12,50 is twelve euros fifty, never 1,250.
+  field().props.onChange({ target: { value: '12,50', selectionStart: 5 }, nativeEvent: { inputType: 'insertFromPaste' } });
+  assert.equal(field().props.value, '12.50');
+  submit();
+  assert.equal(pushed.at(-1), `/check?c=EUR&b=12.50&d=2026-12-23&w=${ACCOUNT}`);
+
+  // Typed key by key: the decimal comma survives the field's own thousands comma, then reads as decimals on blur.
+  ui.finishTransitions();
+  field().props.onChange({ target: { value: '' }, nativeEvent: { inputType: 'deleteContentBackward' } });
+  for (const key of '1250,50') field().props.onChange({ target: { value: field().props.value + key }, nativeEvent: { inputType: 'insertText' } });
+  assert.equal(field().props.value, '1,250,50');
+  field().props.onBlur();
+  assert.equal(field().props.value, '1,250.50');
+  submit();
+  assert.equal(pushed.at(-1), `/check?c=EUR&b=1250.50&d=2026-12-23&w=${ACCOUNT}`);
+
+  // European and US grouping pasted whole.
+  for (const [pasted, shown, b] of [['1.250,50', '1,250.50', '1250.50'], ['1,250.50', '1,250.50', '1250.50'], ['12,000', '12,000', '12000']]) {
+    ui.finishTransitions();
+    field().props.onChange({ target: { value: pasted }, nativeEvent: { inputType: 'insertFromPaste' } });
+    assert.equal(field().props.value, shown, pasted);
+    submit();
+    assert.equal(pushed.at(-1), `/check?c=EUR&b=${b}&d=2026-12-23&w=${ACCOUNT}`, pasted);
+  }
+
+  // Ambiguous text stays as typed and the server answers with the existing bill error.
+  ui.finishTransitions();
+  field().props.onChange({ target: { value: '12,50,10' }, nativeEvent: { inputType: 'insertFromPaste' } });
+  assert.equal(field().props.value, '12,50,10');
+  submit();
+  const query = new URL(pushed.at(-1), 'https://covered.example').searchParams;
+  assert.equal(query.get('b'), '12,50,10');
+  const Check = load('check/page.jsx', {
+    '../_components/Footer.jsx': () => null,
+    '../_components/CheckResultShell.jsx': () => null,
+    './CheckForm.jsx': props => React.createElement('p', { 'data-bill-error': props.errors.bill || '' }),
+  });
+  const html = renderToStaticMarkup(await Check({ searchParams: Promise.resolve(Object.fromEntries(query)) }));
+  assert.match(html, /data-bill-error="Enter a positive bill amount\."/);
+});
+
+test('the form submits a three-decimal bill as it reads: KWD 0,125 is b=0.125, and BHD 2,500 is asked about, never sent as 2.5', async () => {
+  const pushed = [];
+  const ui = mountable('check/CheckForm.jsx', { ...formProps, initial: { currency: 'KWD', dueDate: '2026-12-23', wallet: ACCOUNT } }, {
+    ...formImports,
+    'next/navigation': { useRouter: () => ({ push: p => pushed.push(p), refresh() {} }) },
+  }, { ...browser, window: { location: { origin: 'https://covered.example', pathname: '/check', search: '' } } });
+  const field = () => ui.find(node => node.props?.id === 'field-bill');
+  const currency = () => ui.find(node => node.props?.id === 'field-currency');
+  const submit = () => { ui.finishTransitions(); ui.find(node => node.type === 'form').props.onSubmit({ preventDefault() {} }); };
+  const sent = () => new URL(pushed.at(-1), 'https://covered.example').searchParams;
+  const paste = value => field().props.onChange({ target: { value }, nativeEvent: { inputType: 'insertFromPaste' } });
+  const type = keys => {
+    field().props.onChange({ target: { value: '' }, nativeEvent: { inputType: 'deleteContentBackward' } });
+    for (const key of keys) field().props.onChange({ target: { value: field().props.value + key }, nativeEvent: { inputType: 'insertText' } });
+  };
+
+  // KWD 0,125, pasted or typed, stays 0.125 dinars on screen and in the URL.
+  paste('0,125');
+  assert.equal(field().props.value, '0.125');
+  submit();
+  assert.equal(sent().get('c'), 'KWD');
+  assert.equal(sent().get('b'), '0.125');
+  type('0,125');
+  assert.equal(field().props.value, '0,125');
+  field().props.onBlur();
+  assert.equal(field().props.value, '0.125');
+  submit();
+  assert.equal(sent().get('b'), '0.125');
+
+  // Typed dinar digits keep their value: the field adds no comma that would later read as decimals.
+  type('2500');
+  assert.equal(field().props.value, '2500');
+  submit();
+  assert.equal(sent().get('b'), '2500');
+
+  // BHD 2,500 could be 2,500 dinars or two and a half: the field keeps it as typed, asks in place and sends nothing.
+  const question = /<div role="alert" data-slot="field-error" class="[^"]*field-error[^"]*" id="error-bill">Did you mean 2500 or 2\.500\? Use a period for decimals or remove the comma\.<\/div>/;
+  ui.finishTransitions();
+  currency().props.onChange({ target: { value: 'BHD' } });
+  const sentBefore = pushed.length;
+  paste('2,500');
+  assert.equal(field().props.value, '2,500');
+  assert.match(ui.html(), question);
+  assert.equal(field().props['aria-invalid'], true);
+  assert.equal(field().props['aria-describedby'], 'error-bill');
+  submit();
+  assert.equal(pushed.length, sentBefore, 'an ambiguous dinar bill is never submitted');
+  // Typed key by key, the question waits until the field is left or the form is sent.
+  type('2,500');
+  assert.doesNotMatch(ui.html(), /Did you mean/);
+  submit();
+  assert.equal(pushed.length, sentBefore);
+  assert.match(ui.html(), question);
+  type('2,50');
+  field().props.onBlur();
+  assert.doesNotMatch(ui.html(), /Did you mean/);
+  // A period answers it either way: 2.500 is two and a half dinars, 2,500.000 and 2.500,000 are 2,500 dinars.
+  paste('2.500');
+  assert.doesNotMatch(ui.html(), /Did you mean/);
+  submit();
+  assert.deepEqual([sent().get('c'), sent().get('b')], ['BHD', '2.500']);
+  for (const pasted of ['2,500.000', '2.500,000']) {
+    paste(pasted);
+    assert.equal(field().props.value, '2500.000', pasted);
+    submit();
+    assert.deepEqual([sent().get('c'), sent().get('b')], ['BHD', '2500.000'], pasted);
+  }
+  // Leaving dinars settles it too: GBP 2,500 is 2,500 pounds.
+  paste('2,500');
+  currency().props.onChange({ target: { value: 'GBP' } });
+  assert.doesNotMatch(ui.html(), /Did you mean/);
+  currency().props.onChange({ target: { value: 'BHD' } });
+  assert.equal(field().props.value, '2500');
+
+  // Two-decimal currencies keep their grouping: USD-style 12,000 is twelve thousand, EUR 12,50 is twelve fifty.
+  currency().props.onChange({ target: { value: 'GBP' } });
+  paste('12,000');
+  assert.equal(field().props.value, '12,000');
+  submit();
+  assert.equal(sent().get('b'), '12000');
+  currency().props.onChange({ target: { value: 'EUR' } });
+  paste('12,50');
+  submit();
+  assert.equal(sent().get('b'), '12.50');
+
+  // Switching currency keeps the amount's value: GBP 2,500 becomes KWD 2500, not KWD 2.5.
+  currency().props.onChange({ target: { value: 'GBP' } });
+  type('2500');
+  assert.equal(field().props.value, '2,500');
+  currency().props.onChange({ target: { value: 'KWD' } });
+  assert.equal(field().props.value, '2500');
+  submit();
+  assert.deepEqual([sent().get('c'), sent().get('b')], ['KWD', '2500']);
+
+  // The page validates the submitted dinar amount without a bill error, and asks about a hand-typed b=2,500.
+  const Check = load('check/page.jsx', {
+    '../_components/Footer.jsx': () => null,
+    '../_components/CheckResultShell.jsx': () => null,
+    './CheckForm.jsx': props => React.createElement('p', { 'data-bill-error': props.errors.bill || '', 'data-bill': props.initial.bill }),
+  });
+  const query = { c: 'KWD', b: '0.125', d: '2099-01-01', w: 'not-a-wallet' };
+  const html = renderToStaticMarkup(await Check({ searchParams: Promise.resolve(query) }));
+  assert.match(html, /data-bill-error=""/);
+  assert.match(html, /data-bill="0.125"/);
+  const asked = renderToStaticMarkup(await Check({ searchParams: Promise.resolve({ ...query, c: 'BHD', b: '2,500' }) }));
+  assert.match(asked, /data-bill-error="Did you mean 2500 or 2.500\? Use a period for decimals or remove the comma."/);
 });
 
 test('check page passes currentPath on error so an unchanged retry can refresh and succeed', async () => {
@@ -328,6 +464,7 @@ test('check page passes currentPath on error so an unchanged retry can refresh a
   const CheckPage = load('check/page.jsx', {
     'next/link': 'a',
     '../../lib/server/check.mjs': {
+      ...serverCheck,
       CheckError: FakeCheckError,
       runCheck: async () => {
         calls++;
@@ -335,8 +472,7 @@ test('check page passes currentPath on error so an unchanged retry can refresh a
         return example;
       },
     },
-    '../_components/AnswerView.jsx': () => React.createElement('div', { 'data-view': 'answer' }),
-    '../_components/CheckResultShell.jsx': ({ children }) => React.createElement('div', { 'data-shell': 'result' }, children),
+    '../_components/CheckResultShell.jsx': ({ preset }) => React.createElement('div', { 'data-view': preset ? 'seeded' : 'answer' }),
     '../_components/Footer.jsx': () => null,
     './CheckForm.jsx': props => {
       capturedFormProps = props;
@@ -347,11 +483,13 @@ test('check page passes currentPath on error so an unchanged retry can refresh a
   const searchParams = Promise.resolve({ c: 'ARS', b: '3000000', d: '2026-12-23', w: validWallet });
   const firstHtml = renderToStaticMarkup(await CheckPage({ searchParams }));
   assert.match(firstHtml, /data-view="form"/);
+  assert.match(firstHtml, /data-view="seeded"/);
   assert.equal(capturedFormProps.formError, 'Price data is unavailable. Please try again.');
   assert.equal(capturedFormProps.currentPath, `/check?c=ARS&b=3000000&d=2026-12-23&w=${validWallet}`);
 
   const retryHtml = renderToStaticMarkup(await CheckPage({ searchParams }));
   assert.match(retryHtml, /data-view="answer"/);
+  assert.match(retryHtml, /data-view="form"/);
   assert.equal(calls, 2);
 });
 
@@ -456,6 +594,16 @@ test('reminder control confirms the downloaded weekday and reports failed downlo
   assert.doesNotMatch(failed.html(), /Saved covered-reminder/);
 });
 
+function checkResultComponent() {
+  return load('_components/CheckResultShell.jsx', {
+    './SwapResultContext.jsx': { SwapResultContext: React.createContext(null) },
+    './CopyLinkButton.jsx': load('_components/CopyLinkButton.jsx'),
+    './LastCheckBanner.jsx': () => null,
+    './ProtectFlow.jsx': () => null,
+    './ReminderLink.jsx': load('_components/ReminderLink.jsx'),
+  });
+}
+
 function answerComponent() {
   return load('_components/AnswerDisplay.jsx', {
     'next/link': 'a',
@@ -475,7 +623,7 @@ test('sample verdict keeps its sentence together and moves caveats into details'
   const Answer = answerComponent();
   const html = renderToStaticMarkup(React.createElement(Answer, { answer: example }));
   assert.match(html, /class="sample-label"><span[^>]*class="[^"]*\bbase"[^>]*>Example wallet, not yours/);
-  assert.match(html, /<h1 class="headline-sentence"><span class="pri key-number">/);
+  assert.match(html, /<h1 class="headline-sentence"><span class="headline-amount"><span class="pri">/);
   assert.equal(html.split('Example wallet, not yours').length - 1, 1);
   assert.match(html, />Check my own wallet<\/a>/);
   assert.doesNotMatch(html, />Move ARS/);
@@ -541,13 +689,13 @@ test('large VND answer uses the wrapping primary type and hides an unavailable s
   answer.inputs.currency = 'VND'; answer.inputs.bill = 26_000_000;
   answer.shortBy = 26_000_000; answer.savings = null;
   let html = renderToStaticMarkup(React.createElement(Answer, { answer }));
-  assert.match(html, /<h1 class="headline-sentence"><span class="pri key-number">VND 26,000,000<\/span><span class="scope-line base">short of/);
+  assert.match(html, /<h1 class="headline-sentence"><span class="headline-amount"><span class="pri">VND 26,000,000<\/span><span class="coverage-pill" data-verdict="short">Short<\/span><\/span><span class="scope-line base">short of/);
   const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
   assert.match(css, /\.hero-metric \.money-nowrap\s*\{\s*white-space: normal;/);
   assert.match(css, /\.shell\s*\{[^}]*overflow-wrap: anywhere;/);
   Object.assign(answer, { verdict: 'covered', spare: 26_000_000, shortBy: 0, protect: null });
   html = renderToStaticMarkup(React.createElement(Answer, { answer }));
-  assert.match(html, /VND 26,000,000<\/span><span class="scope-line base">to spare/);
+  assert.match(html, /VND 26,000,000<\/span><span class="coverage-pill" data-verdict="covered">Covered<\/span><\/span><span class="scope-line base">to spare/);
   assert.doesNotMatch(html, /Historical savings comparison|Compare with gold and cash/);
 });
 
@@ -588,7 +736,7 @@ test('covered answer explains currency changes and offers secondary check-in too
   answer.inputs.currency = 'PHP';
   const html = renderToStaticMarkup(React.createElement(Answer, { answer, mode: 'wallet' }));
   assert.match(html, /<p class="sec">Bill covered<\/p>/);
-  assert.match(html, /class="pri spare-line"/);
+  assert.match(html, /class="coverage-pill" data-verdict="covered">Covered/);
   assert.match(html, /Counted: 0\.05% to turn crypto into PHP, half the buy-sell gap on Binance \(0\.05%\)\./);
   const nextCheck = html.match(/<section class="action-block card" aria-label="Next check">.*?<\/section>/)?.[0];
   assert.match(nextCheck, /class="base">Nothing to do now\. Check again next week\./);
@@ -638,9 +786,12 @@ test('sample timestamp stays absolute through mount and own checks keep local ti
 
 test('due window pills set the date 7, 14, 21 or 30 days out, start on 21 and hide past the last date', () => {
   const ui = mountable('check/CheckForm.jsx', formProps, formImports);
-  const pick = label => ui.find(node => isButton(node) && node.props.children === label);
+  const pick = label => ui.find(node => isButton(node) && textOf(node.props.children) === label);
   const due = () => ui.find(node => node.props?.id === 'field-due').props.value;
-  assert.deepEqual(ui.all(node => node.props?.className === 'cf-pill').map(node => node.props['aria-label']), ['In 7 days', 'In 14 days', 'In 21 days', 'In 30 days']);
+  // One segmented control: four buttons, no pill chrome.
+  const seg = ui.find(node => node.props?.className === 'cf-seg');
+  assert.equal(seg.props['aria-labelledby'], 'cf-window-label');
+  assert.deepEqual(ui.all(node => isButton(node) && /^In \d+ days$/.test(node.props['aria-label'] || '')).map(node => node.props['aria-label']), ['In 7 days', 'In 14 days', 'In 21 days', 'In 30 days']);
   assert.equal(due(), '2026-12-23');
   for (const label of ['7d', '14d', '30d']) assert.equal(pick(label).props['aria-pressed'], false, label);
   assert.equal(pick('21d').props['aria-pressed'], true);
@@ -664,8 +815,8 @@ test('due window pills set the date 7, 14, 21 or 30 days out, start on 21 and hi
   assert.equal(broken.find(node => node.props?.id === 'cf-options-panel').props.hidden, false);
 
   const short = mountable('check/CheckForm.jsx', { ...formProps, maxDate: '2026-12-20' }, formImports);
-  assert.ok(short.find(node => isButton(node) && node.props.children === '14d'));
-  assert.equal(short.find(node => isButton(node) && node.props.children === '21d'), undefined);
+  assert.ok(short.find(node => isButton(node) && textOf(node.props.children) === '14d'));
+  assert.equal(short.find(node => isButton(node) && textOf(node.props.children) === '21d'), undefined);
   assert.equal(short.find(node => node.props?.id === 'field-due').props.value, '');
 });
 
@@ -788,7 +939,7 @@ test('the worked example opens on the first sample answer with the measured stud
   assert.doesNotMatch(ownHtml, /study-card/);
 });
 
-test('home page opens the stone stage on the first example with every example wave, the real-wallet cohort and the mainnet proof; /?s=php opens on PHP', async () => {
+test('home page opens the hero on the first example with every example wave and the real-wallet cohort, the story with the mainnet proof; /?s=php opens on PHP', async () => {
   const HomePage = load('page.jsx', {
     '../lib/server/check.mjs': serverCheck,
     '../lib/server/swap-proof.mjs': { getSwapProof },
@@ -797,7 +948,7 @@ test('home page opens the stone stage on the first example with every example wa
     './_components/HomeHero.jsx': ({ samples, initialId, waves, cohort, proof }) =>
       React.createElement('section', { 'data-hero': initialId, 'data-samples': samples.length,
         'data-waves': Object.entries(waves).map(([id, w]) => `${id}:${w.window}:${w.values.length}:${w.after ? 'after' : 'none'}`).join(' '),
-        'data-kept': cohort?._meta?.walletsKept, 'data-slot': proof?.slot }),
+        'data-kept': cohort?._meta?.walletsKept, 'data-proof': proof ? 'yes' : 'no' }),
     './_components/HomeStory.jsx': ({ cohort, proof }) => React.createElement('div', { 'data-story': `${cohort?._meta?.walletsKept}:${proof?.slot}` }),
     './_components/HomeClose.jsx': () => React.createElement('div', { 'data-close': 'faq' }),
     './_components/Footer.jsx': () => React.createElement('footer', null),
@@ -807,8 +958,8 @@ test('home page opens the stone stage on the first example with every example wa
   const slot = getSwapProof().slot;
   const waves = samples.map(s => { const w = serverCheck.getStretchWave(s.inputs.sampleId); return `${s.inputs.sampleId}:${w.window}:${w.values.length}:after`; }).join(' ');
   const homeHtml = renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({}) }));
-  // The studio bar, then the stage (each example's stress wave, the cohort, the swap), the story, the close and the footer.
-  assert.equal(homeHtml, `<header data-bar="home"></header><main class="studio-main"><section data-hero="${samples[0].inputs.sampleId}" data-samples="3" data-waves="${waves}" data-kept="${kept}" data-slot="${slot}"></section><div data-story="${kept}:${slot}"></div><div data-close="faq"></div></main><footer></footer>`);
+  // The studio bar, then the hero (each example's year, the cohort), the story with the swap proof, the close and the footer.
+  assert.equal(homeHtml, `<header data-bar="home"></header><main class="studio-main"><section data-hero="${samples[0].inputs.sampleId}" data-samples="3" data-waves="${waves}" data-kept="${kept}" data-proof="no"></section><div data-story="${kept}:${slot}"></div><div data-close="faq"></div></main><footer></footer>`);
   // The worked example in full lives at /example; the home page no longer embeds it.
   assert.doesNotMatch(homeHtml, /home-below|data-embedded/);
   const sampleHtml = renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({ s: 'php' }) }));
@@ -849,76 +1000,250 @@ function hero(id = 'ars') {
 const swapText = answer => {
   const p = answer.protect;
   const from = p.fromSymbol === 'SOL' ? format.formatTokenAmount(p.inputEstimate, 'SOL') : format.formatCompactToken(p.inputEstimate, p.fromSymbol);
-  return `One swap: ${from} ${p.fromSymbol} → ${format.formatTokenAmount(Number(p.outAmount), p.target)} ${p.target}`;
+  return `Swap ${from} ${p.fromSymbol} → ${format.formatTokenAmount(Number(p.outAmount), p.target)} ${p.target}`;
 };
+// One verdict, no pill: the figure, then "short", or "Covered ·" before it and "spare" after it.
+const verdictHtml = (short, amount) => short
+  ? `<span class="v-amt">${amount}</span><span class="v-tail"> short</span>`
+  : `<span class="v-word">Covered<span class="v-sep"> · </span></span><span class="v-amt">${amount}</span><span class="v-tail"> spare</span>`;
+// Copy that names the engine's mechanics instead of the reader's bill.
+const BACKEND_COPY = /Read-only replay|Seeded replay|Run \d+-stretch replay|stretches replayed|Replaying \d+|Stretch start dates|Wallet value · each stretch|\d+d horizon|Jupiter ExactOut Protect|unsigned tx|Solana mainnet ·|seeded wallet replay|<span class="code">\/api\/actions\/protect/i;
 
-test('home stage: the example wave counts its short stretches on the built window and lifts to the after series on Preview after 1 swap', () => {
-  const { answer, wave, view, settle, toggle } = hero('try');
-  assert.match(view.html(), /<div class="wave-fig is-compact">/);
-  assert.match(view.html(), new RegExp(`SHORT IN ${answer.funnel.shortStretches} OF ${wave.values.length} · 14-DAY STRETCHES`));
-  assert.match(view.html(), /<span class="wave-beam mono"[^>]*>BILL TRY 12,000<\/span>/);
-  // The compact wave drops the reading line and the hint badge; the stretch scan beside it counts the same map.
-  assert.doesNotMatch(view.html(), /wave-read|SCRUB · CLICK TO RIPPLE/);
-  assert.match(view.html(), new RegExp(`Replaying ${wave.values.length} stretches`));
+test('the hero draws the whole replay as a smooth SVG and switches to emerald on a covered preview', () => {
+  const { answer, view, toggle } = hero('try');
+  const before = view.html();
+  // The quiet chart: no caption above it, only the first and last dates under it.
+  assert.match(before, /<figure class="drawdown is-quiet">/);
+  assert.doesNotMatch(before, /drawdown-top|Stretch start dates/);
+  assert.match(before, new RegExp(`<figcaption class="drawdown-axis"><span>${format.formatFullDate(answer.funnel.firstStart)}</span><span>${format.formatFullDate(answer.funnel.lastStart)}</span></figcaption>`));
+  assert.match(before, /<svg viewBox="0 0 640 200"/);
+  assert.match(before, /<linearGradient.*stroke-dasharray="4 4"/);
+  assert.match(before, /stroke="#0A68B8" stroke-width="2"/);
+  assert.match(before, /class="drawdown-bill"[^>]*>Bill TRY 12,000/);
+  assert.doesNotMatch(before, /<canvas/);
+  assert.ok(before.includes(verdictHtml(true, format.formatMoney(answer.shortBy, 'TRY'))));
   toggle().props.onClick();
-  settle();
-  assert.match(view.html(), /<div class="wave-fig is-after is-compact">/);
-  assert.match(view.html(), /SHORT IN NONE OF 351 · 14-DAY STRETCHES/);
-  assert.match(view.html(), /Short after the swap<\/dt><dd>none<\/dd>/);
+  const after = view.html();
+  assert.match(after, /stroke="#0F9D76" stroke-width="2"/);
+  assert.match(after, /data-verdict="covered"/);
+  assert.ok(after.includes(format.formatLowestWindow(answer.protect.after.worstStretch, 'TRY', 0, answer.funnel.windowsChecked)));
+  assert.match(after, /covered in all \d+ windows/);
+  assert.equal(before.match(/class="drawdown-bill"[^>]*>/)[0], after.match(/class="drawdown-bill"[^>]*>/)[0]);
 });
 
-test('every screen says at the point of use whether it shows a seeded example or a live on-chain check', async () => {
-  const Answer = answerComponent();
-  const samples = serverCheck.getSamples();
-  const seeded = renderToStaticMarkup(React.createElement(Answer, { answer: samples[0], mode: 'sample', samples }));
-  assert.match(seeded, /<section class="result-strip" aria-label="This check"><span class="seed-pill mono">Seeded example<\/span>/);
-  assert.doesNotMatch(seeded, /Read live from Solana/);
-  const own = structuredClone(example);
-  own.inputs.wallet = ACCOUNT;
-  const live = renderToStaticMarkup(React.createElement(Answer, { answer: own, mode: 'wallet', checkedWallet: ACCOUNT }));
-  assert.match(live, /<section class="result-strip" aria-label="This check"><span class="live-pill mono">Read live from Solana · nothing signed<\/span>/);
-  assert.doesNotMatch(live, /Seeded example/);
-  const Check = load('check/page.jsx', {
-    'next/link': ({ prefetch, ...props }) => React.createElement('a', props), '../_components/Footer.jsx': () => null,
-    '../_components/AnswerView.jsx': () => null, '../_components/CheckResultShell.jsx': () => null, './CheckForm.jsx': () => null,
+test('the hero wallet form focuses the field and explains an empty submission in place', () => {
+  const ui = mountable('_components/ActionBar.jsx', { promptOnEmpty: true });
+  let focused = 0;
+  let prevented = 0;
+  const wallet = { focus() { focused++; }, value: '' };
+  const field = () => ui.find(node => node.props?.name === 'wallet');
+  const submit = () => ui.find(node => node.type === 'form').props.onSubmit({
+    preventDefault() { prevented++; },
+    currentTarget: { elements: { wallet } },
   });
-  const form = renderToStaticMarkup(await Check({ searchParams: Promise.resolve({}) }));
-  assert.match(form, /<section class="check-strip"[^>]*><p class="ticker check-pill"><span>Read-only Solana wallet check:<\/span><span class="ticker-v">nothing to sign<\/span><\/p>/);
-  assert.doesNotMatch(form, /Live on-chain check/);
-  assert.match(form, /<span class="seed-pill">Seeded example<\/span><a href="\/example\?s=ars">ARS<\/a>/);
-  // The home stage names its card as the seeded example and offers the seeded examples under the field.
-  const { view } = hero();
-  assert.match(view.html(), /<span class="card-k">Live seeded wallet replay<\/span>/);
-  assert.match(view.html(), /Or try a seeded example:/);
-  assert.match(view.html(), /Read-only · nothing to sign/);
+  submit();
+  assert.equal(focused, 1);
+  assert.equal(prevented, 1);
+  assert.equal(field().props['aria-describedby'], 'hero-wallet-hint');
+  assert.match(ui.html(), /Paste a Solana address, or try the example below/);
+  field().props.onChange({ target: { value: ` ${ACCOUNT} ` } });
+  assert.doesNotMatch(ui.html(), /hero-wallet-hint/);
+  submit();
+  assert.equal(prevented, 1);
+  assert.equal(wallet.value, ACCOUNT);
 });
 
-test('home hero opens on exactly the first example answer: the cohort ticker, the question, the one field, the holdings, the short figure and the swap', () => {
+test('the checker starts on a plain example with one heading, one verdict and one action, and keeps its two panels for presets', async () => {
+  const Check = load('check/page.jsx', {
+    '../_components/Footer.jsx': () => null,
+    '../_components/CheckResultShell.jsx': checkResultComponent(),
+    './CheckForm.jsx': load('check/CheckForm.jsx', formImports),
+  });
+  const page = async searchParams => renderToStaticMarkup(await Check({ searchParams: Promise.resolve(searchParams) }));
+  const initial = await page({});
+  assert.doesNotMatch(initial, BACKEND_COPY);
+  assert.match(initial, /<h1 class="check-title">Check a wallet<\/h1>/);
+  assert.match(initial, /Check wallet <svg/);
+  assert.match(initial, /class="drawdown-bill"[^>]*>Bill ARS 450,000/);
+  assert.match(initial, /<a href="\/check\?s=ars" aria-current="true">ARS<\/a>/);
+  assert.match(initial, /<p class="cr-context">Worked example · ARS 450,000 bill · 21 days · Original 27 Dec bill<\/p>/);
+  assert.match(initial, /<p class="cr-sub">Lowest past year: ARS 429,932 · short in 1 of 344 windows<\/p>/);
+  assert.match(initial, /<b>Cover the gap<\/b><span>Swap 643,119 HUAHUA → 30\.59 USDC<\/span>/);
+  assert.match(initial, /Preview after swap/);
+  // Secondary detail folds away, in this order, under the action.
+  assert.deepEqual([...initial.matchAll(/<summary>([^<]+)<\/summary>/g)].map(m => m[1]), ['Holdings (3 tokens)', 'Swap &amp; Blink details', 'Replay &amp; price details']);
+  const tryReplay = await page({ s: 'try' });
+  assert.doesNotMatch(tryReplay, BACKEND_COPY);
+  assert.doesNotMatch(tryReplay, /TRY wallet/);
+  assert.match(tryReplay, /<p class="cr-context">Worked example · TRY [\d,]+ bill · \d+ days · Original \d+ \w+ bill<\/p>/);
+  const proofReplay = await page({ s: 'eur' });
+  assert.doesNotMatch(proofReplay, BACKEND_COPY);
+  assert.match(proofReplay, /<a href="\/check\?s=eur" aria-current="true">EUR<\/a>/);
+  assert.match(proofReplay, /Lowest past year: EUR 7\.72 · short in 66 of 344 windows/);
+  assert.match(proofReplay, /SOL → 9\.95 EURC · finalized/);
+  // The home hero says what it costs to try, and links the worked example.
+  const { view } = hero();
+  assert.doesNotMatch(view.html(), BACKEND_COPY);
+  assert.doesNotMatch(view.html(), /card-k|seeded|Read-only/i);
+  assert.match(view.html(), /Connect wallet.*<span>Or paste any address — nothing to sign\.<\/span><a href="\/example">See a worked example<\/a>/);
+});
+
+test('"Check this wallet" opens /check?wallet= on an awaiting state, never the ARS example as the wallet\'s verdict; chosen examples are labelled', async () => {
+  const address = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+  let checks = 0;
+  const Check = load('check/page.jsx', {
+    '../_components/Footer.jsx': () => null,
+    '../_components/CheckResultShell.jsx': checkResultComponent(),
+    './CheckForm.jsx': load('check/CheckForm.jsx', formImports),
+    '../../lib/server/check.mjs': { ...serverCheck, runCheck: async () => { checks++; return example; } },
+  });
+  const page = async searchParams => renderToStaticMarkup(await Check({ searchParams: Promise.resolve(searchParams) }));
+
+  // The header's "Check this wallet" link and the home field both arrive as ?wallet=.
+  const header = load('_components/WalletConnectButton.jsx', { 'next/link': ({ scroll, prefetch, ...props }) => React.createElement('a', props) });
+  assert.match(String(header), /\/check\?wallet=/);
+  for (const visit of [{ wallet: address }, { wallet: ` ${address} ` }, { w: address, c: 'ARS', b: '450000', d: '2026-12-23', edit: '1' }]) {
+    const html = await page(visit);
+    assert.match(html, /<section class="check-workbench card" aria-label="Check result" data-state="awaiting-bill">/, JSON.stringify(visit));
+    assert.match(html, /<p class="cr-context">EPjF…Dt1v<\/p><h2 class="verdict check-number">Wallet ready<\/h2><p class="cr-sub">Choose your bill currency and amount, then run Check wallet\.<\/p>/);
+    assert.match(html, /<b>No result yet<\/b><span>Nothing is checked until you run it\.<\/span>/);
+    // No example verdict, chart, swap or tools stand beside the connected address.
+    assert.doesNotMatch(html, /ARS 20,068|data-verdict=|Worked example|Cover the gap|Preview after swap|drawdown|Share card/);
+    // The address is in the form, and no example is marked as the one on screen.
+    assert.match(html, new RegExp(`id="field-wallet"[^>]*value="${address}"`));
+    assert.doesNotMatch(html, /aria-current="true"/);
+  }
+  assert.equal(checks, 0, 'a prefill visit runs no check');
+  // Text that is not an address still waits for input, without calling it a wallet.
+  const typo = await page({ wallet: 'not-an-address' });
+  assert.match(typo, /<p class="cr-context">Not a Solana address yet<\/p><h2 class="verdict check-number">Check the address<\/h2>/);
+  assert.doesNotMatch(typo, /ARS 20,068|Wallet ready/);
+
+  // Explicit examples (?s=, or /check with nothing) are labelled as worked examples, ?wallet= or not.
+  for (const [visit, code] of [[{}, 'ARS'], [{ s: 'ars' }, 'ARS'], [{ s: 'try' }, 'TRY'], [{ s: 'php' }, 'PHP'], [{ s: 'eur' }, 'EUR'], [{ s: 'ars', wallet: address }, 'ARS']]) {
+    const html = await page(visit);
+    assert.match(html, /<section class="check-workbench card" aria-label="Worked example">/, JSON.stringify(visit));
+    assert.match(html, new RegExp(`<p class="cr-context">Worked example · ${code} [\\d,.]+ bill · \\d+ days · Original \\d+ \\w+ bill</p>`), JSON.stringify(visit));
+    assert.doesNotMatch(html, /Wallet ready/);
+  }
+  assert.match(await page({ s: 'ars' }), /ARS 20,068/);
+  // A submitted run is the wallet's own answer: no example label.
+  const own = await page({ c: 'ARS', b: '450000', d: format.addUtcDays(checkInput.dueDateBounds().min, 21), w: address });
+  assert.equal(checks, 1);
+  assert.match(own, /aria-label="Check result"/);
+  assert.doesNotMatch(own, /Worked example|Wallet ready/);
+});
+
+test('a wallet switching from account A to B moves the header, hero and checker to B, and Disconnect clears only what the wallet filled in', async () => {
+  const A = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
+  const B = 'So11111111111111111111111111111111111111112';
+  const TYPED = '11111111111111111111111111111111';
+  const hadWindow = Object.hasOwn(globalThis, 'window');
+  const previousWindow = globalThis.window;
+  // The wallet module talks to the page through window events; the components run against the real module.
+  globalThis.window = new EventTarget();
+  try {
+    // A Wallet Standard wallet: connect exposes A; the extension can switch accounts with or without a "change" event.
+    const listeners = new Set();
+    let exposed = [{ address: A, chains: ['solana:mainnet'] }];
+    const wallet = { name: 'Mock Wallet', version: '1.0.0', chains: ['solana:mainnet'], get accounts() { return exposed; }, features: {
+      'standard:connect': { connect: async () => ({ accounts: exposed }) },
+      'standard:disconnect': { disconnect: async () => {} },
+      'standard:events': { on: (event, listener) => { assert.equal(event, 'change'); listeners.add(listener); return () => listeners.delete(listener); } },
+      'solana:signAndSendTransaction': { signAndSendTransaction: async () => [] },
+    } };
+    const change = accounts => { exposed = accounts; for (const listener of [...listeners]) listener({ accounts }); };
+    const detected = { ...walletClient, isMobileBrowser: () => false, subscribeWallets: callback => { callback([wallet]); return () => {}; } };
+    const doc = { document: { addEventListener() {}, removeEventListener() {} } };
+    const header = mountable('_components/WalletConnectButton.jsx', { variant: 'bar' }, {
+      'next/link': ({ scroll, prefetch, ...props }) => React.createElement('a', props), '../../lib/client/wallet.mjs': detected,
+    }, doc);
+    const hero = mountable('_components/ActionBar.jsx', {});
+    const checker = mountable('check/CheckForm.jsx', formProps, { ...formImports, '../../lib/client/wallet.mjs': detected }, browser);
+    for (const ui of [header, hero, checker]) { ui.render(); ui.mount(); }
+    const headerButton = () => header.find(node => node.type === 'button' && node.props.className?.startsWith('wallet-btn'));
+    const heroValue = () => hero.find(node => node.type === 'input').props.value;
+    const checkerValue = () => checker.find(node => node.props?.id === 'field-wallet').props.value;
+    // The header starts its connect without waiting for it (one detected wallet connects on the first tap).
+    const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+    const shown = address => {
+      assert.equal(textOf(headerButton().props.children), base58.shortHash(address));
+      assert.equal(heroValue(), address);
+      assert.equal(checkerValue(), address);
+      assert.match(checker.html(), new RegExp(`Mock Wallet connected · <span class="code">${base58.shortHash(address, 4, 3)}`));
+    };
+
+    // Connect from the header: every field takes A.
+    headerButton().props.onClick();
+    await settle();
+    shown(A);
+    assert.equal(listeners.size, 1);
+
+    // The extension switches to B and says so: header, hero, checker and the signing session all move to B.
+    change([{ address: B, chains: ['solana:mainnet'] }]);
+    shown(B);
+    assert.equal(walletClient.readConnectedWallet().address, B);
+    assert.equal(walletClient.findSessionForAddress(A), null);
+    assert.equal(walletClient.findSessionForAddress(B).account.address, B);
+
+    // It switches back to A without an event: the next session lookup notices B is gone and moves everything to A.
+    exposed = [{ address: A, chains: ['solana:mainnet'] }];
+    assert.equal(walletClient.findSessionForAddress(B), null);
+    shown(A);
+    assert.equal(walletClient.findSessionForAddress(A).account.address, A);
+
+    // The reader types their own address into the checker; the hero keeps the wallet's.
+    checker.find(node => node.props?.id === 'field-wallet').props.onChange({ target: { value: TYPED } });
+    assert.equal(checkerValue(), TYPED);
+
+    // Disconnect in the header: the wallet's fill leaves the hero, the typed address stays in the checker.
+    headerButton().props.onClick();
+    await header.find(node => node.type === 'button' && textOf(node.props.children) === 'Disconnect').props.onClick();
+    assert.equal(textOf(headerButton().props.children), 'Connect wallet');
+    assert.equal(heroValue(), '');
+    assert.equal(checkerValue(), TYPED);
+    assert.doesNotMatch(checker.html(), /connected ·/);
+    assert.equal(walletClient.readConnectedWallet(), null);
+    assert.equal(listeners.size, 0, 'a disconnected session stops listening to the wallet');
+
+    // Reconnect, type into the hero instead, then the extension drops every account: the same rule from the other side.
+    headerButton().props.onClick();
+    await settle();
+    shown(A);
+    hero.find(node => node.type === 'input').props.onChange({ target: { value: TYPED } });
+    change([]);
+    assert.equal(textOf(headerButton().props.children), 'Connect wallet');
+    assert.equal(heroValue(), TYPED);
+    assert.equal(checkerValue(), '');
+    assert.equal(walletClient.findSessionForAddress(A), null);
+  } finally {
+    await walletClient.disconnectWallet();
+    if (hadWindow) globalThis.window = previousWindow;
+    else delete globalThis.window;
+  }
+});
+
+test('home hero opens on exactly the first example answer: the question, the one field, the bill, the short figure, the year and the swap; then three measured figures', () => {
   const { answer, view, text } = hero();
   const html = view.html();
   const c = answer.inputs.currency;
   const cohort = serverCheck.getCohort();
-  // The measured finding as the one-line ticker, read from data/cohort.json.
-  assert.match(html, new RegExp(`<span>Real Solana wallets short at ${cohort._meta.holdingsToBill}× buffer:</span><span class="ticker-v"><b>${cohort.USD.pctShort.toFixed(1)}%</b><i aria-hidden="true"></i>${cohort._meta.walletsKept.toLocaleString('en-US')} wallets tested</span>`));
   assert.match(html, /<h1 class="hero-title" id="hero-title"[^>]*><span>Will your crypto pay the bill\?<\/span> <span>Know before it drops\.<\/span><\/h1>/);
   // The one field is a plain GET form straight into /check.
   assert.match(html, /<form class="action-bar" action="\/check" method="get"><label class="sr-only" for="hero-wallet">Solana wallet address<\/label><input id="hero-wallet" class="action-input"[^>]* placeholder="Paste a Solana wallet address…" name="wallet"/);
-  for (const s of serverCheck.getSamples()) assert.match(html, new RegExp(`<a href="/example\\?s=${s.inputs.sampleId}">${s.inputs.currency}</a>`));
-  // Amounts of a million or more in short form.
-  assert.match(html, /<ul class="sr-holdings" aria-label="Holdings"><li><b>6M<\/b><span>HUAHUA<\/span><\/li><li><b>1\.5<\/b><span>SOL<\/span><\/li><li><b>60<\/b><span>USDC<\/span><\/li><\/ul>/);
-  assert.ok(text().includes(`Bill ${format.formatMoney(answer.inputs.bill, c)} · due in ${answer.inputs.window} days · ${answer.funnel.windowsChecked} stretches replayed`));
-  assert.ok(text().includes(`${format.formatMoney(answer.shortBy, c)} short`));
+  // One surface: the currency switch and the bill, one verdict and its one line, the year, the swap.
+  assert.deepEqual(view.all(n => isButton(n) && n.props?.['aria-pressed'] !== undefined && n.props.className !== 'sr-toggle').map(n => n.props.children), serverCheck.getSamples().map(s => s.inputs.currency));
+  assert.ok(html.includes(`<p class="sc-bill">${format.formatMoney(answer.inputs.bill, c)} bill · due in ${answer.inputs.window} days</p>`));
+  assert.ok(html.includes(`<p class="verdict sc-verdict" data-verdict="short" aria-live="polite">${verdictHtml(true, format.formatMoney(answer.shortBy, c))}</p>`));
+  assert.ok(html.includes(`<p class="sc-sub">${format.formatLowestWindow(answer.funnel.worstStretch, c, answer.funnel.shortStretches, answer.funnel.windowsChecked)}</p>`));
   assert.ok(text().includes(swapText(answer)));
   assert.ok(text().includes('History, not a forecast. Not financial advice.'));
   assert.doesNotMatch(text(), /\b(safe|guaranteed?|count on)\b/i);
-  assert.match(html, /<p class="prices-from meta"><a href="https:\/\/www\.coingecko\.com\/en\/api"[^>]*>Data provided by CoinGecko<\/a>/);
-  // The mainnet swap beside it links down to its proof; the telemetry strip reads the same files.
-  const proof = getSwapProof();
-  assert.match(html, /<a href="#swap-proof" class="float-card stage-proof"/);
-  assert.match(html, new RegExp(`Finalized slot</dt><dd>${proof.slot.toLocaleString('en-US')}</dd>`));
-  for (const figure of [cohort._meta.walletsKept.toLocaleString('en-US'), '44', String(answer.funnel.windowsChecked), `Slot ${proof.slot.toLocaleString('en-US')}`, '0% non-custodial']) {
-    assert.match(html, new RegExp(`<span class="sr-only">${figure}</span>`), figure);
-  }
+  // Nothing floats beside it: no holdings chips, no ticker, no proof card, no slot counter, no status dots or pills.
+  assert.doesNotMatch(html, /sr-holdings|ticker|float-card|stage|odo|Slot \d|swap-proof|coverage-pill|live-pill|prices-from/);
+  // Three measured figures on one hairline strip, read from data/cohort.json, and the market-data credit without a dot.
+  assert.ok(html.includes(`<ul class="fact-strip"><li><b>${cohort._meta.walletsKept.toLocaleString('en-US')}</b><span>Solana wallets checked</span></li><li><b>${Math.round(cohort.USD.pctShort)}%</b><span>fall short of a ${cohort._meta.holdingsToBill}× bill</span></li><li><b>0%</b><span>custody — your wallet signs</span></li></ul>`));
+  assert.match(html, /Market data by <a href="https:\/\/www\.coingecko\.com\/en\/api"[^>]*>CoinGecko<\/a> · <a href="https:\/\/www\.geckoterminal\.com"[^>]*>GeckoTerminal<\/a>/);
 });
 
 test('home hero: one tap previews the proposed swap on the same year with the bill fixed, and a second tap undoes it', () => {
@@ -926,19 +1251,19 @@ test('home hero: one tap previews the proposed swap on the same year with the bi
     const { answer, view, settle, toggle, text } = hero(id);
     const c = answer.inputs.currency, after = answer.protect.after;
     assert.equal(toggle().props['aria-pressed'], false);
-    assert.match(textOf(toggle()), /^Preview after 1 swap/);
+    assert.match(textOf(toggle()), /^Preview after swap/);
     assert.doesNotMatch(view.html(), /Apply this swap/);
     toggle().props.onClick();
     settle();
     assert.equal(toggle().props['aria-pressed'], true);
-    assert.equal(textOf(toggle()), 'Back to as it is');
-    // The bill row does not move; only the verdict does.
-    assert.ok(text().includes(`Bill ${format.formatMoney(answer.inputs.bill, c)}`));
-    assert.ok(text().includes(after.verdict === 'covered' ? `Covered ${format.formatMoney(after.spare, c)} to spare` : `${format.formatMoney(after.shortBy, c)} short`));
+    assert.equal(textOf(toggle()), 'View before swap');
+    // The bill line does not move; only the verdict does.
+    assert.ok(text().includes(`${format.formatMoney(answer.inputs.bill, c)} bill · due in ${answer.inputs.window} days`));
+    assert.ok(view.html().includes(verdictHtml(after.verdict === 'short', format.formatMoney(after.verdict === 'covered' ? after.spare : after.shortBy, c))));
     toggle().props.onClick();
     settle();
-    assert.ok(text().includes(`${format.formatMoney(answer.shortBy, c)} short`));
-    assert.match(textOf(toggle()), /^Preview after 1 swap/);
+    assert.ok(view.html().includes(verdictHtml(true, format.formatMoney(answer.shortBy, c))));
+    assert.match(textOf(toggle()), /^Preview after swap/);
   }
 });
 
@@ -952,8 +1277,8 @@ test('home hero: the currency switch opens each example with its own bill, verdi
     const c = s.inputs.currency;
     assert.equal(view.find(n => isButton(n) && n.props?.['aria-pressed'] === true && n.props.children === c).props.children, c);
     assert.equal(toggle().props['aria-pressed'], false, `${c} opens as it is`);
-    assert.ok(text().includes(`Bill ${format.formatMoney(s.inputs.bill, c)} · due in ${s.inputs.window} days`));
-    assert.ok(text().includes(`${format.formatMoney(s.shortBy, c)} short`));
+    assert.ok(text().includes(`${format.formatMoney(s.inputs.bill, c)} bill · due in ${s.inputs.window} days`));
+    assert.ok(view.html().includes(verdictHtml(true, format.formatMoney(s.shortBy, c))));
     assert.ok(text().includes(swapText(s)));
   }
 });
@@ -1048,7 +1373,7 @@ test('method Real wallets section reads JSON dynamically including optional _met
   assert.doesNotMatch(renderToStaticMarkup(React.createElement(MethodNone)), /id="real-wallets"/);
 });
 
-test('layout CSS sets the stone system: white paper, warm stone panels on hairlines, rounded cards, one light theme, one signal colour', () => {
+test('layout CSS keeps the stone system, obsidian metrics, and tinted status pills', () => {
   const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
   assert.match(css, /\.shell\s*\{[^}]*overflow-wrap: anywhere;/);
   assert.match(css, /\.bill-card\s*\{[^}]*border: 1px solid var\(--hair\);/);
@@ -1067,12 +1392,16 @@ test('layout CSS sets the stone system: white paper, warm stone panels on hairli
   assert.match(css, /--ink: var\(--foreground\);/);
   assert.match(css, /--font-sans: var\(--font-inter\)/);
   assert.match(css, /\.btn-primary\s*\{[^}]*background: var\(--primary\);/);
-  assert.equal((css.match(/color: var\(--signal\)/g) || []).length, 1, 'Only the short amount uses the signal colour');
+  assert.match(css, /\.headline-sentence \.pri \{ color: var\(--ink-0\); font-variant-numeric: tabular-nums;/);
+  assert.match(css, /\.coverage-pill\[data-verdict="short"\] \{ border-color: #F9D4CE; background: #FEF2F0; color: #B42318;/);
   assert.doesNotMatch(css, /--accent: #f2ff66|#0A0C10|great-wave|--font-display|--bone|--saffron:|--indigo:|--font-atkinson/i, 'The lemon accent, the old canvas, the print and the studio palette are gone');
   // No yellow anywhere: no lemon or chartreuse hex and no yellow keyword, so black never meets yellow.
   assert.doesNotMatch(css, /#(?:f2ff66|e4f222|dfff1f|d7ff3a|e6ff4a|eab624|ffd400|ffeb3b|ffff00)\b|\byellow\b|chartreuse/i);
   // The home page's grid: a 24px micro-dot field behind the hero and inside the stage.
   assert.match(css, /radial-gradient\(circle at 1px 1px, [^)]*\)[^;]*;\s*background-size: 24px 24px/);
+  assert.match(css, /\.method-more \.table-wrap \{ width: auto; min-width: 0;[^}]*overflow-x: auto;/);
+  assert.match(css, /\.method-more \.cohort-table th, \.method-more \.cohort-table td \{ overflow-wrap: anywhere; white-space: normal;/);
+  assert.match(css, /@media \(min-width: 1024px\) \{\s*\.check-split \{ grid-template-columns: minmax\(0, 348px\) minmax\(0, 1fr\);/);
 });
 
 test('answer chart describes its values, bill and dates and omits itself for stored answers without a path', () => {
@@ -1083,12 +1412,11 @@ test('answer chart describes its values, bill and dates and omits itself for sto
   f.worstPath = Array.from({ length: days + 1 }, (_, i) => f.couldSellNow + (f.worstStretch - f.couldSellNow) * i / days);
   f.firstShortDay = 9;
   let html = renderToStaticMarkup(React.createElement(Answer, { answer }));
-  const expected = `Wallet sale value from ${format.formatMoney(f.couldSellNow, currency)} to ${format.formatMoney(f.worstStretch, currency)}, against a bill of ${format.formatMoney(bill, currency)}, from ${format.formatFullDate(f.worstWindow.start)} to ${format.formatFullDate(f.worstWindow.end)}.`;
-  assert.ok(html.includes(`role="img" aria-label="${expected}"`));
-  assert.match(html, /style="stroke:var\(--ink\)" stroke-width="2"/);
-  assert.match(html, /style="stroke:var\(--ink-2\)" stroke-width="1" stroke-dasharray="4 4"/);
+  assert.ok(html.includes(`Drawdown chart. Low ${format.formatMoney(f.worstStretch, currency)}. Bill ${format.formatMoney(bill, currency)}`));
+  assert.match(html, /stroke="#0A68B8" stroke-width="2"/);
+  assert.match(html, /stroke-dasharray="4 4"/);
   assert.ok(html.includes(`Below the bill from day 9 of ${days}`));
-  assert.match(html, /class="chart-dot"/, 'Short chart marks where the line crosses the bill');
+  assert.match(html, /clip-path="url\(#[^"]+-below\)"/);
   f.firstShortDay = days;
   html = renderToStaticMarkup(React.createElement(Answer, { answer }));
   assert.ok(html.includes(`Below the bill on day ${days}, the due date`));
@@ -1100,7 +1428,7 @@ test('answer chart describes its values, bill and dates and omits itself for sto
   const savedPath = f.worstPath;
   f.worstPath = Array.from({ length: days + 1 }, (_, i) => bill * (0.7 - 0.1 * i / days));
   html = renderToStaticMarkup(React.createElement(Answer, { answer }));
-  assert.match(html, /class="chart-bill chart-bill-end meta"/);
+  assert.match(html, /class="drawdown-bill"/);
   f.worstPath = savedPath;
   f.firstShortDay = days;
   f.worstPathFilled = true;
@@ -1114,14 +1442,14 @@ test('answer chart describes its values, bill and dates and omits itself for sto
   assert.equal(html.split(fillLine).length - 1, 1, 'Filled-history wording appears once under the hero chart');
   delete f.worstPath;
   html = renderToStaticMarkup(React.createElement(Answer, { answer }));
-  assert.doesNotMatch(html, /class="worst-chart"|Below the bill (from|on) day/);
+  assert.doesNotMatch(html, /class="drawdown"|Below the bill (from|on) day/);
 
   f.worstPath = Array(days + 1).fill(bill + 100);
   f.firstShortDay = null; f.worstPathFilled = false;
   answer.verdict = 'covered'; answer.spare = 100; answer.protect = null;
   html = renderToStaticMarkup(React.createElement(Answer, { answer }));
-  assert.match(html, /class="worst-chart"/);
-  assert.doesNotMatch(html, /Below the bill (from|on) day|chart-dot/);
+  assert.match(html, /class="drawdown"/);
+  assert.doesNotMatch(html, /Below the bill (from|on) day/);
 });
 
 test('short answers have one Protect action, sample params prefill the form, and covered answers have none', async () => {
@@ -1194,7 +1522,7 @@ test('every page credits CoinGecko: data cards carry the short line, the footer 
   ];
   for (const page of pages) {
     const html = renderToStaticMarkup(page);
-    const first = html.match(/<section class="(?:(?:bill-card )?hero-metric[^"]*|check-strip)".*?<\/section>/)[0];
+    const first = html.match(/<section class="(?:bill-card )?hero-metric[^"]*".*?<\/section>|<header class="check-strip".*?<\/header>/)[0];
     // A first card with CoinGecko numbers credits them inside the card; the empty /check form has none to credit.
     if (first.includes('check-strip')) assert.doesNotMatch(first, /prices-from/);
     else assert.match(first, /<p class="prices-from meta"><a href="https:\/\/www\.coingecko\.com\/en\/api"[^>]*>Data provided by CoinGecko<\/a>/);
@@ -1303,6 +1631,94 @@ test('full swap flow: a changed quote stops for review, a failed one sends nothi
   assert.match(screenAfter(clean.protectedWith()), /<p class="sec">Now covered<\/p>/);
 });
 
+test('after a confirmation timeout, Re-check balances says Confirmed on Solana only once Solana confirms the signature', async () => {
+  const wallet = { ...structuredClone(example), inputs: { ...example.inputs, kind: 'wallet', wallet: ACCOUNT } };
+  const session = { wallet: { name: 'Phantom' }, account: { address: ACCOUNT } };
+  const swapped = structuredClone(wallet);
+  swapped.holdings.find(h => h.mint === wallet.protect.targetMint).amount += 41.25;
+  Object.assign(swapped, { verdict: 'covered', shortBy: 0, spare: 2_000, protect: null });
+  function run(statuses, freshAnswers = [swapped]) {
+    const shell = mountable('_components/CheckResultShell.jsx', { answer: wallet, checkedWallet: ACCOUNT }, {
+      './SwapResultContext.jsx': { SwapResultContext: React.createContext(null) },
+      './CopyLinkButton.jsx': () => null, './LastCheckBanner.jsx': () => null, './ProtectFlow.jsx': () => null, './ReminderLink.jsx': () => null,
+    });
+    const onProtected = shell.find(node => node.props?.value?.onProtected).props.value.onProtected;
+    const calls = { status: 0, fresh: 0, protected: 0 };
+    const flow = mountable('_components/ProtectFlow.jsx', { answer: wallet, checkedWallet: ACCOUNT, compact: true }, {
+      '../../lib/client/wallet.mjs': { ...walletClient, findSessionForAddress: () => session, subscribeWallets: () => () => {}, isMobileBrowser: () => false },
+      '../../lib/client/protect.mjs': {
+        ...protectClient,
+        fetchProtectQuote: async () => ({ quote: { transaction: 'tx', solIn: 0.5, solMax: 0.51, outAmount: '41.250000' }, quotedAt: Date.now() }),
+        signAndSendSwap: async () => 'SIGNATURE',
+        pollTxConfirmation: async () => ({ confirmed: false, failed: false, timedOut: true }),
+        fetchTxStatus: async () => { const next = statuses[calls.status++]; if (next instanceof Error) throw next; return next; },
+        fetchFreshCheck: async () => freshAnswers[Math.min(calls.fresh++, freshAnswers.length - 1)],
+      },
+      './SwapResultContext.jsx': { useSwapResult: () => ({ onProtected: result => { calls.protected++; onProtected(result); } }) },
+    }, { AbortController });
+    const text = () => flow.html().replace(/<[^>]+>/g, ' ');
+    const recheck = () => flow.find(node => isButton(node) && node.props.children === 'Re-check balances').props.onClick();
+    return { shell, flow, text, recheck, calls };
+  }
+  async function toLagged(ui) {
+    await ui.flow.find(node => isButton(node) && node.props.className === 'btn-primary').props.onClick();
+    await ui.flow.find(node => isButton(node) && node.props.children === 'Approve in Phantom').props.onClick();
+    assert.match(ui.text(), /Swap sent, still waiting for Solana confirmation/);
+  }
+
+  const ui = run([{ confirmed: false, failed: false, status: 'processed' }, new Error('RPC down'), { confirmed: true, failed: false, status: 'confirmed' }]);
+  await toLagged(ui);
+  // Still pending: no balance read, no Confirmed label, an honest waiting line.
+  await ui.recheck();
+  assert.equal(ui.calls.fresh, 0);
+  assert.equal(ui.calls.protected, 0);
+  assert.match(ui.text(), /Still waiting for Solana confirmation… Check Solscan or re-check in a minute\./);
+  assert.doesNotMatch(ui.text(), /Swap confirmed/);
+  assert.doesNotMatch(ui.shell.html(), /Confirmed on Solana/);
+  // Solana unreachable: still nothing confirmed.
+  await ui.recheck();
+  assert.equal(ui.calls.protected, 0);
+  assert.match(ui.text(), /Could not reach Solana to check the swap/);
+  assert.doesNotMatch(ui.shell.html(), /Confirmed on Solana/);
+  // Confirmed, and the fresh balances show the swap: now the result says so.
+  await ui.recheck();
+  assert.equal(ui.calls.protected, 1);
+  assert.match(ui.shell.html(), /Confirmed on Solana/);
+  assert.match(ui.shell.html(), /href="https:\/\/solscan\.io\/tx\/SIGNATURE"/);
+
+  // Confirmed, but the balances have not caught up yet: stay waiting, never forward the old answer.
+  const lagging = run([{ confirmed: true, failed: false, status: 'finalized' }, { confirmed: true, failed: false, status: 'finalized' }], [wallet, swapped]);
+  await toLagged(lagging);
+  await lagging.recheck();
+  assert.equal(lagging.calls.fresh, 1);
+  assert.equal(lagging.calls.protected, 0);
+  assert.match(lagging.text(), /Swap confirmed\. Balances can take a minute to update\./);
+  assert.doesNotMatch(lagging.shell.html(), /Confirmed on Solana/);
+  await lagging.recheck();
+  assert.equal(lagging.calls.protected, 1);
+  assert.match(lagging.shell.html(), /Confirmed on Solana/);
+
+  // Failed on-chain: a clear error, no balance read and no Confirmed label.
+  const failed = run([{ confirmed: false, failed: true, message: 'This swap did not go through on Solana. Nothing was swapped.' }]);
+  await toLagged(failed);
+  await failed.recheck();
+  assert.equal(failed.calls.fresh, 0);
+  assert.equal(failed.calls.protected, 0);
+  assert.match(failed.flow.html(), /data-slot="alert"[^]*This swap did not go through on Solana\. Nothing was swapped\./);
+  assert.doesNotMatch(failed.shell.html(), /Confirmed on Solana/);
+});
+
+test('a single transaction status read reports pending, confirmed, failed and unreachable', async () => {
+  const reply = (body, status = 200) => async url => { assert.match(url, /^\/api\/tx\?sig=SIG$/); return Response.json(body, { status }); };
+  assert.deepEqual(await protectClient.fetchTxStatus('SIG', { fetchImpl: reply({ status: 'pending', confirmed: false, failed: false }) }),
+    { confirmed: false, failed: false, status: 'pending' });
+  assert.deepEqual(await protectClient.fetchTxStatus('SIG', { fetchImpl: reply({ status: 'finalized', confirmed: true, failed: false }) }),
+    { confirmed: true, failed: false, status: 'finalized' });
+  assert.deepEqual(await protectClient.fetchTxStatus('SIG', { fetchImpl: reply({ status: 'failed', confirmed: false, failed: true, message: 'Nope.' }) }),
+    { confirmed: false, failed: true, message: 'Nope.' });
+  await assert.rejects(protectClient.fetchTxStatus('SIG', { fetchImpl: reply({ message: 'Could not check Solana right now. Please try again.' }, 502) }), /Could not check Solana/);
+});
+
 test('a covered answer is qualified for each kind of partial check, and its share card carries it', () => {
   const base = { inputs: { currency: 'ARS', bill: 1000, dueDate: '2027-01-01', kind: 'wallet' }, verdict: 'covered', shortBy: 0, spare: 10, funnel: {}, notes: [] };
   assert.equal(format.formatCoveredHeading(base, true), 'Now covered');
@@ -1342,14 +1758,14 @@ test('protect replay: one tap moves the same year to its after-swap stretches wi
   let html = ui.html();
   assert.match(html, /data-on="before"/);
   assert.match(html, /Short in 117 of the past year&#x27;s 335 stretches of 30 days\./);
-  assert.equal(html.split('class="is-short"').length - 1, 117);
+  assert.equal((html.match(/v4/g) || []).length, 117);
   button(ui, 'With the swap').props.onClick();
   ui.render(); ui.mount();
   html = ui.html();
   assert.match(html, /data-on="after"/);
   assert.match(html, /Short in 9 of the past year&#x27;s 335 stretches of 30 days\./);
-  assert.equal(html.split('class="is-short"').length - 1, 9);
-  assert.match(html, /class="sec replay-amount is-short">PHP 63\.02</);
+  assert.equal((html.match(/v4/g) || []).length, 9);
+  assert.match(html, /class="replay-amount">PHP 63\.02</);
   assert.match(html, /Bill PHP 12,000/);
   assert.match(html, /PHP 63\.02 is left to cover from tokens you can sell yourself\./);
 
@@ -1371,19 +1787,30 @@ test('protect replay draws no strip when a stretch map is missing or the two map
 
 test('swap proof card: the stale-quote button runs the app own 30-second rule and is refused before signing', () => {
   const ui = mountable('_components/SwapProofCard.jsx', { proof: getSwapProof() }, {}, { ...reduced, setTimeout: fn => fn(), clearTimeout() {} });
+  const proof = getSwapProof();
   assert.match(ui.html(), /This Protect swap has already run for real/);
-  // The indigo block says it is live and reads in one line: before and its verdict, the swap, after and its verdict;
-  // then the transaction, the slot it was finalized in and the bill. The raw RPC fields stay in the answer's details.
-  assert.match(ui.html(), /<span class="live-pill">Live on-chain swap<\/span>/);
+  // Two columns, no boxes: the real swap with one verdict and one line, then how signing works.
   assert.match(ui.html(), /<section class="proof card" id="swap-proof"/);
-  assert.match(ui.html(), /<span class="proof-side-k">Before<\/span><span class="proof-side-v">0\.25 SOL<\/span><span class="proof-verdict is-short">EUR 4\.28 short<\/span>/);
-  assert.match(ui.html(), /<span class="proof-side-k">After<\/span><span class="proof-side-v proof-delta">0\.0745 SOL<span> \+ 9\.95 EURC<\/span><\/span><span class="proof-verdict is-ok">Covered<\/span>/);
-  assert.match(ui.html(), /<dd class="base proof-num">Slot 478,283,730<\/dd>/);
-  assert.doesNotMatch(ui.html(), /readAt|stretchValues/);
-  assert.match(ui.html(), /href="https:\/\/solscan\.io\/tx\/3PPYKW3Z[^"]*"[^>]*>3PPYKW3Zy…GC7Uk/);
-  // The same swap is offered as a Blink on the app's own action route, signed in the user's wallet.
-  assert.match(ui.html(), /Non-custodial, also as a Blink/);
-  assert.match(ui.html(), /\/api\/actions\/protect/);
+  assert.doesNotMatch(ui.html(), /live-pill|coverage-pill|proof-custody|100% custody|readAt|stretchValues/);
+  assert.match(ui.html(), /<span class="proof-holds">0\.25 SOL<\/span>/);
+  assert.ok(ui.html().includes(`<p class="verdict proof-verdict" data-verdict="short" aria-live="polite">${verdictHtml(true, 'EUR 4.28')}</p>`));
+  assert.match(ui.html(), /<p class="proof-sub">EUR 12 bill · lowest 21-day window: EUR 7\.72 \(short in 66 of 344 windows\)<\/p>/);
+  assert.match(ui.html(), /href="https:\/\/solscan\.io\/tx\/3PPYKW3Z[^"]*"[^>]*>Solscan <span aria-hidden="true">↗<\/span>/);
+  // The wallet's own year sits under both columns, the same 344 windows the verdict counts.
+  assert.equal(proof.wave.values.length, 344);
+  assert.match(ui.html(), /<figure class="drawdown is-quiet">/);
+  // Signing: the brief's two sentences, the Dialect Blink once the page knows its origin, and never the raw route.
+  assert.match(ui.html(), /Signed only in your wallet/);
+  assert.match(ui.html(), /Jupiter quotes an exact-output swap into USDC or EURC\. Covered returns the unsigned transaction, and your wallet approves it — nothing is ever deposited\./);
+  assert.doesNotMatch(ui.html(), /\/api\/actions\/protect/);
+  // The After side: the holdings it ended with, and the bill covered.
+  button(ui, 'After').props.onClick();
+  assert.match(ui.html(), /<span class="proof-holds">0\.0745 SOL \+ 9\.95 EURC<\/span>/);
+  assert.match(ui.html(), /data-verdict="covered"/);
+  assert.match(ui.html(), /\(covered in all 344 windows\)/);
+  button(ui, 'Before').props.onClick();
+  // The stale-quote check waits, folded, under its own summary.
+  assert.match(ui.html(), /<details class="proof-stale-check"><summary>Stale-quote protection check<\/summary>/);
   button(ui, 'Try a stale quote (35.5 s)').props.onClick();
   const html = ui.html();
   assert.match(html, /data-state="done"/);
@@ -1399,20 +1826,19 @@ test('swap proof card: re-reading from Solana goes through our own route and fli
     tokens: [{ symbol: 'EURC', before: 0, after: 9.95 }], matches: { before: true, after: true } };
   const ui = mountable('_components/SwapProofCard.jsx', { proof }, {}, { ...reduced, fetch: reply(true, matched) });
   assert.match(ui.html(), /data-on="before"/);
-  await button(ui, 'Re-read it from Solana').props.onClick();
+  await button(ui, 'Verify on Solana').props.onClick();
   let html = ui.html();
   assert.deepEqual(urls, ['/api/swap-proof']);
-  assert.match(html, /✓<\/span> Solana returns the same balances: short in \d+ stretches before, none after\./);
-  assert.match(html, /<p class="meta proof-slot mono">Slot 478,283,730 · read <time dateTime="2026-12-07T00:37:34\.000Z">00:37 UTC<\/time><\/p>/);
+  assert.match(html, /<p class="proof-read" data-matched="yes"><span class="proof-tick" aria-hidden="true">✓<\/span> Balances match Solana · slot 478,283,730 · read <time dateTime="2026-12-07T00:37:34\.000Z">00:37 UTC<\/time><\/p>/);
   assert.match(html, /data-on="after"/);
 
   const mismatched = mountable('_components/SwapProofCard.jsx', { proof }, {}, { ...reduced, fetch: reply(true, { ...matched, matches: { before: true, after: false } }) });
-  await button(mismatched, 'Re-read it from Solana').props.onClick();
+  await button(mismatched, 'Verify on Solana').props.onClick();
   assert.match(mismatched.html(), /data-on="before"/);
   assert.match(mismatched.html(), /Solana returns different balances/);
 
   const down = mountable('_components/SwapProofCard.jsx', { proof }, {}, { ...reduced, fetch: reply(false, { message: 'Solana did not answer just now. The record above is unchanged; try again in a minute.' }) });
-  await button(down, 'Re-read it from Solana').props.onClick();
+  await button(down, 'Verify on Solana').props.onClick();
   html = down.html();
   assert.match(html, /Solana did not answer just now\. The record above is unchanged/);
   assert.match(html, /data-on="before"/);
@@ -1449,15 +1875,306 @@ test('answer tools open and download the share card in one click, and its link n
   assert.ok(!tools.includes(ACCOUNT), 'no wallet in the share-card links');
 });
 
-test('StressWave repaints after a resize clears the canvas, even with reduced motion', () => {
-  const source = readFileSync(new URL('../app/_components/StressWave.jsx', import.meta.url), 'utf8');
-  const size = source.slice(source.indexOf('const size = () => {'), source.indexOf('size();'));
-  assert.match(size, /canvas\.width = W; canvas\.height = H;/);
-  // Resizing the canvas wipes it; the resize handler must queue a paint, since reduced motion stops the frame loop.
-  assert.match(size, /if \(!frame\) frame = requestAnimationFrame\(draw\);/);
+test('the SVG replay supports keyboard inspection with a reduced-motion transition override', () => {
+  const ui = mountable('_components/DrawdownChart.jsx', {
+    values: [450000, 429931, 470000], bill: 450000, currency: 'ARS', firstStart: '2025-12-07', lastStart: '2025-12-09', window: 21,
+  });
+  const plot = () => ui.find(node => node.props?.className === 'drawdown-plot');
+  plot().props.onKeyDown({ key: 'End', preventDefault() {} });
+  assert.match(ui.html(), /<output[^>]*>9–30 Dec: ARS 470,000<\/output>/);
+  plot().props.onKeyDown({ key: 'ArrowLeft', preventDefault() {} });
+  assert.match(ui.html(), /<output[^>]*>8–29 Dec: ARS 429,931<\/output>/);
+  plot().props.onBlur();
+  assert.doesNotMatch(ui.html(), /drawdown-read/);
+  const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
+  assert.match(css, /prefers-reduced-motion: reduce[^]*\.drawdown-path[^\n]*transition: none/);
 });
 
-test('the swap proof keeps its fact labels on one line', () => {
+test('a tap on the replay chart shows and keeps its reading, blur clears it, and stand-in prices are named', () => {
+  const ui = mountable('_components/DrawdownChart.jsx', {
+    values: [450000, 429931, 470000], bill: 450000, currency: 'ARS', firstStart: '2025-12-07', lastStart: '2025-12-09', window: 21,
+    filled: [false, true, false],
+  });
+  const plot = () => ui.find(node => node.props?.className === 'drawdown-plot');
+  const at = (clientX, pointerType = 'touch') => ({ clientX, pointerType, currentTarget: { getBoundingClientRect: () => ({ left: 0, width: 300 }) } });
+  // A touch does not hover: moving or leaving does nothing, the tap itself picks the stretch.
+  plot().props.onPointerMove(at(150));
+  assert.doesNotMatch(ui.html(), /drawdown-read/);
+  plot().props.onClick(at(150));
+  assert.match(ui.html(), /<output[^>]*>8–29 Dec: ARS 429,931, stand-in prices<\/output>/);
+  assert.match(ui.html(), /class="drawdown-read"[^>]*>[^]*<span>Stand-in prices<\/span>/);
+  plot().props.onPointerLeave(at(150));
+  assert.match(ui.html(), /<output[^>]*>8–29 Dec: ARS 429,931, stand-in prices<\/output>/);
+  plot().props.onClick(at(299));
+  assert.match(ui.html(), /<output[^>]*>9–30 Dec: ARS 470,000<\/output>/);
+  assert.doesNotMatch(ui.html(), /Stand-in prices/);
+  plot().props.onBlur();
+  assert.doesNotMatch(ui.html(), /drawdown-read/);
+  // A mouse still reads on hover and clears on leave.
+  plot().props.onPointerMove(at(0, 'mouse'));
+  assert.match(ui.html(), /<output[^>]*>7–28 Dec: ARS 450,000<\/output>/);
+  plot().props.onPointerLeave(at(0, 'mouse'));
+  assert.doesNotMatch(ui.html(), /drawdown-read/);
+});
+
+const shellStubs = {
+  './SwapResultContext.jsx': { SwapResultContext: React.createContext(null) },
+  './CopyLinkButton.jsx': () => null, './LastCheckBanner.jsx': () => null, './ProtectFlow.jsx': () => null,
+  './ReminderLink.jsx': ({ path }) => React.createElement('a', { className: 'reminder', href: path }, 'Remind me'),
+};
+
+test('a confirmed partial swap can still preview its follow-up swap, the share link then names the original check, and a new swap closes the preview', () => {
+  const wallet = { ...structuredClone(example), inputs: { ...example.inputs, kind: 'wallet', wallet: ACCOUNT } };
+  const partial = structuredClone(wallet);
+  Object.assign(partial, { shortBy: 20_000 });
+  partial.protect.after = { ...partial.protect.after, verdict: 'covered', shortBy: 0, spare: 1_500, worstStretch: 451_500 };
+  const shell = mountable('_components/CheckResultShell.jsx', { answer: wallet, checkedWallet: ACCOUNT }, shellStubs);
+  const onProtected = shell.find(node => node.props?.value?.onProtected).props.value.onProtected;
+  const toggle = () => shell.find(node => isButton(node) && node.props.className === 'sr-toggle');
+  const verdict = () => shell.html().match(/<p class="verdict check-number"[^>]*>.*?<span class="v-amt">([^<]+)<\/span>/)[1];
+  const share = () => shell.html().match(/<a class="check-text-link" href="\/card\?[^"]*"[^>]*>[^]*?<\/a>/)[0];
+  onProtected({ answer: partial, beforeShort: 62_000, signature: 'SIG1' });
+  assert.match(shell.html(), /Confirmed on Solana/);
+  assert.equal(verdict(), 'ARS 20,000');
+  assert.equal(toggle().props['aria-pressed'], false);
+  assert.match(share(), />Share card /);
+  toggle().props.onClick();
+  assert.equal(toggle().props['aria-pressed'], true);
+  assert.equal(verdict(), 'ARS 1,500');
+  assert.match(shell.html(), /View before swap/);
+  assert.match(share(), /aria-label="Share original check: the card shows this check before the previewed swap"/);
+  assert.match(share(), /title="Share original check: the card shows this check before the previewed swap"/);
+  assert.match(share(), />Share original check /);
+  // The card itself is still the checked answer, never the preview.
+  assert.ok(share().includes(cardQuery.buildCardPath(partial, { beforeShort: 62_000 }).replaceAll('&', '&amp;')));
+  // A second confirmed swap brings a new answer: its preview starts closed.
+  onProtected({ answer: structuredClone(partial), beforeShort: 20_000, signature: 'SIG2' });
+  assert.equal(toggle().props['aria-pressed'], false);
+  assert.equal(verdict(), 'ARS 20,000');
+  assert.match(share(), />Share card /);
+});
+
+test('the shell reminder keeps the exchange fee, and its Blink link opens the wallet prompt only on a public https origin', () => {
+  const wallet = { ...structuredClone(example), inputs: { ...example.inputs, kind: 'wallet', wallet: ACCOUNT, exchangeFeePct: 1.5 } };
+  const at = location => {
+    const ui = mountable('_components/CheckResultShell.jsx', { answer: wallet, checkedWallet: ACCOUNT }, shellStubs, { window: { location } });
+    ui.render();
+    ui.mount();
+    return ui.html();
+  };
+  const live = at({ protocol: 'https:', hostname: 'covered.example', origin: 'https://covered.example' });
+  const reminder = live.match(/<a class="reminder" href="([^"]+)"/)[1].replaceAll('&amp;', '&');
+  assert.equal(new URL(reminder, 'https://covered.example').searchParams.get('x'), '1.5');
+  assert.equal(new URL(reminder, 'https://covered.example').searchParams.get('w'), ACCOUNT);
+  assert.ok(live.includes(`href="https://dial.to/?action=${encodeURIComponent('solana-action:https://covered.example/api/actions/protect')}"`));
+  assert.doesNotMatch(live, /href="\/api\/actions\/protect"/);
+  for (const location of [
+    { protocol: 'http:', hostname: 'localhost', origin: 'http://localhost:3000' },
+    { protocol: 'https:', hostname: '127.0.0.1', origin: 'https://127.0.0.1' },
+  ]) {
+    const local = at(location);
+    assert.doesNotMatch(local, /dial\.to|\/api\/actions\/protect/);
+    assert.match(local, /On the public site, the same swap also opens as a Blink\./);
+  }
+  // Without a fee the reminder carries no x.
+  const plain = mountable('_components/CheckResultShell.jsx', { answer: { ...wallet, inputs: { ...wallet.inputs, exchangeFeePct: 0 } }, checkedWallet: ACCOUNT }, shellStubs);
+  assert.doesNotMatch(plain.html().match(/<a class="reminder" href="([^"]+)"/)[1], /[?&]x=/);
+});
+
+test('the seeded ARS replay names its original bill date and shows where HUAHUA prices stand in', () => {
+  const [ars] = serverCheck.getSamples();
+  const ui = mountable('_components/CheckResultShell.jsx', {
+    answer: ars, preset: { id: 'ars', label: 'ARS' }, wave: serverCheck.getStretchWave('ars'),
+  }, shellStubs);
+  const html = ui.html();
+  assert.match(html, /<p class="cr-context">Worked example · ARS 450,000 bill · 21 days · Original 27 Dec bill<\/p>/);
+  const details = html.match(/<summary>Replay &amp; price details<\/summary>[^]*?<\/details>/)[0];
+  assert.ok(details.includes(format.formatHistoryFill(ars)));
+  assert.match(details, /No CoinGecko price for HUAHUA on 10 days/);
+  assert.ok(details.includes(format.formatObserved(ars)));
+  // Seeded answers have no wallet: no reminder, and the server render never links the bare Blink route.
+  assert.doesNotMatch(html, /class="reminder"/);
+  assert.doesNotMatch(html, /href="\/api\/actions\/protect"/);
+});
+
+test('the worked example names its share link as the original check while either preview control is on', () => {
+  const ui = mountable('_components/AnswerDisplay.jsx', { answer: structuredClone(example), mode: 'sample' }, {
+    'next/link': 'a',
+    './CopyLinkButton.jsx': () => null, './LastCheckBanner.jsx': () => null, './ReminderLink.jsx': () => null,
+    './LocalAsOf.jsx': load('_components/LocalAsOf.jsx'),
+    './ProtectFlow.jsx': () => null,
+  });
+  const tools = () => ui.html().match(/<nav class="links-row" aria-label="Answer tools">.*?<\/nav>/)[0];
+  assert.match(tools(), />Share card<\/a>/);
+  assert.match(tools(), />Download card<\/a>/);
+  assert.doesNotMatch(tools(), /original check/);
+  // The example fixture has no stretch maps, so the preview control is the swap replay's own switch.
+  const replay = () => ui.find(node => typeof node.props?.onChange === 'function' && 'on' in node.props && node.props.after);
+  assert.equal(replay().props.on, false);
+  replay().props.onChange(true);
+  assert.match(tools(), /aria-label="Share original check: the card shows this check before the previewed swap"[^>]*>Share original check<\/a>/);
+  // The PNG is the pre-swap verdict: the visible download label says so, not only its accessible name.
+  assert.match(tools(), /aria-label="Download original check: the card shows this check before the previewed swap"[^>]*>Download original check<\/a>/);
+  assert.doesNotMatch(tools(), />Download card<\/a>/);
+  replay().props.onChange(false);
+  assert.match(tools(), />Download card<\/a>/);
+});
+
+test('a verdict keeps its figure on one line, and the swap proof splits its two columns with a hairline, not a box', () => {
   const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');
-  assert.match(css, /\.proof-facts dt \{ flex: none; white-space: nowrap; \}/);
+  assert.match(css, /\.verdict \.v-amt \{ white-space: nowrap; \}/);
+  assert.match(css, /\.proof-sign \{ padding: 0 0 0 28px; border-top: 0; border-left: 1px solid var\(--hair\); \}/);
+  assert.doesNotMatch(css, /\.proof-custody|\.odo-strip|\.float-card|\.ticker-v/);
+});
+
+// The after-swap preview keeps its own stand-in record: the details and the chart name stand-in prices for the swap.
+function previewWithStandIns() {
+  const answer = { ...structuredClone(example), inputs: { ...example.inputs, kind: 'wallet', wallet: ACCOUNT } };
+  const jup = answer.holdings.find(h => h.symbol === 'JUP');
+  const fillMap = '0'.repeat(40) + '111' + '0'.repeat(answer.funnel.windowsChecked - 43);
+  Object.assign(answer.protect.after, {
+    fillMap, filledStretches: 3,
+    estimated: [{ mint: jup.mint, symbol: 'JUP', missingDays: 2, ranges: [{ from: '2026-01-14', to: '2026-01-15' }] }],
+    observed: { ...answer.funnel.observed, stretches: answer.funnel.windowsChecked - 3, worstIsObserved: true },
+  });
+  return answer;
+}
+
+test('the after-swap answer reads the swap\'s own stand-in record, and a stored example falls back to its wave', () => {
+  const answer = previewWithStandIns();
+  assert.equal(format.formatHistoryFill(answer), '');
+  const after = format.afterSwapAnswer(answer);
+  assert.equal(after.funnel.fillMap, answer.protect.after.fillMap);
+  assert.equal(after.verdict, answer.protect.after.verdict);
+  assert.equal(after.funnel.worstStretch, answer.protect.after.worstStretch);
+  assert.match(format.formatHistoryFill(after), /^No CoinGecko price for JUP on .+, so in 3 of 344 stretches its own worst 21 days stand in\.$/);
+  assert.equal(format.formatObserved(after), '341 of 344 stretches use real CoinGecko prices only, the worst one included.');
+  assert.equal(format.afterSwapAnswer({ ...answer, protect: { ...answer.protect, possible: false } }), null);
+  assert.equal(format.afterSwapAnswer({ ...answer, protect: null }), null);
+  // Stored examples keep no after-swap record: the stretch wave's after map says where the kept tokens stand in.
+  const [ars, tryAnswer] = serverCheck.getSamples();
+  const arsWave = serverCheck.getStretchWave('ars');
+  assert.ok(arsWave.afterFillMap.includes('1'));
+  const arsAfter = format.afterSwapAnswer(ars, arsWave.afterFillMap);
+  const standIns = arsWave.afterFillMap.split('1').length - 1;
+  assert.match(format.formatHistoryFill(arsAfter), new RegExp(`^No CoinGecko price for HUAHUA on 10 days .+, so in ${standIns} of 344 stretches`));
+  const tryWave = serverCheck.getStretchWave(tryAnswer.inputs.sampleId);
+  assert.ok(!tryWave.afterFillMap.includes('1'));
+  assert.equal(format.formatObserved(format.afterSwapAnswer(tryAnswer, tryWave.afterFillMap)), `All ${tryAnswer.funnel.windowsChecked} stretches use real CoinGecko prices only.`);
+});
+
+test('previewing the swap keeps the stand-in and real-price lines in Replay & price details, for the swapped wallet', () => {
+  const answer = previewWithStandIns();
+  const shell = mountable('_components/CheckResultShell.jsx', { answer, checkedWallet: ACCOUNT }, shellStubs);
+  const details = () => shell.html().match(/<summary>Replay &amp; price details<\/summary>[^]*?<\/details>/)[0];
+  const toggle = () => shell.find(node => isButton(node) && node.props.className === 'sr-toggle');
+  assert.doesNotMatch(details(), /With the previewed swap|No CoinGecko price for JUP/);
+  assert.match(details(), /All 344 stretches use real CoinGecko prices only\./);
+  toggle().props.onClick();
+  const after = format.afterSwapAnswer(answer);
+  const shown = details();
+  assert.match(shown, /<p class="check-details-lead">With the previewed swap:<\/p><p>No CoinGecko price for JUP on [^<]+, so in 3 of 344 stretches its own worst 21 days stand in\.<\/p>/);
+  assert.ok(shown.includes(format.formatObserved(after)));
+  assert.doesNotMatch(shown, /All 344 stretches use real CoinGecko prices only\./);
+  toggle().props.onClick();
+  assert.doesNotMatch(details(), /With the previewed swap|No CoinGecko price for JUP/);
+});
+
+test('the previewed ARS example keeps the HUAHUA stand-in in its details and on the chart\'s after-swap curve', () => {
+  const [ars] = serverCheck.getSamples();
+  const wave = serverCheck.getStretchWave('ars');
+  const shell = mountable('_components/CheckResultShell.jsx', { answer: ars, preset: { id: 'ars', label: 'ARS' }, wave }, shellStubs);
+  shell.find(node => isButton(node) && node.props.className === 'sr-toggle').props.onClick();
+  const details = shell.html().match(/<summary>Replay &amp; price details<\/summary>[^]*?<\/details>/)[0];
+  assert.match(details, /With the previewed swap:<\/p><p>No CoinGecko price for HUAHUA on 10 days/);
+  // A fresh answer carries the after map itself; the chart's after curve flags the same stretches either way.
+  for (const [answer, chartWave] of [[ars, wave], [{ ...ars, protect: { ...ars.protect, after: { ...ars.protect.after, fillMap: wave.afterFillMap } } }, { ...wave, afterFillMap: undefined }]]) {
+    const Replay = load('_components/ReplayDrawdown.jsx', { './DrawdownChart.jsx': () => null });
+    const chart = Replay({ answer, wave: chartWave, showAfter: true, quiet: true }).props;
+    assert.deepEqual(chart.afterFilled, drawdown.fillFlags(wave.afterFillMap));
+    const ui = mountable('_components/DrawdownChart.jsx', chart);
+    const i = wave.afterFillMap.indexOf('1');
+    const n = chart.values.length;
+    ui.find(node => node.props?.className === 'drawdown-plot').props.onClick({ clientX: i * 300 / (n - 1), pointerType: 'touch', currentTarget: { getBoundingClientRect: () => ({ left: 0, width: 300 }) } });
+    assert.match(ui.html(), /<output[^>]*>[^<]+: ARS [\d,]+, stand-in prices<\/output>/);
+    assert.match(ui.html(), /<span>Stand-in prices<\/span>/);
+  }
+});
+
+test('the TRY and PHP examples\' check-in and reminder links carry their preset, and /check opens that example', async () => {
+  const links = (answer, mode = 'sample') => {
+    const seen = {};
+    const ui = mountable('_components/AnswerDisplay.jsx', { answer, mode, checkedWallet: mode === 'wallet' ? ACCOUNT : undefined }, {
+      'next/link': ({ prefetch, ...props }) => React.createElement('a', props),
+      './CopyLinkButton.jsx': ({ path }) => { seen.copy = path; return null; },
+      './ReminderLink.jsx': ({ path }) => { seen.reminder = path; return null; },
+      './LastCheckBanner.jsx': () => null, './LocalAsOf.jsx': load('_components/LocalAsOf.jsx'), './ProtectFlow.jsx': () => null,
+    });
+    const html = ui.html();
+    seen.own = html.match(/<a [^>]*own-wallet-link[^>]*>/)?.[0].match(/href="([^"]+)"/)[1].replaceAll('&amp;', '&');
+    seen.protect = html.match(/<a [^>]*btn-primary[^>]*>Protect /)?.[0].match(/href="([^"]+)"/)[1].replaceAll('&amp;', '&');
+    return seen;
+  };
+  const samples = serverCheck.getSamples();
+  for (const id of ['try', 'php']) {
+    const answer = samples.find(s => s.inputs.sampleId === id);
+    const { currency, bill, dueDate } = answer.inputs;
+    const seen = links(answer);
+    const checkIn = `/check?s=${id}&c=${currency}&b=${bill}&d=${dueDate}`;
+    assert.equal(seen.copy, checkIn);
+    assert.equal(seen.own, checkIn);
+    assert.equal(seen.protect, answer.shortBy > 0 ? checkIn : undefined);
+    const reminder = new URL(seen.reminder, 'https://covered.example');
+    assert.equal(reminder.pathname, '/api/reminder.ics');
+    assert.equal([...reminder.searchParams.keys()][0], 's');
+    assert.equal(reminder.searchParams.get('s'), id);
+    assert.equal(reminder.searchParams.get('c'), currency);
+    // Opening the check-in link shows this example's replay beside the copied form, not the default ARS one.
+    let shell, form;
+    const CheckPage = load('check/page.jsx', {
+      'next/link': 'a',
+      '../_components/CheckResultShell.jsx': props => { shell = props; return null; },
+      '../_components/Footer.jsx': () => null,
+      './CheckForm.jsx': props => { form = props; return null; },
+    });
+    const query = Object.fromEntries(new URL(checkIn, 'https://covered.example').searchParams);
+    renderToStaticMarkup(await CheckPage({ searchParams: Promise.resolve(query) }));
+    assert.equal(shell.preset.id, id);
+    assert.equal(shell.answer.inputs.sampleId, id);
+    assert.equal(form.initial.currency, currency);
+    assert.equal(form.activePreset, id);
+  }
+  // The own wallet's links never gain an s.
+  const own = links({ ...structuredClone(example), inputs: { ...example.inputs, kind: 'wallet', wallet: ACCOUNT } }, 'wallet');
+  assert.doesNotMatch(own.reminder, /[?&]s=/);
+  assert.doesNotMatch(own.copy, /[?&]s=/);
+});
+
+test('the bill label takes the first corner the curve leaves clear, and stays above right when none is', () => {
+  const { PLOT_WIDTH: W, PLOT_HEIGHT: H, billLabelPlace } = drawdown;
+  const line = (n, y) => Array.from({ length: n }, (_, i) => [i * W / (n - 1), y(i, n)]);
+  // Far above the bill everywhere: the usual place.
+  assert.deepEqual(billLabelPlace(line(50, () => 20), 150), ['above', 'right']);
+  // Ending just over the bill at the right: below right.
+  assert.deepEqual(billLabelPlace(line(50, (i, n) => i > n * 0.7 ? 140 : 20), 150), ['below', 'right']);
+  // Hugging the bill on both sides at the right, clear at the left.
+  assert.deepEqual(billLabelPlace(line(50, (i, n) => i > n * 0.5 ? (i % 2 ? 140 : 160) : 20), 150), ['above', 'left']);
+  // A bill near the bottom edge never puts the label below the plot.
+  assert.deepEqual(billLabelPlace(line(50, (i, n) => i > n * 0.5 ? 185 : 20), 190), ['above', 'left']);
+  // Nowhere clear: above right, as before, even when the curve dips under the bill less at the left.
+  assert.deepEqual(billLabelPlace(line(50, (i) => (i % 2 ? 140 : 160)), 150), ['above', 'right']);
+  assert.deepEqual(billLabelPlace(line(50, (i, n) => i < n * 0.4 ? (i % 4 ? 140 : 160) : i % 2 ? 140 : 160), 150), ['above', 'right']);
+  // The ARS example's curves end right at its bill; its label moves off both, and the chart says where.
+  const [ars] = serverCheck.getSamples();
+  const wave = serverCheck.getStretchWave('ars');
+  const scale = drawdown.drawdownScale(wave.values, wave.after, ars.inputs.bill);
+  const points = [...drawdown.drawdownPoints(wave.values, scale), ...drawdown.drawdownPoints(wave.after, scale)];
+  const billY = drawdown.drawdownBillY(ars.inputs.bill, scale);
+  const place = billLabelPlace(points, billY);
+  assert.notDeepEqual(place, ['above', 'right']);
+  const html = renderToStaticMarkup(React.createElement(load('_components/DrawdownChart.jsx'), {
+    values: wave.values, after: wave.after, bill: ars.inputs.bill, currency: 'ARS', window: 21, quiet: true,
+  }));
+  assert.match(html, new RegExp(`class="drawdown-bill" data-v="${place[0]}" data-h="${place[1]}"`));
+  assert.ok(H > 0);
 });

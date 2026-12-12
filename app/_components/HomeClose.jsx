@@ -21,7 +21,7 @@ const FAQS = [
   ['Is this a forecast?', 'No. It is history: the past year’s worst stretch, replayed. The next weeks can be worse. Not financial advice.'],
   ['Is Covered free?', 'Yes. A check needs no account and costs nothing. If you press Protect, you pay Solana’s network fee and the price Jupiter quotes; Covered adds no fee to the swap.'],
   ['Has a swap really run?', 'Yes, once, on 6 Dec 2026 on Solana mainnet: about 0.174 SOL into 9.95 EURC, and the wallet came out covered. The proof card above re-reads it from Solana.'],
-  ['Where does the data come from?', 'Token prices and currency rates from the CoinGecko API, pools and trades from GeckoTerminal, sale quotes and the swap from Jupiter, balances from Solana. Nothing about you is kept on a server.'],
+  ['Where does the data come from?', 'Token prices and currency rates from the CoinGecko API, pools and trades from GeckoTerminal, sale quotes and the swap from Jupiter, balances from Solana. To spare repeat requests, the server keeps a wallet’s public balance lookup in memory for about 60 seconds; it is never written to a database. Your past checks stay on this device, in your browser’s storage.'],
 ];
 
 function Faq() {

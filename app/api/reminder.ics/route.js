@@ -12,6 +12,8 @@ export function GET(request) {
     bill: sp.get('b'),
     dueDate: sp.get('d'),
     wallet: sp.get('w'),
+    exchangeFeePct: sp.get('x'),
+    preset: sp.get('s'),
     origin,
   });
 

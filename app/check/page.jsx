@@ -1,11 +1,12 @@
-import Link from 'next/link';
-import { CheckError, runCheck } from '../../lib/server/check.mjs';
+import { CheckError, getSamples, getStretchWave, runCheck } from '../../lib/server/check.mjs';
+import { getSwapProofPreset } from '../../lib/server/swap-proof.mjs';
 import { buildCheckSubmission, dueDateBounds, errorCodeToField, validateCheckParams } from '../../lib/ui/check-input.mjs';
-import AnswerView from '../_components/AnswerView.jsx';
+import { addUtcDays } from '../../lib/ui/format.mjs';
+import { isPublicKey, shortHash } from '../../lib/ui/base58.mjs';
 import CheckResultShell from '../_components/CheckResultShell.jsx';
 import Footer from '../_components/Footer.jsx';
-import CheckForm from './CheckForm.jsx';
 import StudioBar from '../_components/StudioBar.jsx';
+import CheckForm from './CheckForm.jsx';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,114 +15,92 @@ function firstParam(value) {
   return typeof value === 'string' ? value : '';
 }
 
+// A wallet handed over without a run or a chosen example ("Check this wallet", the home field) waits for its bill
+// here, in the answer's place, so no example verdict sits beside an address it is not about.
+function WalletReady({ wallet }) {
+  const known = isPublicKey(wallet);
+  return (
+    <section className="check-workbench card" aria-label="Check result" data-state="awaiting-bill">
+      <header className="cr-head">
+        <p className="cr-context">{known ? shortHash(wallet, 4, 4) : 'Not a Solana address yet'}</p>
+        <h2 className="verdict check-number">{known ? 'Wallet ready' : 'Check the address'}</h2>
+        <p className="cr-sub">{known ? 'Choose your bill currency and amount, then run Check wallet.' : 'Paste a Solana address, choose your bill currency and amount, then run Check wallet.'}</p>
+      </header>
+      <div className="cr-action">
+        <p className="cr-move"><b>No result yet</b><span>Nothing is checked until you run it.</span></p>
+      </div>
+    </section>
+  );
+}
+
 export default async function CheckPage({ searchParams }) {
   const sp = (await searchParams) || {};
   const bounds = dueDateBounds();
-
   const raw = {
     currency: firstParam(sp.c),
     bill: firstParam(sp.b),
     dueDate: firstParam(sp.d),
-    // `wallet` comes from the home page's field: it fills the address and leaves the bill to the reader.
     wallet: firstParam(sp.w) || firstParam(sp.wallet).trim(),
     fee: firstParam(sp.x),
   };
   const editing = firstParam(sp.edit) === '1';
   const submitted = !editing && Object.prototype.hasOwnProperty.call(sp, 'w');
-
+  const requested = firstParam(sp.s).toLowerCase();
+  const presets = getSamples().map(answer => ({ id: answer.inputs.sampleId, label: answer.inputs.currency, answer }));
+  const euro = getSwapProofPreset();
+  if (euro) presets.push(euro);
+  const preset = presets.find(item => item.id === requested) || presets[0];
+  const awaiting = !submitted && Boolean(raw.wallet) && !requested;
   let fieldErrors = {};
   let formError = '';
+  let answer = null;
 
   if (submitted) {
-    const validated = validateCheckParams(
-      { c: raw.currency || 'ARS', b: raw.bill, d: raw.dueDate, w: raw.wallet, x: raw.fee },
-      { requireWallet: true },
-    );
-
+    const validated = validateCheckParams({ c: raw.currency || 'ARS', b: raw.bill, d: raw.dueDate, w: raw.wallet, x: raw.fee });
     if (!validated.ok) {
       fieldErrors = validated.errors;
-      // The fee is set on the answer page, not in this form: show its error above the form.
-      if (validated.errors.fee) formError = validated.errors.fee;
     } else {
       try {
-        const answer = await runCheck(validated.input);
-        const currentPath = submitted
-    ? buildCheckSubmission({
-      currency: raw.currency || 'ARS',
-      bill: raw.bill,
-      dueDate: raw.dueDate,
-      wallet: raw.wallet,
-      exchangeFeePct: raw.fee,
-    })
-    : '';
-
-  return (
-          <CheckResultShell checkedWallet={validated.input.wallet}>
-            <AnswerView
-              answer={answer}
-              mode="wallet"
-              checkedWallet={validated.input.wallet}
-            />
-          </CheckResultShell>
-        );
+        answer = await runCheck(validated.input, { includeStretchValues: true });
       } catch (err) {
         if (err instanceof CheckError || err?.name === 'CheckError') {
           const field = errorCodeToField(err.code);
-          if (field === 'form') {
-            formError = err.message || 'Check your inputs and try again.';
-          } else {
-            fieldErrors = { [field]: err.message || 'Check this value and try again.' };
-          }
+          if (field === 'form') formError = err.message || 'Check your inputs and try again.';
+          else fieldErrors = { [field]: err.message || 'Check this value and try again.' };
         } else {
-          formError = 'Prices are not loading right now. Try again in a minute.';
+          formError = 'Prices are unavailable. Try again in a minute.';
         }
       }
     }
   }
 
-  const currentPath = submitted
-    ? buildCheckSubmission({
-      currency: raw.currency || 'ARS',
-      bill: raw.bill,
-      dueDate: raw.dueDate,
-      wallet: raw.wallet,
-      exchangeFeePct: raw.fee,
-    })
-    : '';
+  const currentPath = submitted ? buildCheckSubmission({ ...raw, currency: raw.currency || 'ARS', exchangeFeePct: raw.fee }) : '';
+  const seedForm = !submitted && !editing && preset && (!raw.wallet || requested) && !raw.currency && !raw.bill && !raw.dueDate;
+  const initial = seedForm ? {
+    ...raw,
+    currency: preset.answer.inputs.currency,
+    bill: String(preset.answer.inputs.bill),
+    dueDate: addUtcDays(bounds.min, preset.answer.inputs.window),
+  } : raw;
 
   return (
     <>
-    <StudioBar current="check" />
-    <main className="shell studio-main check-page">
-      <section className="check-strip">
-        <p className="ticker check-pill"><span>Read-only Solana wallet check:</span><span className="ticker-v">nothing to sign</span></p>
-        <h1 className="check-title">Would your wallet still pay this bill if the worst stretch of the past year came back?</h1>
-        <p className="check-sub">Set the bill and the date, connect or paste a wallet, and see the past year&apos;s worst stretch replayed in seconds.</p>
-      </section>
-
-      <div className="check-split">
-        <CheckForm
-          initial={raw}
-          minDate={bounds.min}
-          maxDate={bounds.max}
-          errors={fieldErrors}
-          formError={formError}
-          currentPath={currentPath}
-        />
-        {/* What the check does, in three short rows, and the seeded examples for anyone without a wallet to hand. */}
-        <aside className="check-notes" aria-label="How the check works">
-          <ol className="check-steps">
-            <li><span className="rail-dot mono">01</span><span>Covered reads the wallet&apos;s balances on Solana now. It never asks to sign anything to check.</span></li>
-            <li><span className="rail-dot mono">02</span><span>It replays each stretch of the past year as long as the time left before the due date.</span></li>
-            <li><span className="rail-dot mono">03</span><span>If the worst one leaves less than the bill, it sizes one swap into a stablecoin to close the gap.</span></li>
-          </ol>
-          <p className="check-seeded mono"><span className="seed-pill">Seeded example</span>
-            <Link prefetch={false} href="/example?s=ars">ARS</Link><Link prefetch={false} href="/example?s=try">TRY</Link><Link prefetch={false} href="/example?s=php">PHP</Link>
-          </p>
-        </aside>
-      </div>
-    </main>
-    <Footer />
+      <StudioBar current="check" />
+      <main className="shell studio-main check-page">
+        <header className="check-strip">
+          <h1 className="check-title">Check a wallet</h1>
+        </header>
+        <div className="check-split">
+          <CheckForm initial={initial} minDate={bounds.min} maxDate={bounds.max} errors={fieldErrors} formError={formError}
+            currentPath={currentPath} presets={presets.map(({ id, label }) => ({ id, label }))} activePreset={answer || awaiting ? null : preset?.id} />
+          {awaiting ? <WalletReady wallet={raw.wallet} /> : answer || preset ? (
+            <CheckResultShell key={answer ? `wallet:${currentPath}:${answer.asOf}` : preset.id}
+              answer={answer || preset.answer} preset={answer ? null : { id: preset.id, label: preset.label, signature: preset.signature }}
+              wave={answer ? null : getStretchWave(preset.id)} checkedWallet={answer ? raw.wallet.trim() : null} />
+          ) : <p className="check-unavailable">The examples are unavailable right now.</p>}
+        </div>
+      </main>
+      <Footer />
     </>
   );
 }
