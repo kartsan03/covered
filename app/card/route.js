@@ -233,7 +233,8 @@ export async function GET(request) {
     height: 630,
     fonts: loadFonts(),
     headers: {
-      'Cache-Control': 'public, max-age=300',
+      // s-maxage lets Vercel's CDN keep each card URL for 5 minutes; Vercel strips it, so browsers still see max-age=300.
+      'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=600',
     },
   });
   return image;
