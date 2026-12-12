@@ -2,16 +2,18 @@ import Link from 'next/link';
 import { getCohort, getHeadline } from '../../lib/server/check.mjs';
 import { formatFullDate } from '../../lib/ui/format.mjs';
 import { headlineLines } from '../../lib/ui/headline.mjs';
+import { cohortPoolSource, cohortRebuildCommand } from '../../lib/ui/cohort.mjs';
 import Footer, { PricesFrom } from '../_components/Footer.jsx';
 import BackToCheckLink from '../_components/BackToCheckLink.jsx';
 import BayerMini from '../_components/BayerMini.jsx';
 import StudioBar from '../_components/StudioBar.jsx';
 
 export const metadata = {
-  title: 'Method — Covered',
+  title: 'Method · Covered',
 };
 
 const intFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const count = n => (Number.isInteger(n) ? intFmt.format(n) : '\u2014');
 
 export default function MethodPage() {
   const cohort = getCohort();
@@ -48,7 +50,12 @@ export default function MethodPage() {
   const walletsKept = meta ? intFmt.format(meta.walletsKept) : null;
   const failedWallets = Number.isInteger(meta?.failedWallets) ? meta.failedWallets : 0;
   // The human layer: one figure, one sentence, two bars. The raw counts sit in the collapsed sections below.
+  // The figure is the scaled cohort (data/cohort.json); the two bars are the January 2026 study (data/headline.json).
   const lines = rp && hm ? headlineLines(headline) : null;
+  const usd = meta && Number.isInteger(cohort?.USD?.walletsShort) ? cohort.USD : null;
+  const codes = cohort ? Object.keys(cohort).filter(key => key !== '_meta') : [];
+  const atRatio = (row, times) => row?.sensitivity?.find(entry => entry.holdingsToBill === times);
+  const rebuild = meta && filters ? cohortRebuildCommand(meta) : null;
   const ratios = ['2', '1.5', '1.25'];
   const bar = (n, of) => `${Math.max(0, Math.min(100, (n / of) * 100)).toFixed(2)}%`;
   const kinds = ['read', 'replay', 'compare', 'swap'];
@@ -68,7 +75,14 @@ export default function MethodPage() {
       <div className="premise-grid">
       <section className="hero-metric method-hero saffron-panel" id={meta && filters ? 'real-wallets' : undefined} aria-label="What real wallets show">
         <p className="meta method-k">How Covered works</p>
-        {lines ? (
+        {usd ? (
+          <>
+            <h1 className="method-figure"><span className="pri">{intFmt.format(usd.walletsShort)} <span className="of">of {intFmt.format(usd.walletsChecked)}</span></span></h1>
+            <p className="scope-line base">
+              Holding {meta.holdingsToBill} times the bill, {Math.round(usd.pctShort)}% of {walletsKept} real wallets trading on {poolsUsed ? `${poolsUsed} ` : ''}busy Solana pools would have come up short if the past year&apos;s worst {meta.windowDays} days came back.
+            </p>
+          </>
+        ) : lines ? (
           <>
             <h1 className="method-figure"><span className="pri">{lines.key}</span></h1>
             <p className="scope-line base">{lines.lead}</p>
@@ -80,7 +94,8 @@ export default function MethodPage() {
       </section>
 
       {lines ? (
-        <section className="card method-compare" aria-label="Each token replayed, against one rule for all">
+        <section className="card method-compare" aria-label="January 2026 study: each token replayed, against one rule for all">
+          <p className="meta method-card-k">January 2026 study · {rp.wallets} wallets, Jupiter sale prices</p>
           <p className="base method-card-title">Each token on its own prices, against one rule for all</p>
           <div className="compare-row">
             <div className="compare-label"><span className="base">Each token replayed</span><span className="sec">{rp.short['1.5']} of {rp.wallets}</span></div>
@@ -185,10 +200,35 @@ export default function MethodPage() {
       {meta && filters ? (
         <details className="card hood method-more">
           <summary className="hood-summary base"><h2 className="sec section-title">Real wallets</h2> <span className="hood-sub">· selection and raw counts</span></summary>
-          {rp ? (
-            <div className="table-wrap">
+          <div className="table-wrap">
+            {usd ? (
               <table className="cohort-table">
-                <caption className="meta">Wallets short in a {hm?.windowDays || meta.windowDays}-day stretch starting in January 2026, by how many times over they held the bill (US dollars)</caption>
+                <caption className="meta">Wallets short if the past year&apos;s worst {meta.windowDays} days came back, by bill currency: {walletsKept} wallets, measured {measuredDate}</caption>
+                <thead>
+                  <tr>
+                    <th>Bill in</th>
+                    <th className="num">Held 2 times</th>
+                    <th className="num">Held {meta.holdingsToBill} times</th>
+                    <th className="num">Held 1.25 times</th>
+                    <th className="num">Median worst fall</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {codes.map(code => (
+                    <tr key={code}>
+                      <td>{code}</td>
+                      <td className="num">{count(atRatio(cohort[code], 2)?.walletsShort)}</td>
+                      <td className="num">{count(cohort[code].walletsShort)}</td>
+                      <td className="num">{count(atRatio(cohort[code], 1.25)?.walletsShort)}</td>
+                      <td className="num">{Number.isFinite(cohort[code].medianWorstFallPct) ? `${Math.round(cohort[code].medianWorstFallPct)}%` : '\u2014'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : null}
+            {rp ? (
+              <table className="cohort-table">
+                <caption className="meta">January 2026 study: wallets short in a {hm?.windowDays || meta.windowDays}-day stretch starting in January 2026, by how many times over they held the bill (US dollars)</caption>
                 <thead>
                   <tr>
                     <th>Bill held</th>
@@ -208,17 +248,17 @@ export default function MethodPage() {
                   ))}
                 </tbody>
               </table>
-              <PricesFrom />
-            </div>
-          ) : null}
+            ) : null}
+            <PricesFrom />
+          </div>
           <div className="method-list">
             {hm ? (
               <div className="method-row">
-                <p className="method-term">Headline numbers</p>
+                <p className="method-term">January 2026 study</p>
                 <p className="method-def">
                   On {formatFullDate(hm.date)}, the {intFmt.format(hm.walletsReread)} wallets kept on {formatFullDate(hm.selectedOn)} were read again; {intFmt.format(hm.walletsKept)} still qualified ({intFmt.format(hm.dropped.underMinimum)} now held under $100 and {intFmt.format(hm.dropped.shortHistory)} had too little price history). Sale values use Jupiter quotes at full size for each holding worth $1 or more and CoinGecko&apos;s pool-reserve estimate for the rest. Tokens CoinGecko gives no value, such as look-alike tokens airdropped to many wallets, count as zero. {rp ? (
                     <>
-                      The headline counts the {rp.wallets} wallets that had a real CoinGecko price for every token at the start and end of at least one {hm.windowDays}-day stretch beginning in January 2026; for them, only such stretches count. The other {rp.of - rp.wallets} hold a token with no CoinGecko price in January 2026, so their January could only be filled with stand-ins, and they are left out. A wallet counts as short if one of those stretches would have left it below a bill it held that many times over, in US dollars: {rp.short['2']} of {rp.wallets} at 2 times, {rp.short['1.5']} of {rp.wallets} at 1.5 times, {rp.short['1.25']} of {rp.wallets} at 1.25 times. SOL&apos;s own fall was {rp.solShareOfShortfallPct}% of the loss of the wallets short at 1.5 times. Counting every token as if it fell like SOL ({rp.solOnlyRule.solJanuaryWorstPct}% in its worst January stretch) would mark {rp.solOnlyRule.flaggedAt15 === rp.wallets ? `all ${rp.wallets}` : rp.solOnlyRule.flaggedAt15} short at 1.5 times; replaying each token finds {rp.solOnlyRule.replayShortAt15}. With stand-ins counted, all {hm.walletsKept} wallets give {atTimes(2).januaryShort} at 2 times, {atTimes(1.5).januaryShort} at 1.5 times and {atTimes(1.25)?.januaryShort ?? 0} at 1.25 times. To rerun these counts: <code>node scripts/recheck.mjs --cohort</code>.
+                      The study counts the {rp.wallets} wallets that had a real CoinGecko price for every token at the start and end of at least one {hm.windowDays}-day stretch beginning in January 2026; for them, only such stretches count. The other {rp.of - rp.wallets} hold a token with no CoinGecko price in January 2026, so their January could only be filled with stand-ins, and they are left out. A wallet counts as short if one of those stretches would have left it below a bill it held that many times over, in US dollars: {rp.short['2']} of {rp.wallets} at 2 times, {rp.short['1.5']} of {rp.wallets} at 1.5 times, {rp.short['1.25']} of {rp.wallets} at 1.25 times. SOL&apos;s own fall was {rp.solShareOfShortfallPct}% of the loss of the wallets short at 1.5 times. Counting every token as if it fell like SOL ({rp.solOnlyRule.solJanuaryWorstPct}% in its worst January stretch) would mark {rp.solOnlyRule.flaggedAt15 === rp.wallets ? `all ${rp.wallets}` : rp.solOnlyRule.flaggedAt15} short at 1.5 times; replaying each token finds {rp.solOnlyRule.replayShortAt15}. With stand-ins counted, all {hm.walletsKept} wallets give {atTimes(2).januaryShort} at 2 times, {atTimes(1.5).januaryShort} at 1.5 times and {atTimes(1.25)?.januaryShort ?? 0} at 1.25 times. To rerun these counts: <code>node scripts/recheck.mjs --cohort</code>.
                     </>
                   ) : null}
                 </p>
@@ -227,7 +267,8 @@ export default function MethodPage() {
             <div className="method-row">
               <p className="method-term">Where the wallets came from</p>
               <p className="method-def">
-                On {measuredDate}, we read {tradesRead ? `${tradesRead} ` : ''}recent trades on the {poolsUsed || 20} busiest Solana pools on CoinGecko. Trades CoinGecko flags as anomalous were left out. Addresses that traded {repeatCutoff} or more times in those lists{highFreqDropped ? ` (${highFreqDropped} addresses)` : ''} were left out as likely automated.
+                On {measuredDate}, we read {tradesRead ? `${tradesRead} ` : ''}recent trades on {cohortPoolSource(meta)}. Trades CoinGecko flags as anomalous were left out. Addresses that traded {repeatCutoff} or more times in those lists{highFreqDropped ? ` (${highFreqDropped} addresses)` : ''} were left out as likely automated.
+                {rebuild ? <> To draw a fresh selection the same way (today&apos;s pools and trades, so other wallets): <code>{rebuild}</code>.</> : null}
               </p>
             </div>
             <div className="method-row">
@@ -240,6 +281,9 @@ export default function MethodPage() {
                 {dropped
                   ? ` Left out along the way: ${intFmt.format(dropped.underMinimum)} under $${minUsd}, ${intFmt.format(dropped.overMaximum)} over $${maxUsd}, and ${intFmt.format(dropped.shortHistory)} without enough price history${failedWallets > 0 ? `, plus ${intFmt.format(failedWallets)} whose balances did not load` : ''}.`
                   : (failedWallets > 0 ? ` ${intFmt.format(failedWallets)} ${failedWallets === 1 ? 'wallet' : 'wallets'} did not load and ${failedWallets === 1 ? 'was' : 'were'} skipped.` : '')}
+                {meta.stoppedForBudget && Number.isInteger(meta.callBudget)
+                  ? ` The run stopped at its budget of ${intFmt.format(meta.callBudget)} data requests, with ${walletsKept} of the ${intFmt.format(filters.requestedWallets)} wallets it asked for.`
+                  : ''}
               </p>
             </div>
             <div className="method-row">
@@ -248,7 +292,7 @@ export default function MethodPage() {
                 Each kept wallet was checked against a {meta.windowDays}-day bill it held {meta.holdingsToBill} times over
                 {sensitivityRatios.length >= 2
                   ? ` (and compared with holding ${sensitivityRatios.map(r => `${r} times`).join(' and ')} over)`
-                  : ''}. Sale values in this selection use CoinGecko&apos;s pool-reserve estimate, without Jupiter quotes{hm ? <>; the {formatFullDate(hm.date)} read behind the headline numbers uses Jupiter quotes, as above</> : null}.
+                  : ''}. Sale values in this selection use CoinGecko&apos;s pool-reserve estimate, without Jupiter quotes{hm ? <>; the January 2026 study above read its wallets again on {formatFullDate(hm.date)} with Jupiter quotes</> : null}.
               </p>
             </div>
             <div className="method-row">

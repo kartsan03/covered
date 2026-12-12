@@ -7,7 +7,7 @@ import { useEffect, useRef } from 'react';
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 const N = 26;
 const INK = [21, 20, 18];
-const COLOR = { read: [35, 56, 168], replay: [224, 74, 27], compare: [212, 158, 20], swap: [23, 126, 104] };
+const COLOR = { read: [75, 79, 87], replay: [201, 71, 43], compare: [10, 104, 184], swap: [15, 157, 118] };
 
 // Brightness 0..1 at (x, y) in -1..1 for each picture at time t; ink marks return 2.
 function field(kind, x, y, t) {

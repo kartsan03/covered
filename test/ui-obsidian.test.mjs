@@ -54,7 +54,7 @@ const contrast = (x, y) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-test('text colours reach 4.5:1 on their backgrounds in the one light sky theme, on paper, on white and on the tints', () => {
+test('text colours reach 4.5:1 on their backgrounds in the one light stone theme, on white, on stone and on the tints', () => {
   const css = read('app/globals.css');
   assert.doesNotMatch(css, /^\.dark\s*\{/m, 'one light theme');
   const tokens = Object.fromEntries([.../:root\s*\{([^}]*)\}/.exec(css)[1].matchAll(/--([\w-]+):\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]));
@@ -63,11 +63,11 @@ test('text colours reach 4.5:1 on their backgrounds in the one light sky theme, 
     ['muted-foreground', 'background'], ['muted-foreground', 'card'],
     ['primary-foreground', 'primary'],
     ['destructive', 'card'], ['signal', 'card'], ['signal', 'background'],
-    // Sky text: the darker sky, coral and green on white and on their own tints (pills, the short and spare figures),
-    // grey on the paper, the bands and the panels, white on the dark sheet, ink on the violet study tile.
+    // Cobalt, brick and emerald text on white, on warm stone and on their own tints (pills, the short and spare
+    // figures), slate on white, on stone and on the panels, white on the obsidian sheet, ink on stone.
     ['sky-ink', 'paper-hi'], ['sky-ink', 'sky-tint'], ['sky-ink', 'paper-band'], ['coral-ink', 'paper-hi'], ['coral-ink', 'coral-tint'],
-    ['green-ink', 'paper-hi'], ['green-ink', 'green-tint'], ['paper-hi', 'dark'], ['ink-0', 'violet-tint'],
-    ['ink-dim', 'paper'], ['ink-dim', 'paper-hi'], ['ink-dim', 'paper-band'], ['ink-dim', 'panel'],
+    ['coral-ink', 'stone'], ['green-ink', 'paper-hi'], ['green-ink', 'green-tint'], ['green-ink', 'stone'], ['paper-hi', 'dark'],
+    ['ink-0', 'stone'], ['ink-dim', 'paper'], ['ink-dim', 'paper-hi'], ['ink-dim', 'paper-band'], ['ink-dim', 'panel'], ['ink-dim', 'stone'],
   ];
   for (const [text, bg] of pairs) {
     const ratio = contrast(tokens[text], tokens[bg]);

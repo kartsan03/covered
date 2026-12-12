@@ -160,10 +160,11 @@ test('card query validation bounds inputs, ignores wallets, and /card renders va
   assert.equal(invalidCard.status, 400);
 });
 
-test('/card uses the sky palette and bill-card frame, credits CoinGecko, and leaks no wallet address', async () => {
+test('/card uses the stone palette and bill-card frame, credits CoinGecko, and leaks no wallet address', async () => {
   const source = readFileSync(new URL('../app/card/route.js', import.meta.url), 'utf8');
   const buildTree = runInNewContext(`(${source.slice(source.indexOf('function buildCardTree'), source.indexOf('export async function GET')).trim()})`,
     { h, formatDate, formatMoney, formatStretchCount });
+  const markup = query => renderToStaticMarkup(buildTree(parseCardQuery(query).card));
   // Real-looking Solana addresses in every parameter a caller might try, plus the signature of the proof swap.
   const pubkey = 'BiwemDUkLiieHqqyKJDsmsRyt8x4JeLs1TDNf9JEDFfh';
   const wallets = [pubkey, ACCOUNT, 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'];
@@ -182,32 +183,61 @@ test('/card uses the sky palette and bill-card frame, credits CoinGecko, and lea
     const html = renderToStaticMarkup(buildTree(parsed.card));
     for (const w of wallets) assert.ok(!html.includes(w), `no wallet in card markup: ${query}`);
     assert.doesNotMatch(html, /[1-9A-HJ-NP-Za-km-z]{32,44}/, 'nothing address-shaped on the card');
-    // Sky palette and frame: a white bill card with a hairline border and a 28px radius on the near-white page, Inter only.
-    assert.match(html, /^<div style="display:flex;width:1200px;height:630px;padding:28px;background:#f7fafc">/);
-    assert.match(html, /border-radius:28px;border:1px solid #e1e4e8;background:#ffffff;color:#1e1e1e/);
+    // Stone frame: a white bill card with a warm hairline, a 16px radius and soft depth on warm stone with the dot grid,
+    // Inter only.
+    assert.match(html, /^<div style="display:flex;width:1200px;height:630px;padding:28px;background-color:#f5f4f0;background-image:radial-gradient\(circle at 1px 1px, rgba\(20,20,20,0\.16\) 1px, transparent 0\);background-size:24px 24px">/);
+    assert.match(html, /border-radius:16px;overflow:hidden;border:1px solid #e4e1da;background:#ffffff;color:#141414;font-family:Inter;box-shadow:/);
     assert.match(html, /font-family:Inter/);
-    assert.doesNotMatch(html, /Atkinson|Geist Mono|#eab624|#f3eee2|#151412/, 'nothing left of the old paper card');
-    assert.ok(html.includes('Data provided by CoinGecko'));
-    assert.ok(html.includes('On-chain data provided by GeckoTerminal'));
+    assert.doesNotMatch(html, /Atkinson|Geist Mono|Caveat|#eab624|#f3eee2|#151412|#f7fafc|#d9e6f2|#f05434/, 'nothing left of the old paper or sky card');
+    // One attribution bar: both sources (as wordmarks in the PNG) and one caveat.
+    assert.match(html, /Data provided by<\/div>.*CoinGecko.*GeckoTerminal/);
+    assert.equal(html.split('Historical replay · not financial advice').length - 1, 1);
+    assert.doesNotMatch(html, /Bill protection on Solana|History, not a forecast/);
   }
-  // Each status is a soft pill on its hue's tint: shortfall in coral, covered in green, a partial check in gold.
-  const markup = query => renderToStaticMarkup(buildTree(parseCardQuery(query).card));
-  assert.match(markup(queries[1]), /background:#fde3dc;color:#bb3418[^>]*>.*Shortfall/);
-  assert.match(markup(queries[2]), /background:#dcf4e4;color:#167a3a[^>]*>.*Covered/);
-  assert.match(markup(queries[3]), /background:#dcf4e4;color:#167a3a[^>]*>.*Protected/);
-  assert.match(markup(queries[4]), /background:#fcf0cc;color:#7a5500[^>]*>.*Partial check/);
+  // The wordmarks are the grey lockups, drawn as images with their names as alt text.
+  const marks = { coingecko: { src: 'data:image/svg+xml;base64,Q0c=', ratio: 1000 / 219 }, geckoterminal: { src: 'data:image/svg+xml;base64,R1Q=', ratio: 1002 / 190 } };
+  const branded = renderToStaticMarkup(buildTree(parseCardQuery(queries[1]).card, { marks }));
+  assert.match(branded, /<img src="data:image\/svg\+xml;base64,Q0c=" alt="CoinGecko" width="110" height="24"/);
+  assert.match(branded, /<img src="data:image\/svg\+xml;base64,R1Q=" alt="GeckoTerminal" width="127" height="24"/);
+  // Concrete header badges: the bill currency and the stress window, or the currency count on the default card; the
+  // read-only promise is a solid, legible pill.
+  assert.match(markup(queries[1]), /ARS · 21-day stress test/);
+  assert.match(markup('c=ARS&b=450000&d=2026-12-23&short=62000'), /ARS · past-year stress test/);
+  const plain = renderToStaticMarkup(buildTree(parseCardQuery('').card, { currencyCount: 44 }));
+  assert.match(plain, /Stress test · 44 bill currencies/);
+  assert.match(plain, /background:#0a68b8;color:#ffffff[^>]*>.*Read-only check on Solana/);
+  // The cue names the site only when given a public host, and never a wallet.
+  assert.match(markup(queries[1]), /Check your own wallet.*Read-only · nothing to sign/);
+  assert.match(plain, /Check my wallet.*Paste any Solana address · nothing to sign/);
+  const hosted = renderToStaticMarkup(buildTree(parseCardQuery(queries[1]).card, { site: 'covered.example' }));
+  assert.match(hosted, />covered\.example<\/div>/);
+  const publicHost = runInNewContext(`(${source.slice(source.indexOf('function publicHost'), source.indexOf('function buildCardTree')).trim()})`,
+    { URL, process: { env: {} } });
+  assert.equal(publicHost(), '');
+  for (const [value, host] of [['https://covered.example', 'covered.example'], ['https://covered.example/', 'covered.example'],
+    ['http://covered.example', ''], ['http://localhost:3000', ''], ['https://localhost', ''], ['https://127.0.0.1:3000', ''], ['not a url', '']]) {
+    const read = runInNewContext(`(${source.slice(source.indexOf('function publicHost'), source.indexOf('function buildCardTree')).trim()})`,
+      { URL, process: { env: { NEXT_PUBLIC_SITE_URL: value } } });
+    assert.equal(read(), host, value);
+  }
+  // Each status is a soft pill on its hue's tint: shortfall in brick, covered in emerald, a partial check in quiet stone.
+  assert.match(markup(queries[1]), /background:#fbe9e4;color:#b4371f[^>]*>.*Shortfall/);
+  assert.match(markup(queries[2]), /background:#e3f4ee;color:#0b7a5c[^>]*>.*Covered/);
+  assert.match(markup(queries[3]), /background:#e3f4ee;color:#0b7a5c[^>]*>.*Protected/);
+  assert.match(markup(queries[4]), /background:#eceae4;color:#4b4f57[^>]*>.*Partial check/);
   // The PNG itself is identical with or without wallet parameters: nothing from them reaches the image.
   for (const query of queries.slice(0, 3)) {
     const bytes = async qs => Buffer.from(await (await cardRoute.GET(new Request(`${ORIGIN}/card?${qs}`))).arrayBuffer());
     const [clean, withWallet] = await Promise.all([bytes(query), bytes(`${query}${leak}`.replace(/^&/, ''))]);
     assert.ok(clean.equals(withWallet), `same PNG bytes: ${query}`);
   }
-  // Painted as the pages are: the corner pixel is the near-white page and the card inside it is white.
+  // Painted as the pages are: the corner is warm stone (red at least blue, no cool cast) and the card inside it is white.
   const res = await cardRoute.GET(new Request(`${ORIGIN}/card?${queries[1]}`));
   const { data, info } = await sharp(Buffer.from(await res.arrayBuffer())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const px = (x, y) => [...data.subarray((y * info.width + x) * info.channels, (y * info.width + x) * info.channels + 3)];
-  assert.deepEqual(px(5, 5), [0xf7, 0xfa, 0xfc]);
-  assert.deepEqual(px(600, 100), [0xff, 0xff, 0xff]);
+  const [r, , b] = px(5, 5);
+  assert.ok(r >= b && r > 235 && r < 252, `stone corner: ${px(5, 5)}`);
+  assert.deepEqual(px(1000, 300), [0xff, 0xff, 0xff]);
 });
 
 test('card counts round-trip from answers and invalid optional counts are ignored', () => {
@@ -233,7 +263,7 @@ test('card counts round-trip from answers and invalid optional counts are ignore
   }
 });
 
-test('share cards show the exact count below the scope and retain both attribution lines and both caveats', () => {
+test('share cards show the exact count below the scope and keep both sources and the one caveat in the attribution bar', () => {
   const source = readFileSync(new URL('../app/card/route.js', import.meta.url), 'utf8');
   const buildTree = runInNewContext(`(${source.slice(source.indexOf('function buildCardTree'), source.indexOf('export async function GET')).trim()})`,
     { h, formatDate, formatMoney, formatStretchCount });
@@ -244,19 +274,18 @@ test('share cards show the exact count below the scope and retain both attributi
     const card = parseCardQuery(`c=ARS&b=450000&d=2026-12-23&${verdict === 'short' ? 'short=62000' : 'spare=2000'}&n=${count}&m=344`).card;
     for (const beforeShort of [null, 62000]) {
       const html = renderToStaticMarkup(buildTree({ ...card, beforeShort }));
-      // Sky frame: a white card with a hairline border and rounded corners; coral marks a shortfall, green covered.
-      assert.match(html, /background:#f7fafc/);
-      assert.match(html, /border-radius:28px;border:1px solid #e1e4e8/);
-      assert.doesNotMatch(html, /#0A0C10|#11141A|#f2ff66|#eab624/);
-      if (verdict === 'covered') { assert.doesNotMatch(html, /#bb3418|#f05434/); assert.match(html, /color:#167a3a/); }
-      else { assert.match(html, /color:#bb3418/); assert.doesNotMatch(html, /color:#167a3a/); }
-      assert.equal(html.split('History, not a forecast.').length - 1, 1);
+      // Stone frame: a white card with a warm hairline and rounded corners; brick marks a shortfall, emerald covered.
+      assert.match(html, /#f5f4f0/);
+      assert.match(html, /border-radius:16px;overflow:hidden;border:1px solid #e4e1da/);
+      assert.doesNotMatch(html, /#0A0C10|#11141A|#f2ff66|#eab624/i);
+      if (verdict === 'covered') { assert.doesNotMatch(html, /#b4371f|#c9472b/); assert.match(html, /color:#0b7a5c/); }
+      else { assert.match(html, /color:#b4371f/); assert.doesNotMatch(html, /color:#0b7a5c/); }
       assert.ok(html.includes(text));
       assert.ok(html.indexOf('if the worst stretch') < html.indexOf(text));
-      assert.ok(html.indexOf(text) < html.indexOf('Data provided by CoinGecko'));
-      assert.ok(html.includes('History, not a forecast.'));
-      assert.ok(html.includes('On-chain data provided by GeckoTerminal'));
-      assert.equal(html.split('Not financial advice.').length - 1, 1);
+      assert.ok(html.indexOf(text) < html.indexOf('Data provided by'));
+      assert.ok(html.indexOf('Data provided by') < html.indexOf('CoinGecko'));
+      assert.ok(html.indexOf('CoinGecko') < html.indexOf('GeckoTerminal'));
+      assert.equal(html.split('Historical replay · not financial advice').length - 1, 1);
     }
     for (const counts of [{ shortStretches: undefined }, { windowsChecked: 0 }]) {
       assert.ok(!renderToStaticMarkup(buildTree({ ...card, ...counts })).includes(text));
@@ -264,7 +293,7 @@ test('share cards show the exact count below the scope and retain both attributi
   }
 });
 
-test('large bill cards keep the header and both attribution lines visible with space below context', async () => {
+test('large bill cards keep the header, the cue and the attribution bar visible with space between them', async () => {
   for (const query of [
     'c=VND&b=26000000&d=2026-12-23&short=26000000&before=26000000&n=78&m=344',
     'c=ARS&b=450000&d=2026-12-23&spare=2000&before=62000&n=0&m=344',
@@ -280,11 +309,13 @@ test('large bill cards keep the header and both attribution lines visible with s
       }
       return pixels;
     }
-    assert.ok(ink(86, 40, 110, 34) > 100, 'Brand is visible');
-    assert.ok(ink(52, 538, 1096, 24) > 500, 'CoinGecko attribution and history caveat are visible');
-    assert.ok(ink(52, 568, 460, 24) > 500, 'GeckoTerminal attribution is visible');
-    assert.ok(ink(900, 568, 248, 24) > 300, 'Not financial advice is visible');
-    assert.equal(ink(52, 496, 1096, 20), 0, 'Context stays above the footer');
+    assert.ok(ink(86, 40, 140, 50) > 100, 'Brand is visible');
+    assert.ok(ink(52, 560, 200, 30) > 300, 'Data provided by is visible');
+    assert.ok(ink(220, 560, 300, 30) > 500, 'CoinGecko and GeckoTerminal wordmarks are visible');
+    assert.ok(ink(800, 560, 348, 30) > 300, 'The caveat is visible');
+    assert.ok(ink(72, 470, 280, 52) > 3000, 'The cue is visible');
+    assert.equal(ink(52, 446, 1096, 22), 0, 'Context stays above the cue');
+    assert.equal(ink(52, 524, 1096, 34), 0, 'The cue stays above the attribution bar');
   }
 });
 
@@ -354,7 +385,7 @@ test('share cards use separate-drop words and accept drop counts without legacy 
     const card=parseCardQuery(`c=ARS&b=450000&d=2026-12-23&short=62000&drops=${drops}`).card;
     const html=renderToStaticMarkup(buildTree(card));
     assert.ok(html.includes(text));assert.ok(html.indexOf('if the worst stretch')<html.indexOf(text));
-    assert.ok(html.indexOf(text)<html.indexOf('Data provided by CoinGecko'));
+    assert.ok(html.indexOf(text)<html.indexOf('Data provided by'));
   }
 });
 

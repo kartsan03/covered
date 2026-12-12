@@ -213,10 +213,10 @@ function StudyCard({ study }) {
   if (!lines) return null;
   return (
     <section className="study-card card" aria-label="Measured real-wallet finding">
-      <p className="meta">Real wallets, measured {formatFullDate(study._meta.date)}</p>
+      <p className="meta">January 2026 replay, measured {formatFullDate(study._meta.date)}</p>
       <p className="sec study-key">{lines.key}</p>
       <p className="base">{lines.lead}</p>
-      <p className="meta"><Link href="/method#real-wallets">How we measured</Link></p>
+      <p className="meta"><Link prefetch={false} href="/method#real-wallets">How we measured</Link></p>
       <PricesFrom />
     </section>
   );
@@ -289,8 +289,8 @@ export default function AnswerDisplay({
 
   return (
     <>
-    {embedded ? null : <StudioBar current={isSample ? 'home' : 'check'} />}
-    <main className={embedded ? 'shell studio-main shell-embedded' : 'shell studio-main'}>
+    {embedded ? null : <StudioBar current={isSample ? 'example' : 'check'} />}
+    <main className={embedded ? 'shell studio-main shell-embedded' : 'shell studio-main answer-page'}>
       {embedded ? (
         <div className="sub-head example-head">
           <h2 className="sub-title">The {currency} example in full</h2>
@@ -299,12 +299,12 @@ export default function AnswerDisplay({
       ) : (
         // The strip says what this screen is: a seeded example or a live read of a wallet on Solana.
         <section className="result-strip" aria-label="This check">
-          <span className={isSample ? 'seed-pill mono' : 'live-pill mono'}>{isSample ? 'Seeded example' : 'Live on-chain check'}</span>
+          <span className={isSample ? 'seed-pill mono' : 'live-pill mono'}>{isSample ? 'Seeded example' : 'Read live from Solana · nothing signed'}</span>
           <p className="result-strip-line">
             {formatMoney(answer.inputs.bill, currency)} due {formatDate(answer.inputs.dueDate)}
             <span className="hd-result"><time dateTime={answer.asOf}>{formatDate(answer.asOf)}</time><span>{currency}</span>
               {!isSample && wallet ? (
-                <Link href={`${checkPath}&edit=1`}><span className="hd-long">Edit inputs</span><span className="hd-short">Edit</span></Link>
+                <Link prefetch={false} href={`${checkPath}&edit=1`}><span className="hd-long">Edit inputs</span><span className="hd-short">Edit</span></Link>
               ) : null}</span>
           </p>
         </section>
@@ -324,7 +324,7 @@ export default function AnswerDisplay({
                   <Badge key={id} className="sample-active rounded-md" aria-current="page">{s.inputs.currency}</Badge>
                 ) : (
                   <Button key={id} asChild variant="outline" size="sm" className="sample-pill">
-                    <Link href={`/?s=${encodeURIComponent(id)}`}>{s.inputs.currency}</Link>
+                    <Link prefetch={false} href={`/example?s=${encodeURIComponent(id)}`}>{s.inputs.currency}</Link>
                   </Button>
                 );
               })}
@@ -333,7 +333,7 @@ export default function AnswerDisplay({
             <span className="meta">Example wallet</span>
           )}
           <Button asChild variant="outline" size="sm">
-            <Link href={sampleCheckPath} className="meta own-wallet-link">Check my own wallet</Link>
+            <Link prefetch={false} href={sampleCheckPath} className="meta own-wallet-link">Check my own wallet</Link>
           </Button>
         </div>
       ) : isSample ? null : (
@@ -404,7 +404,7 @@ export default function AnswerDisplay({
         isSample ? (
           <section className="action-block card" aria-label="Protect action">
             <div className="protect-line">
-              <Button asChild size="lg"><Link href={sampleCheckPath} className="btn-primary">Protect {formatMoney(answer.shortBy, currency)}</Link></Button>
+              <Button asChild size="lg"><Link prefetch={false} href={sampleCheckPath} className="btn-primary">Protect {formatMoney(answer.shortBy, currency)}</Link></Button>
               {formatSwapMove(answer) ? <p className="swap-move"><span className="meta">Moves about</span> <span className="sec">{formatSwapMove(answer)}</span></p> : null}
             </div>
             {formatSwapMove(answer) ? <p className="base">{formatProtectExplanation(answer)}{formatSwapSize(answer) ? ` ${formatSwapSize(answer)}` : ''}</p> : null}
@@ -638,7 +638,7 @@ export default function AnswerDisplay({
       <nav className="links-row" aria-label="Check-in tools">{checkInTools}</nav>
 
       <nav className="links-row" aria-label="Answer tools">
-        <Link href="/method">Method</Link>
+        <Link prefetch={false} href="/method">Method</Link>
         <a href={cardPath} target="_blank" rel="noopener noreferrer">Share card</a>
         {/* One click saves the same image: the card is built from the bill and the answer only, never the wallet. */}
         <a href={cardPath} download={`covered-${currency.toLowerCase()}-${answer.inputs.dueDate}.png`}>Download card</a>

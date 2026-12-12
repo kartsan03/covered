@@ -1,15 +1,15 @@
 'use client';
 // The home page's figure: every stretch of the past year for the example as built, each replayed on today's wallet,
 // against the bill (the beam). One column per one or two stretches (the lower value kept), filled with an ordered
-// (Bayer) dither: coral where the wallet falls short of the bill, sky blue where it holds, green once the swap is applied,
-// over a violet floor under the bill.
+// (Bayer) dither: brick where the wallet falls short of the bill, cobalt where it holds, emerald once the swap is
+// applied, over a stone floor under the bill. `compact` (the home stage) drops the reading line and the hint badge.
 // Hover or the arrow keys read one stretch; a click ripples the surface, which then settles back onto the data.
 import { useEffect, useRef, useState } from 'react';
 import { formatDateRange, formatMoney, formatSignedPct } from '../../lib/ui/format.mjs';
 
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
 const W = 172;
-const RGB = { short: [240, 84, 52], hold: [26, 150, 245], after: [34, 168, 82], floor: [124, 108, 255], ink: [30, 30, 30] };
+const RGB = { short: [201, 71, 43], hold: [10, 104, 184], after: [15, 157, 118], floor: [196, 190, 178], ink: [20, 20, 20] };
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -41,7 +41,7 @@ export function waveDomain(values, after, bill) {
   return { lo: lo - span * 0.42, hi: hi + span * 0.12 };
 }
 
-export default function StressWave({ wave, beam, showAfter = false, matches = true, onReset }) {
+export default function StressWave({ wave, beam, showAfter = false, matches = true, onReset, compact = false }) {
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
   const live = useRef({});
@@ -120,13 +120,13 @@ export default function StressWave({ wave, beam, showAfter = false, matches = tr
         const col = e > 0.5 ? RGB.after : RGB.hold;
         const dot = (y, sx = 0) => BAYER4[((y + sx) & 3) * 4 + ((x + sx) & 3)];
         if (short) {
-          // A short stretch: the gap between the bill and where the wallet ends up, in coral.
+          // A short stretch: the gap between the bill and where the wallet ends up, in brick.
           for (let y = beamY + 1; y < yTop; y++) if (0.82 > dot(y)) put(x, y, RGB.short);
         } else {
           // Covered: solid at the surface, fading toward the bill.
           for (let y = yTop + 1; y < beamY; y++) if (1 - 0.6 * ((y - yTop) / Math.max(1, beamY - yTop)) > dot(y)) put(x, y, col);
         }
-        // Under the bill: the violet floor every stretch has to stay above, slowly shimmering.
+        // Under the bill: the stone floor every stretch has to stay above, slowly shimmering.
         for (let y = Math.max(beamY, yTop) + 1; y < H; y++) if (0.16 + 0.4 * ((y - beamY) / Math.max(1, H - beamY)) > dot(y, shift)) put(x, y, RGB.floor);
         put(x, yTop, RGB.ink);
       }
@@ -186,7 +186,7 @@ export default function StressWave({ wave, beam, showAfter = false, matches = tr
   const label = `Each of the past year's ${shown.length} stretches of ${wave.window} days, replayed on this wallet, against the ${formatMoney(beam, currency)} bill: short in ${shortCount === 0 ? 'none' : shortCount}.`;
 
   return (
-    <div className={`wave-fig${matches ? '' : ' is-off'}${showAfter && after ? ' is-after' : ''}`}>
+    <div className={`wave-fig${matches ? '' : ' is-off'}${showAfter && after ? ' is-after' : ''}${compact ? ' is-compact' : ''}`}>
       <div ref={stageRef} className="wave-stage" tabIndex={0} role="group" aria-label="Stress wave: arrow keys read each stretch"
         onPointerMove={e => setHover(columnAt(e))} onPointerLeave={() => setHover(-1)} onClick={e => burst(columnAt(e))}
         onKeyDown={e => {
@@ -197,15 +197,15 @@ export default function StressWave({ wave, beam, showAfter = false, matches = tr
         <canvas ref={canvasRef} className="wave-canvas" role="img" aria-label={label} />
         <span className="wave-beam mono" style={{ top: `${clamp(beamTop, 2, 96).toFixed(2)}%` }}>BILL {formatMoney(beam, currency)}</span>
       </div>
-      <div className="wave-read mono" aria-hidden="true">
+      {compact ? null : <div className="wave-read mono" aria-hidden="true">
         <span className="wave-read-k">{hover >= 0 ? 'STRETCH' : 'WORST STRETCH'} · {formatDateRange(start, end)} {end.slice(0, 4)}</span>
         <span>{formatMoney(v, currency)} left · {formatSignedPct((v / base - 1) * 100)}</span>
         <span className={v < beam ? 'is-short' : 'is-ok'}>{v < beam ? `${formatMoney(beam - v, currency)} short` : `${formatMoney(v - beam, currency)} to spare`}</span>
-      </div>
+      </div>}
       <p className={`wave-count mono${shortCount ? ' is-short' : ' is-ok'}`}>
         SHORT IN {shortCount === 0 ? 'NONE' : shortCount} OF {shown.length} · {wave.window}-DAY STRETCHES
       </p>
-      <span className="art-badge mono" aria-hidden="true">SCRUB · CLICK TO RIPPLE</span>
+      {compact ? null : <span className="art-badge mono" aria-hidden="true">SCRUB · CLICK TO RIPPLE</span>}
       {matches ? null : (
         <button type="button" className="mark-btn wave-reset" onClick={onReset}>Show the example as built</button>
       )}

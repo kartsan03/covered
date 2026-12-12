@@ -22,7 +22,8 @@ export default async function CheckPage({ searchParams }) {
     currency: firstParam(sp.c),
     bill: firstParam(sp.b),
     dueDate: firstParam(sp.d),
-    wallet: firstParam(sp.w),
+    // `wallet` comes from the home page's field: it fills the address and leaves the bill to the reader.
+    wallet: firstParam(sp.w) || firstParam(sp.wallet).trim(),
     fee: firstParam(sp.x),
   };
   const editing = firstParam(sp.edit) === '1';
@@ -93,8 +94,9 @@ export default async function CheckPage({ searchParams }) {
     <StudioBar current="check" />
     <main className="shell studio-main check-page">
       <section className="check-strip">
-        <span className="live-pill mono">Live on-chain check</span>
+        <p className="ticker check-pill"><span>Read-only Solana wallet check:</span><span className="ticker-v">nothing to sign</span></p>
         <h1 className="check-title">Would your wallet still pay this bill if the worst stretch of the past year came back?</h1>
+        <p className="check-sub">Set the bill and the date, connect or paste a wallet, and see the past year&apos;s worst stretch replayed in seconds.</p>
       </section>
 
       <div className="check-split">
@@ -114,7 +116,7 @@ export default async function CheckPage({ searchParams }) {
             <li><span className="rail-dot mono">03</span><span>If the worst one leaves less than the bill, it sizes one swap into a stablecoin to close the gap.</span></li>
           </ol>
           <p className="check-seeded mono"><span className="seed-pill">Seeded example</span>
-            <Link href="/?s=ars">ARS</Link><Link href="/?s=try">TRY</Link><Link href="/?s=php">PHP</Link>
+            <Link prefetch={false} href="/example?s=ars">ARS</Link><Link prefetch={false} href="/example?s=try">TRY</Link><Link prefetch={false} href="/example?s=php">PHP</Link>
           </p>
         </aside>
       </div>

@@ -11,5 +11,5 @@ export default function BackToCheckLink() {
     setPath(readLastCheckPath());
   }, []);
 
-  return path ? <Link href={path}>Back to my check</Link> : null;
+  return path ? <Link prefetch={false} href={path}>Back to my check</Link> : null;
 }

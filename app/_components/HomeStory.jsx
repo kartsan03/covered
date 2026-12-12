@@ -1,39 +1,70 @@
 'use client';
-// The home page's middle: who Covered is for, why a balance is a poor plan for a bill, and what one check does. Plain
-// links (no router import) so it renders the same on the server; the one number arrives as a prop from the data.
+// The home page's middle: the two-tone section header, the two stone cards (the real-wallet finding as a field of
+// dots, and the Protect swap that already ran on mainnet), then who Covered is for. Plain links (no router import) so
+// it renders the same on the server; every number arrives as a prop from the data files.
 import { motion } from 'motion/react';
-import {
-  ArrowLeftRight, BellRing, CalendarRange, CircleHelp, Coins, Droplets, Eye, GraduationCap, HeartHandshake, Laptop,
-  PiggyBank, Repeat2, Share2, Store, TrendingDown,
-} from 'lucide-react';
+import { Coins, GraduationCap, HeartHandshake, Laptop, PiggyBank, Store } from 'lucide-react';
+import { CURRENCIES } from '../../lib/currencies.mjs';
+import CohortField from './CohortField.jsx';
+import { DataMarks } from './Footer.jsx';
+import SwapProofCard from './SwapProofCard.jsx';
 
 const EASE = [0.22, 1, 0.36, 1];
 const inView = (delay = 0) => ({
-  initial: { opacity: 0, y: 28 },
+  initial: { opacity: 0, y: 24 },
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, margin: '0px 0px -10% 0px' },
-  transition: { duration: 0.75, delay, ease: EASE },
+  transition: { duration: 0.7, delay, ease: EASE },
 });
 
+function CornerArrow() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M5 11l6-6M6 5h5v5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const monthYear = iso => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+function CohortCard({ cohort }) {
+  const meta = cohort?._meta;
+  if (!meta?.walletsKept) return null;
+  return (
+    <motion.article className="bento-card bento-cohort" aria-labelledby="cohort-title" {...inView(0.05)}>
+      <header className="bento-head">
+        <h3 className="bento-title" id="cohort-title">Real wallets, replayed. <span>What the worst {meta.windowDays} days would have done.</span></h3>
+        <a className="bento-go" href="/method#real-wallets" aria-label="How the real-wallet study was measured"><CornerArrow /></a>
+      </header>
+      <CohortField cohort={cohort} />
+      <p className="bento-prov">
+        {meta.walletsKept.toLocaleString('en-US')} real wallets from {Number.isInteger(meta.poolsUsed) ? `${meta.poolsUsed} ` : ''}busy Solana pools · measured {monthYear(meta.date)}
+      </p>
+      <DataMarks />
+    </motion.article>
+  );
+}
+
+// Six kinds of people with a bill in cash and money in crypto. Titles stay on one line from phone to desktop.
 const WHO = [
-  ['sky', Laptop, 'Freelancers paid in crypto', 'The invoice lands in SOL or USDC; the bills arrive in pesos, lira or euros. See if this month’s pay still covers them.'],
-  ['magenta', HeartHandshake, 'Families sending money home', 'Keep the next school fee or power bill funded through a bad month for SOL, before the date it is due.'],
-  ['violet', PiggyBank, 'Savers in fast currencies', 'When the peso or the lira moves too, Covered counts it: even USDC can lose ground to a stronger local currency.'],
-  ['green', GraduationCap, 'Students abroad', 'Tuition due in 30 days? Replay every 30-day stretch of the past year on the wallet before paying it.'],
-  ['gold', Store, 'Shops paid on-chain', 'Sales come in as tokens, supplier bills in local money. Check the gap before the invoice is due.'],
-  ['coral', Coins, 'Traders with a bill to pay', 'Small tokens next to a card bill? See what they would really sell for, not what the screen shows.'],
+  [Laptop, 'Freelancers paid in crypto', 'Paid in SOL or USDC, billed in pesos, lira or euros: check this month’s pay against the worst weeks.'],
+  [HeartHandshake, 'Sending money home', 'Keep next month’s school fee or power bill funded, even if SOL has a bad few weeks first.'],
+  [PiggyBank, 'Savers in fast currencies', 'When the peso or the lira moves, Covered counts it: even USDC can lose ground to a stronger currency.'],
+  [GraduationCap, 'Students abroad', 'Tuition due in 30 days? Replay every 30-day stretch of the past year before the transfer.'],
+  [Store, 'Shops paid on-chain', 'Sales arrive as tokens, supplier invoices in local money: see the gap before the invoice is due.'],
+  [Coins, 'Traders with a bill to pay', 'Small tokens next to a card bill? See what Jupiter would really pay for them, not the screen price.'],
 ];
 
 function WhoFor() {
   return (
     <section className="who" id="who" aria-labelledby="who-title">
       <div className="wrap">
-        <motion.p className="eyebrow" {...inView()}>Who is this for?</motion.p>
-        <motion.h2 className="h2 center" id="who-title" {...inView(0.04)}>A bill check for anyone who holds crypto and pays in cash</motion.h2>
+        <motion.h2 className="tt-title" id="who-title" {...inView()}>Built for anyone holding crypto <span>with cash bills ahead.</span></motion.h2>
         <div className="who-grid">
-          {WHO.map(([tone, Icon, title, text], i) => (
-            <motion.article key={title} className="who-card" {...inView(0.05 + (i % 3) * 0.07)} whileHover={{ y: -4 }}>
-              <h3 className="who-title"><Icon className={`ico tone-${tone}`} aria-hidden="true" strokeWidth={2.4} />{title}</h3>
+          {WHO.map(([Icon, title, text], i) => (
+            <motion.article key={title} className="who-cell" {...inView(0.04 + (i % 3) * 0.06)}>
+              <span className="who-ico" aria-hidden="true"><Icon strokeWidth={1.8} /></span>
+              <h3 className="who-title">{title}</h3>
               <p className="who-text">{text}</p>
             </motion.article>
           ))}
@@ -43,74 +74,27 @@ function WhoFor() {
   );
 }
 
-function Problems({ solDrop = null }) {
-  const drop = Number.isFinite(solDrop) ? `${Math.abs(solDrop).toFixed(1)}%` : null;
-  const items = [
-    ['sky', 'Volatile', 'Prices fall after the bill is set', drop ? ` and before it is due: SOL lost ${drop} in its worst 21 days starting in January 2026.` : ' and before it is due.', TrendingDown, { rotate: [0, -12, 0] }],
-    ['magenta', 'Thin', 'A balance is not a sale price', ': small tokens sell for less than the screen shows, and some have no buyer at all.', Droplets, { y: [0, -6, 0] }],
-    ['violet', 'Unclear', 'Nobody says how much is enough', ': a wallet shows today’s total, not the worst weeks a bill has to get through.', CircleHelp, { scale: [1, 1.14, 1] }],
-  ];
-  return (
-    <section className="problems" aria-labelledby="problems-title">
-      <div className="wrap">
-        <motion.h2 className="h2 problems-title" id="problems-title" {...inView()}>A wallet balance is a poor way to plan a bill</motion.h2>
-        <div className="problem-grid">
-          {items.map(([tone, label, lead, rest, Icon, beat], i) => (
-            <motion.article key={label} className="problem" {...inView(0.06 + i * 0.08)}>
-              <p className={`problem-k tone-${tone}`}>{label}</p>
-              <p className="problem-text"><span className="ink">{lead}</span>{rest}</p>
-              <div className={`problem-tile tile-${tone}`}>
-                <motion.span className="problem-ico" animate={beat} transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut', delay: i * 0.4 }}>
-                  <Icon className={`tone-${tone}`} aria-hidden="true" strokeWidth={2.4} />
-                </motion.span>
-              </div>
-            </motion.article>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-const FEATURES = [
-  [[['sky', Eye]], 'Read-only: connect a wallet or paste an address'],
-  [[['sky', CalendarRange], ['magenta', TrendingDown]], 'Every stretch of the past year, not one bad day'],
-  [[['violet', ArrowLeftRight]], 'Sale value from Jupiter quotes, not the screen price'],
-  [[['green', Repeat2], ['sky', Coins]], 'One swap to USDC or EURC, replayed before you sign'],
-  [[['gold', BellRing]], 'A weekly reminder for your calendar'],
-  [[['coral', Share2]], 'A share card that never shows the wallet'],
-];
-
-function Features() {
-  return (
-    <section className="features" aria-labelledby="features-title">
-      <div className="wrap">
-        <motion.h2 className="h2 features-title" id="features-title" {...inView()}>One check.<br />Nothing to sign.</motion.h2>
-        <motion.p className="lead" {...inView(0.05)}>
-          <span className="ink">Covered reads the wallet and never moves it.</span> Every check is free; a swap happens only if you press Protect and sign it in your own wallet.
-        </motion.p>
-        <div className="feature-grid">
-          {FEATURES.map(([chips, text], i) => (
-            <motion.article key={text} className="feature" {...inView(0.05 + (i % 3) * 0.07)} whileHover={{ y: -4 }}>
-              <span className="chips" aria-hidden="true">
-                {chips.map(([tone, Icon]) => <span key={tone} className="chip"><Icon className={`tone-${tone}`} strokeWidth={2.6} /></span>)}
-              </span>
-              <p className="feature-text">{text}</p>
-            </motion.article>
-          ))}
-        </div>
-        <motion.div {...inView(0.1)}><a className="pill-btn" href="/check">Check my wallet</a></motion.div>
-      </div>
-    </section>
-  );
-}
-
-export default function HomeStory({ solDrop = null }) {
+export default function HomeStory({ cohort = null, proof = null }) {
   return (
     <>
+      <section className="how" id="how" aria-labelledby="how-title">
+        <div className="wrap">
+          <motion.h2 className="tt-title" id="how-title" {...inView()}>
+            One wallet check across {CURRENCIES.length} currencies. <span>Non-custodial protection when the math says you&apos;re short.</span>
+          </motion.h2>
+          <motion.div className="tt-actions" {...inView(0.05)}>
+            <a className="btn-ink" href="/check">Check my wallet <span aria-hidden="true">→</span></a>
+            <a className="btn-stone" href="/example">See a worked example</a>
+          </motion.div>
+          <div className="bento">
+            <CohortCard cohort={cohort} />
+            {proof ? (
+              <motion.div className="bento-slot" {...inView(0.12)}><SwapProofCard proof={proof} variant="bento" /></motion.div>
+            ) : null}
+          </div>
+        </div>
+      </section>
       <WhoFor />
-      <Problems solDrop={solDrop} />
-      <Features />
     </>
   );
 }

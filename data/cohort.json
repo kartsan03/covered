@@ -1,19 +1,22 @@
 {
   "_meta": {
-    "date": "2026-12-04",
-    "asOf": "2026-12-04T17:02:52.951Z",
-    "poolsUsed": 20,
-    "tradesRead": 6000,
-    "candidatesFound": 1082,
-    "candidatesTried": 922,
-    "walletsKept": 150,
-    "failedWallets": 1,
+    "date": "2026-12-09",
+    "asOf": "2026-12-09T15:37:49.952Z",
+    "poolsUsed": 899,
+    "tradesRead": 173745,
+    "candidatesFound": 15345,
+    "candidatesTried": 15345,
+    "walletsKept": 4778,
+    "failedWallets": 41,
     "dropped": {
-      "underMinimum": 628,
-      "overMaximum": 44,
-      "shortHistory": 99
+      "underMinimum": 6537,
+      "overMaximum": 675,
+      "shortHistory": 3314
     },
-    "highFrequencyDropped": 197,
+    "calls": 50563,
+    "callBudget": 65000,
+    "stoppedForBudget": false,
+    "highFrequencyDropped": 7073,
     "filters": {
       "walletShowsUsd": {
         "min": 100,
@@ -22,18 +25,20 @@
       "minimumHistoryDays": 30,
       "minimumHistorySaleShare": 0.9,
       "maximumTradesPerAddress": 2,
+      "tradeVolumeMinUsd": 50,
       "anomalousTrades": "excluded",
       "equalSymbolPools": "excluded",
       "nonAsciiLetterPools": "excluded",
-      "requestedWallets": 150,
-      "maximumCandidates": 1096,
-      "poolSort": "h24_volume_usd_desc",
-      "poolPages": [
-        1,
-        2
+      "requestedWallets": 5000,
+      "maximumCandidates": 35000,
+      "poolDiscovery": [
+        "h24_volume_usd_desc",
+        "h24_tx_count_desc",
+        "trending_pools",
+        "top_token_pools"
       ]
     },
-    "seed": "covered-cohort-v1",
+    "seed": "covered-cohort-v3-scaled",
     "holdingsToBill": 1.5,
     "windowDays": 21,
     "historyNote": "CoinGecko keeps about half a year (183 days) of on-chain daily prices; older stretches use that token's own worst 21 days.",
@@ -41,122 +46,122 @@
     "source": "Derived from CoinGecko and GeckoTerminal data"
   },
   "ARS": {
-    "walletsShort": 95,
-    "walletsChecked": 150,
-    "pctShort": 63.33,
-    "medianWorstFallPct": 44.77,
+    "walletsShort": 3727,
+    "walletsChecked": 4778,
+    "pctShort": 78,
+    "medianWorstFallPct": 44.93,
     "sensitivity": [
       {
         "holdingsToBill": 1.25,
-        "walletsShort": 119,
-        "walletsChecked": 150,
-        "pctShort": 79.33
+        "walletsShort": 3987,
+        "walletsChecked": 4778,
+        "pctShort": 83.44
       },
       {
         "holdingsToBill": 2,
-        "walletsShort": 17,
-        "walletsChecked": 150,
-        "pctShort": 11.33
+        "walletsShort": 1145,
+        "walletsChecked": 4778,
+        "pctShort": 23.96
       }
     ]
   },
   "TRY": {
-    "walletsShort": 93,
-    "walletsChecked": 150,
-    "pctShort": 62,
-    "medianWorstFallPct": 44.34,
+    "walletsShort": 3715,
+    "walletsChecked": 4778,
+    "pctShort": 77.75,
+    "medianWorstFallPct": 44.5,
     "sensitivity": [
       {
         "holdingsToBill": 1.25,
-        "walletsShort": 119,
-        "walletsChecked": 150,
-        "pctShort": 79.33
+        "walletsShort": 3967,
+        "walletsChecked": 4778,
+        "pctShort": 83.03
       },
       {
         "holdingsToBill": 2,
-        "walletsShort": 16,
-        "walletsChecked": 150,
-        "pctShort": 10.67
+        "walletsShort": 1120,
+        "walletsChecked": 4778,
+        "pctShort": 23.44
       }
     ]
   },
   "PHP": {
-    "walletsShort": 96,
-    "walletsChecked": 150,
-    "pctShort": 64,
-    "medianWorstFallPct": 45.38,
+    "walletsShort": 3733,
+    "walletsChecked": 4778,
+    "pctShort": 78.13,
+    "medianWorstFallPct": 45.54,
     "sensitivity": [
       {
         "holdingsToBill": 1.25,
-        "walletsShort": 121,
-        "walletsChecked": 150,
-        "pctShort": 80.67
+        "walletsShort": 3993,
+        "walletsChecked": 4778,
+        "pctShort": 83.57
       },
       {
         "holdingsToBill": 2,
-        "walletsShort": 18,
-        "walletsChecked": 150,
-        "pctShort": 12
+        "walletsShort": 1171,
+        "walletsChecked": 4778,
+        "pctShort": 24.51
       }
     ]
   },
   "NGN": {
-    "walletsShort": 100,
-    "walletsChecked": 150,
-    "pctShort": 66.67,
-    "medianWorstFallPct": 46.92,
+    "walletsShort": 3766,
+    "walletsChecked": 4778,
+    "pctShort": 78.82,
+    "medianWorstFallPct": 47.1,
     "sensitivity": [
       {
         "holdingsToBill": 1.25,
-        "walletsShort": 122,
-        "walletsChecked": 150,
-        "pctShort": 81.33
+        "walletsShort": 4014,
+        "walletsChecked": 4778,
+        "pctShort": 84.01
       },
       {
         "holdingsToBill": 2,
-        "walletsShort": 24,
-        "walletsChecked": 150,
-        "pctShort": 16
+        "walletsShort": 1255,
+        "walletsChecked": 4778,
+        "pctShort": 26.27
       }
     ]
   },
   "USD": {
-    "walletsShort": 95,
-    "walletsChecked": 150,
-    "pctShort": 63.33,
-    "medianWorstFallPct": 44.77,
+    "walletsShort": 3722,
+    "walletsChecked": 4778,
+    "pctShort": 77.9,
+    "medianWorstFallPct": 44.93,
     "sensitivity": [
       {
         "holdingsToBill": 1.25,
-        "walletsShort": 119,
-        "walletsChecked": 150,
-        "pctShort": 79.33
+        "walletsShort": 4015,
+        "walletsChecked": 4778,
+        "pctShort": 84.03
       },
       {
         "holdingsToBill": 2,
-        "walletsShort": 17,
-        "walletsChecked": 150,
-        "pctShort": 11.33
+        "walletsShort": 1145,
+        "walletsChecked": 4778,
+        "pctShort": 23.96
       }
     ]
   },
   "EUR": {
-    "walletsShort": 96,
-    "walletsChecked": 150,
-    "pctShort": 64,
-    "medianWorstFallPct": 45.55,
+    "walletsShort": 3737,
+    "walletsChecked": 4778,
+    "pctShort": 78.21,
+    "medianWorstFallPct": 45.72,
     "sensitivity": [
       {
         "holdingsToBill": 1.25,
-        "walletsShort": 122,
-        "walletsChecked": 150,
-        "pctShort": 81.33
+        "walletsShort": 3992,
+        "walletsChecked": 4778,
+        "pctShort": 83.55
       },
       {
         "holdingsToBill": 2,
-        "walletsShort": 19,
-        "walletsChecked": 150,
-        "pctShort": 12.67
+        "walletsShort": 1179,
+        "walletsChecked": 4778,
+        "pctShort": 24.68
       }
     ]
   }

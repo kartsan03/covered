@@ -3,12 +3,16 @@ import test from 'node:test';
 import { shortDrops } from '../lib/engine/replay.mjs';
 import { headlineLines } from '../lib/ui/headline.mjs';
 import { formatHoldingAmount } from '../lib/ui/format.mjs';
+import { parseArgs } from '../scripts/build-cohort.mjs';
+import { cohortRebuildCommand } from '../lib/ui/cohort.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const [ars] = JSON.parse(readFileSync(new URL('../data/samples.json', import.meta.url), 'utf8'));
 const cohort = JSON.parse(readFileSync(new URL('../data/cohort.json', import.meta.url), 'utf8'));
+// The 4 Dec 2026 selection behind the January study (data/cohort.json at c968b90), kept under its date.
+const selection = JSON.parse(readFileSync(new URL('../data/cohort-2026-12-04.json', import.meta.url), 'utf8'));
 const headline = JSON.parse(readFileSync(new URL('../data/headline.json', import.meta.url), 'utf8'));
 const n = v => Math.round(v).toLocaleString('en-US');
 const pct = r => `${Math.abs((r - 1) * 100).toFixed(1)}%`;
@@ -54,14 +58,45 @@ test('README quotes the first sample exactly as data/samples.json has it', () =>
   for (const d of ars.funnel.shortDrops) assert.ok(readme.includes(d.observed ? 'shows in real prices' : 'appears only because'), JSON.stringify(d));
 });
 
-test('README quotes the headline exactly as data/headline.json has it, and the 4 Dec selection as data/cohort.json has it', () => {
+test('README leads with the scaled cohort exactly as data/cohort.json has it, where it stopped and the rebuild command included', () => {
+  const meta = cohort._meta, f = meta.filters, usd = cohort.USD;
+  const sDate = `${day(meta.date)} ${meta.date.slice(0, 4)}`;
+  const at = (row, t) => row.sensitivity.find(s => s.holdingsToBill === t).walletsShort;
+  const command = cohortRebuildCommand(meta);
+  const lists = f.poolDiscovery.length;
+  assert.ok(lists > 1, 'the scaled cohort joins several CoinGecko pool lists');
+  const claims = [
+    `## ${n(meta.walletsKept)} real wallets, the worst ${meta.windowDays} days`,
+    `Holding ${meta.holdingsToBill} times the bill, ${n(usd.walletsShort)} of ${n(usd.walletsChecked)} wallets trading on ${n(meta.poolsUsed)} busy Solana pools would have come up short if the past year's worst ${meta.windowDays} days came back.`,
+    ...['ARS', 'TRY', 'PHP', 'NGN', 'USD', 'EUR'].map(code => `| ${code} | ${n(at(cohort[code], 2))} | ${n(cohort[code].walletsShort)} | ${n(at(cohort[code], 1.25))} | ${cohort[code].medianWorstFallPct.toFixed(1)}% |`),
+    `**Measured on ${sDate}**, sale values from CoinGecko pool reserves (no Jupiter quotes).`,
+    `${n(meta.tradesRead)} trades of $${f.tradeVolumeMinUsd} or more on ${n(meta.poolsUsed)} busy Solana pools from ${lists} CoinGecko pool lists`,
+    `${n(meta.highFrequencyDropped)} addresses that traded ${f.maximumTradesPerAddress + 1} or more times`,
+    `From ${n(meta.candidatesFound)} remaining addresses, ${n(meta.candidatesTried)} were checked to keep ${n(meta.walletsKept)} wallets worth $${n(f.walletShowsUsd.min)} to $${n(f.walletShowsUsd.max)} with at least ${Math.round(f.minimumHistorySaleShare * 100)}% of sale value in tokens with ${f.minimumHistoryDays} or more days of CoinGecko prices.`,
+    `Of the others, ${n(meta.dropped.underMinimum)} held under $${n(f.walletShowsUsd.min)}, ${n(meta.dropped.overMaximum)} held over $${n(f.walletShowsUsd.max)}, ${n(meta.dropped.shortHistory)} had too little price history and ${n(meta.failedWallets)} did not load.`,
+    `\`${command}\``,
+    meta.stoppedForBudget
+      ? `the run asked for ${n(f.requestedWallets)} wallets and stopped at its budget of ${n(meta.callBudget)} data requests with ${n(meta.walletsKept)}.`
+      : `the run asked for ${n(f.requestedWallets)} wallets and ran out of candidates with ${n(meta.walletsKept)}, after ${n(meta.calls)} of its ${n(meta.callBudget)} data requests.`,
+  ];
+  for (const claim of claims) assert.ok(readme.includes(claim), `README is missing cohort claim: ${claim}`);
+  // The headline the home page and /method read is the same USD row.
+  assert.equal(usd.walletsChecked, meta.walletsKept);
+  // The command is one the script accepts, and it asks for what the data says was asked for.
+  const args = parseArgs(command.split(' ').slice(2));
+  assert.equal(args.wallets, f.requestedWallets); assert.equal(args.candidates, f.maximumCandidates);
+  assert.equal(args.pools, meta.poolsUsed); assert.equal(args.discovery, 'wide');
+  assert.equal(args.minTradeUsd, f.tradeVolumeMinUsd); assert.equal(args.callBudget, meta.callBudget); assert.equal(args.seed, meta.seed);
+});
+
+test('README quotes the January study exactly as data/headline.json has it, and its 4 Dec selection as data/cohort-2026-12-04.json has it', () => {
   const hm = headline._meta, rp = headline.realPriceSet;
   const lines = headlineLines(headline);
   const at = t => headline.sensitivity.find(s => s.holdingsToBill === t);
   const hDate = `${day(hm.date)} ${hm.date.slice(0, 4)}`;
   const time = iso => iso.slice(11, 16);
   const claims = [
-    `## ${rp.wallets} trading wallets, one bill`,
+    `## January 2026: ${rp.wallets} wallets with Jupiter quotes`,
     `${lines.lead} ${lines.second}`,
     `**1.5 times the bill:** ${rp.short['1.5']} of ${rp.wallets} wallets would have missed a bill due in ${hm.windowDays} days, in a stretch starting in January 2026. SOL's own fall was ${rp.solShareOfShortfallPct}% of their loss.`,
     `SOL fell ${Math.abs(rp.solOnlyRule.solJanuaryWorstPct)}% in its worst January stretch. Applying that to every token marks all ${rp.solOnlyRule.flaggedAt15} wallets short; replaying each token on the same dates finds ${rp.solOnlyRule.replayShortAt15}. The other ${rp.solOnlyRule.flaggedAt15 - rp.solOnlyRule.replayShortAt15} held`,
@@ -77,14 +112,14 @@ test('README quotes the headline exactly as data/headline.json has it, and the 4
     `**Measured on ${hDate}** (${time(hm.readFrom)} to ${time(hm.readTo)} UTC), in US dollars`,
     `On ${hDate} the same ${hm.walletsReread} were read again: ${hm.walletsKept} still qualified (${hm.dropped.underMinimum} now held under $100 and ${hm.dropped.shortHistory} had too little price history).`,
   ];
-  // The headline counts shortfalls in January stretches; every number in it is from the one 5 Dec dataset.
+  // The study counts shortfalls in January stretches; every number in it is from the one 5 Dec dataset.
   assert.equal(headline.shortAtOnePointFive, at(1.5).walletsShort);
-  const meta = cohort._meta;
+  const meta = selection._meta;
   const sDate = `${day(meta.date)} ${meta.date.slice(0, 4)}`;
   assert.equal(hm.selectedOn, meta.date);
   assert.equal(hm.walletsReread, meta.walletsKept);
   claims.push(
-    `How the wallets were picked, on ${sDate}:`,
+    `How the wallets were picked, on ${sDate} ([data/cohort-2026-12-04.json](data/cohort-2026-12-04.json)):`,
     `${meta.poolsUsed} busiest Solana pools`,
     `${n(meta.tradesRead)} trades`,
     `${n(meta.highFrequencyDropped)} addresses`,
@@ -98,7 +133,14 @@ test('README quotes the headline exactly as data/headline.json has it, and the 4
     `${n(meta.dropped.overMaximum)} held over $${n(meta.filters.walletShowsUsd.max)}`,
     `${n(meta.dropped.shortHistory)} had too little price history`,
   );
-  for (const claim of claims) assert.ok(readme.includes(claim), `README is missing headline claim: ${claim}`);
+  for (const claim of claims) assert.ok(readme.includes(claim), `README is missing study claim: ${claim}`);
+});
+
+test('README names the non-custodial exact-output swap, the Blink route and the mainnet proof card', () => {
+  for (const claim of ['exact-output (`ExactOut`) quote', 'No deposit, no custody, no fee to Covered.', '`/api/actions/protect` is a Solana Action',
+    'dial.to', '(`/#swap-proof`)', '0.25 SOL before, 0.0745 SOL + 9.95 EURC after', 'slot 478,283,730']) {
+    assert.ok(readme.includes(claim), `README is missing: ${claim}`);
+  }
 });
 
 test('README follows Covered voice and wording rules', () => {

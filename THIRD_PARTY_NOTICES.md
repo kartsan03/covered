@@ -56,14 +56,14 @@ from `app/fonts/InterVariable-latin.woff2`. The share card (`/card`) uses two st
 and `Inter-SemiBold.ttf` (600), because the image renderer cannot read a weight axis. The full licence text is in
 `app/fonts/Inter-OFL.txt`.
 
-## Caveat (SIL Open Font License 1.1)
-
-The handwritten face that signs the quotes. Copyright 2014 The Caveat Project Authors
-(https://github.com/googlefonts/caveat). The 600 weight, cut to the Latin range, is in
-`app/fonts/Caveat-SemiBold-latin.woff2`, with the full licence text in `app/fonts/Caveat-OFL.txt`.
-
 ## Geist Mono (SIL Open Font License 1.1)
 
 Sets wallet addresses and transaction signatures. Loaded from the `geist` npm package. Copyright (c) 2023 Vercel, in
 collaboration with basement.studio. The full licence text ships in `node_modules/geist/LICENSE.txt` and at
 https://openfontlicense.org.
+
+## CoinGecko and GeckoTerminal marks
+
+The grey lockups in `public/brand/` are CoinGecko's and GeckoTerminal's own logos, used unchanged as data attribution
+on the share card (`/card`), as CoinGecko's attribution guide allows. They remain the trademarks of their owner and are
+not covered by this repository's licence.
