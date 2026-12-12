@@ -1242,7 +1242,7 @@ test('home hero opens on exactly the first example answer: the question, the one
   // Nothing floats beside it: no holdings chips, no ticker, no proof card, no slot counter, no status dots or pills.
   assert.doesNotMatch(html, /sr-holdings|ticker|float-card|stage|odo|Slot \d|swap-proof|coverage-pill|live-pill|prices-from/);
   // Three measured figures on one hairline strip, read from data/cohort.json, and the market-data credit without a dot.
-  assert.ok(html.includes(`<ul class="fact-strip"><li><b>${cohort._meta.walletsKept.toLocaleString('en-US')}</b><span>Solana wallets checked</span></li><li><b>${Math.round(cohort.USD.pctShort)}%</b><span>fall short of a ${cohort._meta.holdingsToBill}× bill</span></li><li><b>0%</b><span>custody — your wallet signs</span></li></ul>`));
+  assert.ok(html.includes(`<ul class="fact-strip"><li><b>${cohort._meta.walletsKept.toLocaleString('en-US')}</b><span>Solana wallets checked</span></li><li><b>${Math.round(cohort.USD.pctShort)}%</b><span>fell short starting with ${cohort._meta.holdingsToBill}× the bill</span></li><li><b>0%</b><span>custody — your wallet signs</span></li></ul>`));
   assert.match(html, /Market data by <a href="https:\/\/www\.coingecko\.com\/en\/api"[^>]*>CoinGecko<\/a> · <a href="https:\/\/www\.geckoterminal\.com"[^>]*>GeckoTerminal<\/a>/);
 });
 

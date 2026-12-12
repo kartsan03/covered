@@ -1,10 +1,18 @@
 # Covered
 
-![Covered home page](docs/header.png)
+[Check a wallet](https://covered.cryptobebra.xyz) · [Replay the €12 bill](https://covered.cryptobebra.xyz/check?s=eur) · [Inspect the finalized swap](https://solscan.io/tx/3PPYKW3ZyA2kG6XVTnXnSdCk27ZEXPbV24UvCSwLNCHGZAsM4mVm74vD4hSQHg7sGHiqr2i84RZihfqF6Y1GC7Uk)
 
-Will the crypto in your Solana wallet pay your next bill if the past year's worst weeks come back? Covered replays each stretch of the past year on the wallet. If one would leave it short, it sizes the gap and closes it with one Jupiter swap into USDC or EURC, signed in your own wallet.
+A €12 bill was due in 21 days. In the worst historical stretch the wallet would have come up **€4.28 short**.
+After one real swap into EURC, the same test left **€0.22 to spare**. Replay it without connecting a wallet.
 
-**Live app:** _link added at publish_ · **Video:** _link added at publish_
+Covered checks every 21-day stretch in the past year. It estimates the smallest swap needed under those scenarios.
+You sign in your wallet. Future prices can fall further than they did in the test.
+
+| Before the swap · €4.28 short | After the swap · €0.22 spare |
+|---|---|
+| ![Saved euro bill replay before swapping SOL](docs/euro-before.png) | ![Same bill and price history after acquiring EURC](docs/euro-after.png) |
+
+Select either screenshot to inspect the full chart. The replay uses saved balances and historical prices.
 
 ## Verify in 60 seconds
 
@@ -17,8 +25,6 @@ Will the crypto in your Solana wallet pay your next bill if the past year's wors
 | One swap closes the gap | `npm run build && npm start`, open `/` | ARS 20,068 short; Preview after 1 swap: covered, ARS 9,004 to spare |
 
 Node 20.9 or later. To check any wallet, set `COINGECKO_API_KEY` in `.env.local` (server only). Each claim, its commit and its check: [docs/EVIDENCE_LEDGER.md](docs/EVIDENCE_LEDGER.md).
-
-<img src="docs/answer-phone.png" width="260" alt="The home page on a phone"> <img src="docs/check-form-phone.png" width="260" alt="The check form on a phone">
 
 ## 4,778 real wallets, the worst 21 days
 
@@ -68,8 +74,6 @@ How the wallets were picked, on 4 Dec 2026 ([data/cohort-2026-12-04.json](data/c
 - **The local rate matters.** Binance and Bitso paid a median ARS 1,774 per dollar, 9.33% more than CoinGecko's reference rate.
 - **The fix:** swap about 643,119 HUAHUA for 30.59 USDC (HUAHUA caused 79% of the drop in the worst stretch). After that, the same worst 21 days would leave ARS 459,004, above the bill. "Preview after 1 swap" shows that year without sending anything.
 
-![The worked example beside the mainnet swap](docs/answer-desktop.png)
-
 ## How CoinGecko API is used
 
 Every number on an answer comes from CoinGecko; every card that shows one credits CoinGecko and GeckoTerminal.
@@ -96,13 +100,11 @@ Cached: histories per coin per day, prices 5 minutes, balances 60 seconds; at mo
 - **Read-only check:** connect a wallet-standard wallet (Phantom, Solflare) or paste an address. The server reads token accounts (`getTokenAccountsByOwner`, both token programs). A frozen account, a paused or non-transferable Token-2022 token counts as zero, and a transfer fee comes off the sale value.
 - **One swap, non-custodial:** Protect asks Jupiter for an exact-output (`ExactOut`) quote into USDC or EURC, checks mints, amount, 0.5% slippage and no platform fee, and returns the unsigned transaction. The wallet signs and sends it (`solana:signAndSendTransaction`); the app tracks the signature (`getSignatureStatuses`) and re-checks the balances. No deposit, no custody, no fee to Covered.
 - **Blink:** `/api/actions/protect` is a Solana Action (with `actions.json`) that builds the same exact-output swap, unsigned, for any Blink client such as dial.to; the reader's own wallet signs it.
-- **On mainnet:** on 6 Dec 2026 Protect ran from a new wallet through the app's own routes: EUR 4.26 short of a EUR 12 bill, it swapped about 0.174 SOL for 9.95 EURC and came out covered. The home page's swap card (`/#swap-proof`) shows 0.25 SOL before, 0.0745 SOL + 9.95 EURC after, slot 478,283,730, a live re-read from Solana and a 35.5-second-old quote refused before signing. Details: [docs/SWAP-PROOF.md](docs/SWAP-PROOF.md); `node scripts/swap-proof.mjs <signature>` reads it back.
+- **On mainnet:** on 6 Dec 2026 Protect ran from a new wallet through the app's own routes: EUR 4.26 short of a EUR 12 bill at 18:31:47 UTC (the finalized-balance replay at 18:33:48 UTC shows EUR 4.28 after prices moved), it swapped about 0.174 SOL for 9.95 EURC and came out covered. The home page's swap card (`/#swap-proof`) shows 0.25 SOL before, 0.0745 SOL + 9.95 EURC after, slot 478,283,730, a live re-read from Solana and a 35.5-second-old quote refused before signing. Details: [docs/SWAP-PROOF.md](docs/SWAP-PROOF.md); `node scripts/swap-proof.mjs <signature>` reads it back.
 
 ## Check it yourself
 
 [scripts/recheck.mjs](scripts/recheck.mjs) reimplements the method from its description alone, reading only `data/recheck.json` and `data/samples.json`. Without a key it rebuilds each example's worst stretch and recounts 40 of 79; with `COINGECKO_DEMO_API_KEY` it refetches every price series (281 checks, 0 failures on 6 Dec 2026).
-
-<img src="docs/share-card.png" width="420" alt="The share card, with no wallet address">
 
 ## Where it can be wrong
 

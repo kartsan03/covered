@@ -1252,6 +1252,7 @@ a { text-underline-offset: 3px; }
 .action-hint { margin: 9px 0 0; color: var(--sky-ink); font-size: 13px; line-height: 1.4; }
 .action-btn { height: 46px; padding: 0 18px; font-size: 15px; flex: 0 0 auto; background: var(--sky-ink); }
 .action-btn:hover { background: #084e94; }
+.proof-jump { display: inline-block; padding: 14px 0 4px; font-weight: 600; color: var(--ink-0); text-decoration: underline; text-underline-offset: 4px; }
 .hero-quiet { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 14px 0 0; color: var(--ink-dim); font-size: 14px; line-height: 20px; }
 .hero-quiet a { color: var(--ink-0); font-weight: 500; text-decoration: underline; text-decoration-color: rgba(20, 20, 20, 0.25); }
 .hero-quiet a:hover { text-decoration-color: currentColor; }

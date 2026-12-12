@@ -57,8 +57,9 @@ export default function HomeHero({ samples = [], initialId = null, waves = {}, c
         <div className="wrap hero-copy">
           <motion.h1 className="hero-title" id="hero-title" {...rise(0)}><span>Will your crypto pay the bill?</span> <span>Know before it drops.</span></motion.h1>
           <motion.p className="hero-sub" {...rise(1)}>
-            Replay the past year&apos;s worst 21 days on any Solana wallet — then size one non-custodial swap before your bill is due.
+            A €12 bill. A wallet €4.28 short in its worst 21 days. One swap left €0.22 to spare.
           </motion.p>
+          <Link className="proof-jump" prefetch={false} href="/check?s=eur">Replay the €12 bill without connecting →</Link>
           <motion.div className="hero-action" {...rise(2)}><ActionBar id="hero-wallet" promptOnEmpty /></motion.div>
           <motion.div className="hero-quiet" {...rise(3)}>
             <WalletConnectButton variant="inline" />
@@ -109,7 +110,7 @@ export default function HomeHero({ samples = [], initialId = null, waves = {}, c
         <div className="wrap">
           <ul className="fact-strip">
             {kept ? <li><b>{kept.toLocaleString('en-US')}</b><span>Solana wallets checked</span></li> : null}
-            {usd && kept ? <li><b>{Math.round(usd.pctShort)}%</b><span>fall short of a {cohort._meta.holdingsToBill}× bill</span></li> : null}
+            {usd && kept ? <li><b>{Math.round(usd.pctShort)}%</b><span>fell short starting with {cohort._meta.holdingsToBill}× the bill</span></li> : null}
             <li><b>0%</b><span>custody — your wallet signs</span></li>
           </ul>
           <p className="fact-note">
