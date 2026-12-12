@@ -2,13 +2,13 @@
 
 ![Value after each of 344 historical windows, before and after one SOL to EURC swap](docs/header.png)
 
-[Check a wallet](https://covered.cryptobebra.xyz) · [Replay the €12 bill](https://covered.cryptobebra.xyz/check?s=eur) · [Inspect the finalized swap](https://solscan.io/tx/3PPYKW3ZyA2kG6XVTnXnSdCk27ZEXPbV24UvCSwLNCHGZAsM4mVm74vD4hSQHg7sGHiqr2i84RZihfqF6Y1GC7Uk)
+[Check a wallet](https://covered.cryptobebra.xyz) · [Replay the €12 bill](https://covered.cryptobebra.xyz/check?s=eur#replay) · [Inspect the finalized swap](https://solscan.io/tx/3PPYKW3ZyA2kG6XVTnXnSdCk27ZEXPbV24UvCSwLNCHGZAsM4mVm74vD4hSQHg7sGHiqr2i84RZihfqF6Y1GC7Uk)
 
 Could a wallet holding 0.25 SOL still pay a **€12 bill in 21 days**? Covered replayed the same bill against
 344 historical windows. The wallet fell short in **66**. After a [finalized swap](docs/SWAP-PROOF.md) into
 9.95 EURC, it fell short in **zero**. The worst result moved from €7.72 to €12.22.
 
-[Open the saved replay](https://covered.cryptobebra.xyz/check?s=eur) and switch between the two balances.
+[Open the saved replay](https://covered.cryptobebra.xyz/check?s=eur#replay) and switch between the two balances.
 No wallet connection required. The swap happened on mainnet. The stress test uses historical prices,
 and future losses can be larger.
 
@@ -112,7 +112,7 @@ Cached: histories per coin per day, prices 5 minutes, balances 60 seconds; at mo
 ## Setup
 
 Use Node 20.9 or later. Run `npm ci` and `npm run dev`, then open
-[the saved bill](http://localhost:3000/check?s=eur). For live balances, copy [.env.example](.env.example)
+[the saved bill](http://localhost:3000/check?s=eur#replay). For live balances, copy [.env.example](.env.example)
 to `.env.local` and set the CoinGecko key on the server. No secret belongs in the browser.
 
 ## Built during the hackathon

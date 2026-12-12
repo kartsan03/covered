@@ -87,10 +87,11 @@ export default function CheckResultShell({ answer: original, preset, wave, check
   return (
     <SwapResultContext.Provider value={{ onProtected }}>
       <section className="check-workbench card" aria-label={preset ? 'Worked example' : 'Check result'}>
-        <header className="cr-head">
+        <header className="cr-head" id={preset ? 'replay' : undefined}>
           <p className="cr-context">{context}</p>
           <Verdict className="verdict check-number" short={short} amount={formatMoney(short ? side.shortBy : side.spare, currency)} />
           <p className="cr-sub">{formatLowestWindow(worst, currency, shortCount, count)}</p>
+          {preset?.signature ? <p className="cr-sub">Replay with CoinGecko prices · No wallet needed</p> : null}
         </header>
 
         <div className="cr-chart">
@@ -112,6 +113,7 @@ export default function CheckResultShell({ answer: original, preset, wave, check
                 <button type="button" className="sr-toggle" aria-pressed={showAfter} onClick={() => setPreview(!showAfter)}>
                   {showAfter ? 'View before swap' : 'Preview after swap'}
                 </button>
+                {preset?.signature && tx ? <a className="check-text-link" href={tx} target="_blank" rel="noopener noreferrer">Mainnet transaction on Solscan <ArrowUpRight aria-hidden="true" /></a> : null}
                 {canProtect ? <ProtectFlow answer={answer} checkedWallet={wallet} compact startLabel="Protect in wallet" /> : null}
               </div>
             </>
@@ -130,7 +132,6 @@ export default function CheckResultShell({ answer: original, preset, wave, check
             {proposed ? <p>After the swap, the lowest {days}-day window is {formatMoney(proposed.worstStretch, currency)}.</p> : null}
             {formatProtectLimitReason(answer) ? <p>{formatProtectLimitReason(answer)}</p> : null}
             <p>Jupiter quotes an exact-output swap; Covered returns it unsigned and your wallet signs it. Nothing is deposited.</p>
-            {preset?.signature && tx ? <a className="check-text-link" href={tx} target="_blank" rel="noopener noreferrer">Mainnet transaction on Solscan <ArrowUpRight aria-hidden="true" /></a> : null}
             {blink ? <a className="check-text-link" href={blink} target="_blank" rel="noopener noreferrer">Open Blink on dial.to <ArrowUpRight aria-hidden="true" /></a>
               : <p>On the public site, the same swap also opens as a Blink.</p>}
           </div>
