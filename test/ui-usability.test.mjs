@@ -1077,7 +1077,7 @@ test('the checker starts on a plain example with one heading, one verdict and on
   assert.match(initial, /<p class="cr-context">Worked example · ARS 450,000 bill · 21 days · Original 27 Dec bill<\/p>/);
   assert.match(initial, /<p class="cr-sub">Lowest past year: ARS 429,932 · short in 1 of 344 windows<\/p>/);
   assert.match(initial, /<b>Cover the gap<\/b><span>Swap 643,119 HUAHUA → 30\.59 USDC<\/span>/);
-  assert.match(initial, /Preview after swap/);
+  assert.match(initial, /class="sr-toggle"[^>]*disabled[^>]*>Loading replay…<\/button>/);
   // Secondary detail folds away, in this order, under the action.
   assert.deepEqual([...initial.matchAll(/<summary>([^<]+)<\/summary>/g)].map(m => m[1]), ['Holdings (3 tokens)', 'Swap &amp; Blink details', 'Replay &amp; price details']);
   const tryReplay = await page({ s: 'try' });
@@ -1085,6 +1085,8 @@ test('the checker starts on a plain example with one heading, one verdict and on
   assert.doesNotMatch(tryReplay, /TRY wallet/);
   assert.match(tryReplay, /<p class="cr-context">Worked example · TRY [\d,]+ bill · \d+ days · Original \d+ \w+ bill<\/p>/);
   const proofReplay = await page({ s: 'eur' });
+  assert.match(proofReplay, /id="replay"/);
+  assert.match(proofReplay, /class="sr-toggle"[^>]*disabled[^>]*>Loading replay…<\/button>/);
   assert.doesNotMatch(proofReplay, BACKEND_COPY);
   assert.match(proofReplay, /<a href="\/check\?s=eur" aria-current="true">EUR<\/a>/);
   assert.match(proofReplay, /Lowest past year: EUR 7\.72 · short in 66 of 344 windows/);
@@ -1937,6 +1939,9 @@ test('a confirmed partial swap can still preview its follow-up swap, the share l
   Object.assign(partial, { shortBy: 20_000 });
   partial.protect.after = { ...partial.protect.after, verdict: 'covered', shortBy: 0, spare: 1_500, worstStretch: 451_500 };
   const shell = mountable('_components/CheckResultShell.jsx', { answer: wallet, checkedWallet: ACCOUNT }, shellStubs);
+  shell.render();
+  shell.mount();
+  assert.equal(shell.find(node => node.props?.className === 'sr-toggle').props.disabled, false);
   const onProtected = shell.find(node => node.props?.value?.onProtected).props.value.onProtected;
   const toggle = () => shell.find(node => isButton(node) && node.props.className === 'sr-toggle');
   const verdict = () => shell.html().match(/<p class="verdict check-number"[^>]*>.*?<span class="v-amt">([^<]+)<\/span>/)[1];

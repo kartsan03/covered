@@ -39,10 +39,15 @@ function HoldingsTable({ holdings, currency }) {
 
 export default function CheckResultShell({ answer: original, preset, wave, checkedWallet }) {
   const [postSwap, setPostSwap] = useState(null);
+  // Server-rendered results can be read before the replay button can respond.
+  const [ready, setReady] = useState(false);
   const [preview, setPreview] = useState(false);
   // dial.to opens the Blink for browser visitors on a public origin; a local server has no Blink link.
   const [blink, setBlink] = useState(null);
-  useEffect(() => { setBlink(blinkUrl(typeof window !== 'undefined' ? window.location : null)); }, []);
+  useEffect(() => {
+    setBlink(blinkUrl(typeof window !== 'undefined' ? window.location : null));
+    setReady(true);
+  }, []);
   const answer = postSwap?.answer || original;
   const { inputs, funnel, protect } = answer;
   const { currency, bill, window: days, dueDate, exchangeFeePct } = inputs;
@@ -110,8 +115,8 @@ export default function CheckResultShell({ answer: original, preset, wave, check
                 <span>{executedToken ? `SOL → ${formatTokenAmount(executedToken.amount, executedToken.symbol)} ${executedToken.symbol} · finalized on Solana` : moves ? `Swap ${moves}` : 'One swap into a stablecoin'}</span>
               </p>
               <div className="cr-buttons">
-                <button type="button" className="sr-toggle" aria-pressed={showAfter} onClick={() => setPreview(!showAfter)}>
-                  {showAfter ? 'View before swap' : 'Preview after swap'}
+                <button type="button" className="sr-toggle" disabled={!ready} aria-pressed={showAfter} onClick={() => setPreview(!showAfter)}>
+                  {!ready ? 'Loading replay…' : showAfter ? 'View before swap' : 'Preview after swap'}
                 </button>
                 {preset?.signature && tx ? <a className="check-text-link" href={tx} target="_blank" rel="noopener noreferrer">Mainnet transaction on Solscan <ArrowUpRight aria-hidden="true" /></a> : null}
                 {canProtect ? <ProtectFlow answer={answer} checkedWallet={wallet} compact startLabel="Protect in wallet" /> : null}
