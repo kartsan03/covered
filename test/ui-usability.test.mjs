@@ -481,9 +481,17 @@ test('check page passes currentPath on error so an unchanged retry can refresh a
   });
 
   const searchParams = Promise.resolve({ c: 'ARS', b: '3000000', d: '2026-12-23', w: validWallet });
+  const invalid = renderToStaticMarkup(await CheckPage({ searchParams: Promise.resolve({ c: 'EUR', b: '12', d: '2026-12-23', w: 'invalid' }) }));
+  assert.match(invalid, /No result yet/);
+  assert.doesNotMatch(invalid, /data-view="seeded"/);
+  assert.equal(capturedFormProps.activePreset, null);
+  assert.equal(capturedFormProps.initial.wallet, 'invalid');
+  assert.equal(calls, 0);
   const firstHtml = renderToStaticMarkup(await CheckPage({ searchParams }));
   assert.match(firstHtml, /data-view="form"/);
-  assert.match(firstHtml, /data-view="seeded"/);
+  assert.doesNotMatch(firstHtml, /data-view="seeded"/);
+  assert.match(firstHtml, /No result yet/);
+  assert.equal(capturedFormProps.activePreset, null);
   assert.equal(capturedFormProps.formError, 'Price data is unavailable. Please try again.');
   assert.equal(capturedFormProps.currentPath, `/check?c=ARS&b=3000000&d=2026-12-23&w=${validWallet}`);
 

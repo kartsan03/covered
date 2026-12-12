@@ -92,8 +92,15 @@ export default async function CheckPage({ searchParams }) {
         </header>
         <div className="check-split">
           <CheckForm initial={initial} minDate={bounds.min} maxDate={bounds.max} errors={fieldErrors} formError={formError}
-            currentPath={currentPath} presets={presets.map(({ id, label }) => ({ id, label }))} activePreset={answer || awaiting ? null : preset?.id} />
-          {awaiting ? <WalletReady wallet={raw.wallet} /> : answer || preset ? (
+            currentPath={currentPath} presets={presets.map(({ id, label }) => ({ id, label }))} activePreset={submitted || awaiting ? null : preset?.id} />
+          {submitted && !answer ? (
+            <section className="check-workbench card" aria-label="Check result" role="status">
+              <header className="cr-head">
+                <h2 className="verdict check-number">No result yet</h2>
+                <p className="cr-sub">{formError ? 'Your details are still here. Try Check wallet again in a minute.' : 'Correct the highlighted fields, then select Check wallet.'}</p>
+              </header>
+            </section>
+          ) : awaiting ? <WalletReady wallet={raw.wallet} /> : answer || preset ? (
             <CheckResultShell key={answer ? `wallet:${currentPath}:${answer.asOf}` : preset.id}
               answer={answer || preset.answer} preset={answer ? null : { id: preset.id, label: preset.label, signature: preset.signature }}
               wave={answer ? null : getStretchWave(preset.id)} checkedWallet={answer ? raw.wallet.trim() : null} />
