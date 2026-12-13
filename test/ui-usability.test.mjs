@@ -1089,8 +1089,9 @@ test('the checker starts on a plain example with one heading, one verdict and on
   assert.match(proofReplay, /class="sr-toggle"[^>]*disabled[^>]*>Loading replay…<\/button>/);
   assert.doesNotMatch(proofReplay, BACKEND_COPY);
   assert.match(proofReplay, /<a href="\/check\?s=eur" aria-current="true">EUR<\/a>/);
-  assert.match(proofReplay, /Lowest past year: EUR 7\.72 · short in 66 of 344 windows/);
-  assert.match(proofReplay, /SOL → 9\.95 EURC · finalized/);
+  assert.match(proofReplay, /The wallet fell short in 66 of 344 past 21-day periods. The lowest balance was EUR 7\.72/);
+  assert.match(proofReplay, /CoinGecko replay · No wallet needed/);
+  assert.match(proofReplay, /We swapped SOL for 9\.95 EURC, a token tied to the euro/);
   // The home hero says what it costs to try, and links the worked example.
   const { view } = hero();
   assert.doesNotMatch(view.html(), BACKEND_COPY);

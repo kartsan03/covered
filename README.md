@@ -1,27 +1,31 @@
 # Covered
 
+Could your crypto still cover a €12 bill after a bad three weeks? [Try the example](https://covered.cryptobebra.xyz/check?s=eur#replay) without connecting a wallet.
+
 ![Value after each of 344 historical windows, before and after one SOL to EURC swap](docs/header.png)
 
 [Check a wallet](https://covered.cryptobebra.xyz) · [Replay the €12 bill](https://covered.cryptobebra.xyz/check?s=eur#replay) · [Inspect the finalized swap](https://solscan.io/tx/3PPYKW3ZyA2kG6XVTnXnSdCk27ZEXPbV24UvCSwLNCHGZAsM4mVm74vD4hSQHg7sGHiqr2i84RZihfqF6Y1GC7Uk)
 
-Could a wallet holding 0.25 SOL still pay a **€12 bill in 21 days**? Covered replayed the same bill against
-344 historical windows. The wallet fell short in **66**. After a [finalized swap](docs/SWAP-PROOF.md) into
-9.95 EURC, it fell short in **zero**. The worst result moved from €7.72 to €12.22.
+Covered used CoinGecko prices to replay a wallet holding 0.25 SOL through 344 historical periods of 21 days. The wallet fell short in **66**. After a [finalized swap](docs/SWAP-PROOF.md) into
+9.95 EURC, a token tied to the euro, it fell short in **zero**. The worst result moved from €7.72 to €12.22.
 
-[Open the saved replay](https://covered.cryptobebra.xyz/check?s=eur#replay) and switch between the two balances.
-No wallet connection required. The swap happened on mainnet. The stress test uses historical prices,
+Choose **View after swap**, then **View before swap** to compare balances. The swap happened on mainnet. The stress test uses historical prices,
 and future losses can be larger.
 
 | Before the swap · €4.28 short | After the swap · €0.22 spare |
 |---|---|
 | ![Saved euro bill replay before swapping SOL](docs/euro-before.png) | ![Same bill and price history after acquiring EURC](docs/euro-after.png) |
 
-Select either screenshot to inspect the full chart. The replay uses saved balances and historical prices.
+The [transaction record](docs/SWAP-PROOF.md) shows a €4.26 shortfall and €0.21 to spare in the original checks.
+The saved comparison uses one price history for both balances, giving €4.28 short before the swap and €0.22 to spare afterward.
 
 **What if a quote expires?** The [stale quote test](docs/SWAP-PROOF.md#a-quote-that-was-too-old-refused)
 held a second quote for 35.5 seconds. The 30-second limit stopped it before signing.
 
 ## Verify in 60 seconds
+
+After `npm ci`, run `npm run dev` and open [the local replay](http://localhost:3000/check?s=eur#replay).
+The same €12 bill goes from **€4.28 short** to **€0.22 spare**. This saved example needs no API key.
 
 | Claim | Run or open | You see |
 |---|---|---|

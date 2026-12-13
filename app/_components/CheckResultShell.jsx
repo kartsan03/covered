@@ -95,8 +95,12 @@ export default function CheckResultShell({ answer: original, preset, wave, check
         <header className="cr-head" id={preset ? 'replay' : undefined}>
           <p className="cr-context">{context}</p>
           <Verdict className="verdict check-number" short={short} amount={formatMoney(short ? side.shortBy : side.spare, currency)} />
-          <p className="cr-sub">{formatLowestWindow(worst, currency, shortCount, count)}</p>
-          {preset?.signature ? <p className="cr-sub">Replay with CoinGecko prices · No wallet needed</p> : null}
+          {executedToken ? (
+            <>
+              <p className="cr-sub">{`The wallet ${shortCount ? `fell short in ${shortCount} of` : 'covered the bill in all'} ${count} past ${days}-day periods. The lowest balance was ${formatMoney(worst, currency)}.`}</p>
+              <p className="cr-sub">CoinGecko replay · No wallet needed</p>
+            </>
+          ) : <p className="cr-sub">{formatLowestWindow(worst, currency, shortCount, count)}</p>}
         </header>
 
         <div className="cr-chart">
@@ -111,14 +115,14 @@ export default function CheckResultShell({ answer: original, preset, wave, check
           {proposed ? (
             <>
               <p className="cr-move">
-                <b>{answer.verdict === 'short' ? 'Cover the gap' : 'Swap'}</b>
-                <span>{executedToken ? `SOL → ${formatTokenAmount(executedToken.amount, executedToken.symbol)} ${executedToken.symbol} · finalized on Solana` : moves ? `Swap ${moves}` : 'One swap into a stablecoin'}</span>
+                <b>{executedToken ? 'What changed?' : answer.verdict === 'short' ? 'Cover the gap' : 'Swap'}</b>
+                <span>{executedToken ? `We swapped SOL for ${formatTokenAmount(executedToken.amount, executedToken.symbol)} EURC, a token tied to the euro.` : moves ? `Swap ${moves}` : 'One swap into a stablecoin'}</span>
               </p>
               <div className="cr-buttons">
                 <button type="button" className="sr-toggle" disabled={!ready} aria-pressed={showAfter} onClick={() => setPreview(!showAfter)}>
-                  {!ready ? 'Loading replay…' : showAfter ? 'View before swap' : 'Preview after swap'}
+                  {!ready ? 'Loading replay…' : showAfter ? 'View before swap' : executedToken ? 'View after swap' : 'Preview after swap'}
                 </button>
-                {preset?.signature && tx ? <a className="check-text-link" href={tx} target="_blank" rel="noopener noreferrer">Mainnet transaction on Solscan <ArrowUpRight aria-hidden="true" /></a> : null}
+                {preset?.signature && tx ? <a className="check-text-link" href={tx} target="_blank" rel="noopener noreferrer">Verify the swap on Solscan <ArrowUpRight aria-hidden="true" /></a> : null}
                 {canProtect ? <ProtectFlow answer={answer} checkedWallet={wallet} compact startLabel="Protect in wallet" /> : null}
               </div>
             </>

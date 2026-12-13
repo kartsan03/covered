@@ -59,7 +59,7 @@ export default function HomeHero({ samples = [], initialId = null, waves = {}, c
           <motion.p className="hero-sub" {...rise(1)}>
             A €12 bill. A wallet €4.28 short in its worst 21 days. One swap left €0.22 to spare.
           </motion.p>
-          <Link className="proof-jump" prefetch={false} href="/check?s=eur">Replay the €12 bill without connecting →</Link>
+          <Link className="proof-jump" prefetch={false} href="/check?s=eur#replay">Replay the €12 bill without connecting →</Link>
           <motion.div className="hero-action" {...rise(2)}><ActionBar id="hero-wallet" promptOnEmpty /></motion.div>
           <motion.div className="hero-quiet" {...rise(3)}>
             <WalletConnectButton variant="inline" />
