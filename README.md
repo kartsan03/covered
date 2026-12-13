@@ -136,3 +136,7 @@ swap preview, proof transaction and independent recalculation were built during 
 - The samples are made-up holdings priced live; busy-pool traders are not all Solana users.
 
 Data provided by CoinGecko. On-chain data provided by GeckoTerminal.
+
+## License
+
+MIT License. See [LICENSE](LICENSE).
