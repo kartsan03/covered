@@ -56,7 +56,7 @@ export default async function CheckPage({ searchParams }) {
   let answer = null;
 
   if (submitted) {
-    const validated = validateCheckParams({ c: raw.currency || 'ARS', b: raw.bill, d: raw.dueDate, w: raw.wallet, x: raw.fee });
+    const validated = validateCheckParams({ c: raw.currency || 'USD', b: raw.bill, d: raw.dueDate, w: raw.wallet, x: raw.fee });
     if (!validated.ok) {
       fieldErrors = validated.errors;
     } else {
@@ -74,7 +74,7 @@ export default async function CheckPage({ searchParams }) {
     }
   }
 
-  const currentPath = submitted ? buildCheckSubmission({ ...raw, currency: raw.currency || 'ARS', exchangeFeePct: raw.fee }) : '';
+  const currentPath = submitted ? buildCheckSubmission({ ...raw, currency: raw.currency || 'USD', exchangeFeePct: raw.fee }) : '';
   const seedForm = !submitted && !editing && preset && (!raw.wallet || requested) && !raw.currency && !raw.bill && !raw.dueDate;
   const initial = seedForm ? {
     ...raw,
@@ -97,7 +97,7 @@ export default async function CheckPage({ searchParams }) {
             <section className="check-workbench card" aria-label="Check result" role="status">
               <header className="cr-head">
                 <h2 className="verdict check-number">No result yet</h2>
-                <p className="cr-sub">{formError ? 'Your details are still here. Try Check wallet again in a minute.' : 'Correct the highlighted fields, then select Check wallet.'}</p>
+                <p className="cr-sub">{formError || 'Correct the highlighted fields, then select Check wallet.'}</p>
               </header>
             </section>
           ) : awaiting ? <WalletReady wallet={raw.wallet} /> : answer || preset ? (

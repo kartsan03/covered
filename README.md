@@ -6,7 +6,7 @@ Could your crypto still cover a €12 bill after a bad three weeks? [Try the exa
 
 [Watch 49s demo](https://youtu.be/W-MghRLo5rI) · [Check a wallet](https://covered.cryptobebra.xyz) · [Replay the €12 bill](https://covered.cryptobebra.xyz/check?s=eur#replay) · [Inspect the finalized swap](https://solscan.io/tx/3PPYKW3ZyA2kG6XVTnXnSdCk27ZEXPbV24UvCSwLNCHGZAsM4mVm74vD4hSQHg7sGHiqr2i84RZihfqF6Y1GC7Uk)
 
-Covered used CoinGecko prices to replay a wallet holding 0.25 SOL through 344 **overlapping** 21-day historical windows (starting one day apart across the past year). The wallet fell short in **66 of 344 overlapping windows** — spanning **4 separate calendar-disjoint stress episodes** (Jan–Feb, Mar, May–Jun, Oct–Dec; at most **6 non-overlapping 21-day windows**). After a [finalized swap](docs/SWAP-PROOF.md) into
+Covered used CoinGecko prices to replay a wallet holding 0.25 SOL through 344 **overlapping** 21-day historical windows (starting one day apart across the past year). The wallet fell short in **66 of 344 overlapping windows**, in **4 separate drops** (Jan–Feb, Mar, May–Jun, Oct–Dec). After a [finalized swap](docs/SWAP-PROOF.md) into
 9.95 EURC, a token tied to the euro, it fell short in **zero**. The worst result moved from €7.72 to €12.22. These are historical replay counts, not a forward probability of missing a bill.
 
 Choose **View after swap**, then **View before swap** to compare balances. The swap happened on mainnet. The stress test uses historical prices,
@@ -22,20 +22,19 @@ The saved comparison uses one price history for both balances, giving €4.28 sh
 **What if a quote expires?** The [stale quote test](docs/SWAP-PROOF.md#a-quote-that-was-too-old-refused)
 held a second quote for 35.5 seconds. The 30-second limit stopped it before signing.
 
-## Verify in 60 seconds
+## Verify in a few minutes
 
-After `npm ci`, run `npm run dev` and open [the local replay](http://localhost:3000/check?s=eur#replay).
-The same €12 bill goes from **€4.28 short** to **€0.22 spare**. This saved example needs no API key.
+The first two checks run in under a second with Node 20.9+ and no install or API key. After `npm ci`, `npm run dev` opens [the local replay](http://localhost:3000/check?s=eur#replay), where the same €12 bill goes from **€4.28 short** to **€0.22 spare**.
 
 | Claim | Run or open | You see |
 |---|---|---|
+| 3,722 of 4,778 real wallets short | `node -e "const c=require('./data/cohort.json');console.log(c._meta.walletsKept,c.USD)"` | The home page's counts (no install, no key) |
+| January study recounted | `node scripts/recheck.mjs --cohort` | 2, 40, 54 of 79 from a second implementation (no install, no key) |
 | Tested offline | `npm ci && npm test` | Every test passes; no key, no wallet |
-| 3,722 of 4,778 real wallets short | `node -e "const c=require('./data/cohort.json');console.log(c._meta.walletsKept,c.USD)"` | The home page's counts |
-| January study recounted | `node scripts/recheck.mjs --cohort` | 2, 40, 54 of 79 from a second implementation |
 | Protect ran on mainnet | [Solscan](https://solscan.io/tx/3PPYKW3ZyA2kG6XVTnXnSdCk27ZEXPbV24UvCSwLNCHGZAsM4mVm74vD4hSQHg7sGHiqr2i84RZihfqF6Y1GC7Uk) | 0.25 SOL in, 0.0745 SOL + 9.95 EURC out, slot 478,283,730 |
-| One swap closes the gap | `npm run build && npm start`, open `/` | ARS 20,068 short; Preview after 1 swap: covered, ARS 9,004 to spare |
+| One swap closes the gap | `npm run build && npm start`, open `/` | EUR €4.28 short (or ARS 20,068 short on the ARS tab); Preview after swap: covered |
 
-Node 20.9 or later. To check any wallet, set `COINGECKO_API_KEY` in `.env.local` (server only). Each claim, its commit and its check: [docs/EVIDENCE_LEDGER.md](docs/EVIDENCE_LEDGER.md).
+Node 20.9 or later. To check any wallet locally, set `COINGECKO_API_KEY` in `.env.local` to a CoinGecko **Pro / Analyst** key (server only; a free Demo key does not work). `scripts/recheck.mjs` accepts `COINGECKO_PRO_API_KEY` or `COINGECKO_DEMO_API_KEY`. Each claim, its commit and its check: [docs/EVIDENCE_LEDGER.md](docs/EVIDENCE_LEDGER.md).
 
 ## 4,778 real wallets, the worst 21 days
 
@@ -53,8 +52,9 @@ Holding 1.5 times the bill, 3,722 of 4,778 wallets trading on 899 busy Solana po
 | EUR | 1,179 | 3,737 | 3,992 | 45.7% |
 
 - **Measured on 9 Dec 2026**, sale values from CoinGecko pool reserves (no Jupiter quotes).
-- **Which wallets:** 173,745 trades of $50 or more on 899 busy Solana pools from 4 CoinGecko pool lists, less trades flagged as anomalous and 7,073 addresses that traded 3 or more times (likely automated). From 15,345 remaining addresses, 15,345 were checked to keep 4,778 wallets worth $100 to $25,000 with at least 90% of sale value in tokens with 30 or more days of CoinGecko prices. Of the others, 6,537 held under $100, 675 held over $25,000, 3,314 had too little price history and 41 did not load.
-- **Where it stopped:** the run asked for 5,000 wallets and ran out of candidates with 4,778, after 50,563 of its 65,000 data requests. Addresses are never published.
+- **Which wallets:** 173,745 trades of $50 or more on 899 busy Solana pools from 4 CoinGecko pool lists, less trades flagged as anomalous and 7,073 addresses that traded 3 or more times (likely automated). All 15,345 remaining addresses were checked to keep 4,778 wallets worth $100 to $25,000 with at least 90% of sale value in tokens with 30 or more days of CoinGecko prices. Of the others, 6,537 held under $100, 675 held over $25,000, 3,314 had too little price history and 41 did not load.
+- **Where it stopped:** the run asked for 5,000 wallets and ran out of candidates with 4,778, after 50,563 of its 65,000 data requests.
+- **Why aggregates only:** these are real people's wallets, so addresses are never published. To see the method on wallets anyone can recompute without a key, rerun the January study (`node scripts/recheck.mjs --cohort`) or rebuild a fresh cohort with a CoinGecko key using the command below.
 - **Fresh selection, same rules** (today's pools, so other wallets): `node scripts/build-cohort.mjs --wallets 5000 --candidates 35000 --pools 899 --pages 10 --discovery wide --min-trade-usd 50 --budget 65000 --seed covered-cohort-v3-scaled`.
 
 ## January 2026: 79 wallets with Jupiter quotes
@@ -79,9 +79,9 @@ How the wallets were picked, on 4 Dec 2026 ([data/cohort-2026-12-04.json](data/c
 
 ## One bill, checked
 
-`/example` shows three example wallets in full; the home page opens on the first. Priced on 6 Dec 2026, it holds 1.5 SOL, 6,000,000 HUAHUA and 60 USDC and has a bill of ARS 450,000 due in 21 days.
+`/example` shows three example wallets in full (ARS, TRY, PHP); the home page opens on the €12 EUR swap-proof replay with ARS, TRY and PHP tabs beside it. Priced on 6 Dec 2026, the ARS example holds 1.5 SOL, 6,000,000 HUAHUA and 60 USDC and has a bill of ARS 450,000 due in 21 days.
 
-- **ARS 20,068 short.** The worst 21 days of the past year (16 Jan to 6 Feb 2026) would leave ARS 429,932. Of the ARS 779,442 the wallet shows, it could sell for ARS 777,679: Jupiter would pay 0.1% less than HUAHUA's price. On its own worst 21 days, in pesos, HUAHUA fell 54.0%, SOL 44.9%, and even USDC lost 5.7% as the peso firmed for a few weeks. Covered replays them on the same dates, since they fall together.
+- **ARS 20,068 short.** The worst 21 days of the past year (16 Jan to 6 Feb 2026) would leave ARS 429,932. Of the ARS 779,442 the wallet shows, it could sell for ARS 777,679: Jupiter would pay 0.1% less than HUAHUA's price (0.23% in all including the 0.06% off-ramp spread). On its own worst 21 days, in pesos, HUAHUA fell 54.0%, SOL 44.9%, and even USDC lost 5.7% as the peso firmed for a few weeks. Covered replays them on the same dates, since they fall together.
 - **Real prices or a stand-in.** HUAHUA has no CoinGecko price on 10 days of the year, so in 16 of the 344 stretches its own worst 21 days stand in. Every price in the worst stretch is real.
 - **How often:** one drop. 1 of the past year's 344 stretches of 21 days would have left this wallet short: the one starting 16 Jan 2026, and it shows in real prices.
 - **The local rate matters.** Binance and Bitso paid a median ARS 1,774 per dollar, 9.33% more than CoinGecko's reference rate.
@@ -89,7 +89,7 @@ How the wallets were picked, on 4 Dec 2026 ([data/cohort-2026-12-04.json](data/c
 
 ## How CoinGecko API is used
 
-Every number on an answer comes from CoinGecko; every card that shows one credits CoinGecko and GeckoTerminal.
+Every price on an answer comes from CoinGecko (sale values use Jupiter quotes); every card that shows one credits CoinGecko and GeckoTerminal.
 
 | Endpoint | What it drives |
 |---|---|
@@ -104,7 +104,7 @@ Every number on an answer comes from CoinGecko; every card that shows one credit
 
 - **Unlisted long-tail tokens.** A token with no coin page has no `market_chart`, so its history comes from its GeckoTerminal pools by address. On-chain daily prices reach back 183 days and can skip days; older or missing stretches use the token's own worst 21 days, marked on the answer.
 - **Look-alike airdrops.** Balances CoinGecko gives no value count as zero and get no sale quote, so a look-alike stablecoin pays nothing toward the bill.
-- **Thin pools and fast currencies.** With no Jupiter quote, selling value V into pool reserve R returns V × (R/2) / (R/2 + V). The bill's currency is USDC's daily price in 44 fiat currencies, so tokens and currency move on the same dates.
+- **Thin pools and fast currencies.** With no Jupiter quote, selling value V into pool reserve R returns V × (R/2) / (R/2 + V). The bill's currency is USDC's daily price in 45 currencies (USD plus 44 local fiat currencies), so tokens and currency move on the same dates.
 
 Cached: histories per coin per day, prices 5 minutes, balances 60 seconds; at most 120 calls a minute.
 
@@ -124,7 +124,7 @@ to `.env.local` and set the CoinGecko key on the server. No secret belongs in th
 ## Built during the hackathon
 
 Work in this repository began on Dec 2, 2026. The wallet replay, local-currency estimates, Jupiter
-swap preview, proof transaction and independent recalculation were built during the event.
+swap preview, proof transaction and independent recalculation were built during the event. The first commit reused a small Solana Action helper from an earlier experiment; it was removed the same day and is not in the product.
 
 ## Check it yourself
 

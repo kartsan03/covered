@@ -12,9 +12,31 @@ const sans = localFont({
   display: 'swap',
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://covered.cryptobebra.xyz';
+
 export const metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'Covered',
   description: 'Check if your crypto on Solana would still pay a bill if the worst stretch of the past year came back.',
+  openGraph: {
+    title: 'Covered — Know if your crypto pays the bill',
+    description: 'Stress-test any Solana wallet against 344 overlapping 21-day windows with CoinGecko prices, then protect the gap with one non-custodial Jupiter swap.',
+    url: '/',
+    siteName: 'Covered',
+    type: 'website',
+    images: [{
+      url: '/card?c=EUR&b=12&d=2026-12-27&short=4.28&n=66&m=344&drops=4&od=4&ex=1',
+      width: 1200,
+      height: 630,
+      alt: 'Covered — €12 bill stress test on Solana with CoinGecko prices',
+    }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Covered — Know if your crypto pays the bill',
+    description: 'Stress-test any Solana wallet against the past year with CoinGecko prices, then protect the gap with one non-custodial Jupiter swap.',
+    images: ['/card?c=EUR&b=12&d=2026-12-27&short=4.28&n=66&m=344&drops=4&od=4&ex=1'],
+  },
 };
 
 export default function RootLayout({ children }) {

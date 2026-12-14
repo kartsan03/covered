@@ -373,7 +373,7 @@ export default function AnswerDisplay({
               <CoveragePill short={shownShort} />
             </span>
             <span className="scope-line base">
-              {shownShort ? 'short of' : 'to spare for'} your {formatMoney(answer.inputs.bill, currency)} bill if the past year&apos;s worst {answer.inputs.window} days came back before {formatDate(answer.inputs.dueDate)}.
+              {shownShort ? 'short of' : 'to spare for'} {isSample ? 'the' : 'your'} {formatMoney(answer.inputs.bill, currency)} bill if the past year&apos;s worst {answer.inputs.window} days came back before {formatDate(answer.inputs.dueDate)}.
             </span>
           </Heading>
           {!isShort && formatPartialCheck(answer) ? <Alert role="note" className="base unchecked-line"><AlertDescription>{formatPartialCheck(answer)}</AlertDescription></Alert>
@@ -405,7 +405,7 @@ export default function AnswerDisplay({
               {formatSwapMove(answer) ? <p className="swap-move"><span className="meta">Moves about</span> <span className="sec">{formatSwapMove(answer)}</span></p> : null}
             </div>
             {formatSwapMove(answer) ? <p className="base">{formatProtectExplanation(answer)}{formatSwapSize(answer) ? ` ${formatSwapSize(answer)}` : ''}</p> : null}
-            <p className="base">Example wallet: this checks your own wallet with the same bill first.</p>
+            <p className="base">Protect on an example checks your own wallet first.</p>
           </section>
         ) : (
           <ProtectFlow answer={answer} checkedWallet={wallet} />

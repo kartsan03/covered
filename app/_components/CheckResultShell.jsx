@@ -9,7 +9,7 @@ import { buildCardPath } from '../../lib/ui/card-query.mjs';
 import { buildCheckPath } from '../../lib/ui/check-input.mjs';
 import { shortHash } from '../../lib/ui/base58.mjs';
 import { blinkUrl } from '../../lib/ui/blink.mjs';
-import { afterSwapAnswer, formatDate, formatHistoryFill, formatHoldingQuantity, formatLowestWindow, formatMoney, formatObserved, formatPartialCheck, formatProtectLimitReason, formatRateLine, formatTokenAmount, formatUnchecked } from '../../lib/ui/format.mjs';
+import { afterSwapAnswer, countStressEpisodes, formatDate, formatHistoryFill, formatHoldingQuantity, formatLowestWindow, formatMoney, formatObserved, formatPartialCheck, formatProtectLimitReason, formatRateLine, formatTokenAmount, formatUnchecked } from '../../lib/ui/format.mjs';
 import { SwapResultContext } from './SwapResultContext.jsx';
 import CopyLinkButton from './CopyLinkButton.jsx';
 import LastCheckBanner from './LastCheckBanner.jsx';
@@ -82,7 +82,9 @@ export default function CheckResultShell({ answer: original, preset, wave, check
   // A seeded example says it is one and names the bill date it was frozen on; a checked wallet names its due date and
   // the address.
   const context = [...(preset ? ['Worked example'] : []), `${formatMoney(bill, currency)} bill`, `${days} days`,
-    ...(wallet ? [`due ${formatDate(dueDate)}`, shortHash(wallet, 4, 4)] : preset ? [`Original ${formatDate(dueDate)} bill`] : [])].join(' · ');
+    ...(wallet ? [`due ${formatDate(dueDate)}`, shortHash(wallet, 4, 4)] : preset ? [`Saved ${formatDate(answer.asOf)} · bill due ${formatDate(dueDate)}`] : [])].join(' · ');
+  const activeMap = showAfter ? side.shortMap : answer.funnel?.shortMap;
+  const episodes = shortCount > 0 && typeof activeMap === 'string' ? countStressEpisodes(activeMap, days) : 0;
   // A confirmed swap brings a new answer: its preview starts closed.
   function onProtected(next) {
     setPreview(false);
@@ -97,7 +99,9 @@ export default function CheckResultShell({ answer: original, preset, wave, check
           <Verdict className="verdict check-number" short={short} amount={formatMoney(short ? side.shortBy : side.spare, currency)} />
           {executedToken ? (
             <>
-              <p className="cr-sub">{`The wallet ${shortCount ? `fell short in ${shortCount} of` : 'covered the bill in all'} ${count} past ${days}-day periods. The lowest balance was ${formatMoney(worst, currency)}.`}</p>
+              <p className="cr-sub">{shortCount
+                ? `The wallet fell short in ${episodes > 0 ? `${episodes} separate ${episodes === 1 ? 'drop' : 'drops'} last year (` : ''}${shortCount} of ${count} overlapping ${days}-day periods${episodes > 0 ? ')' : ''}. The lowest balance was ${formatMoney(worst, currency)}.`
+                : `The wallet covered the bill in all ${count} past ${days}-day periods. The lowest balance was ${formatMoney(worst, currency)}.`}</p>
               <p className="cr-sub">CoinGecko replay · No wallet needed</p>
             </>
           ) : <p className="cr-sub">{formatLowestWindow(worst, currency, shortCount, count)}</p>}

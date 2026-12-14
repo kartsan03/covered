@@ -72,7 +72,7 @@ test('README leads with the scaled cohort exactly as data/cohort.json has it, wh
     `**Measured on ${sDate}**, sale values from CoinGecko pool reserves (no Jupiter quotes).`,
     `${n(meta.tradesRead)} trades of $${f.tradeVolumeMinUsd} or more on ${n(meta.poolsUsed)} busy Solana pools from ${lists} CoinGecko pool lists`,
     `${n(meta.highFrequencyDropped)} addresses that traded ${f.maximumTradesPerAddress + 1} or more times`,
-    `From ${n(meta.candidatesFound)} remaining addresses, ${n(meta.candidatesTried)} were checked to keep ${n(meta.walletsKept)} wallets worth $${n(f.walletShowsUsd.min)} to $${n(f.walletShowsUsd.max)} with at least ${Math.round(f.minimumHistorySaleShare * 100)}% of sale value in tokens with ${f.minimumHistoryDays} or more days of CoinGecko prices.`,
+    `All ${n(meta.candidatesFound)} remaining addresses were checked to keep ${n(meta.walletsKept)} wallets worth $${n(f.walletShowsUsd.min)} to $${n(f.walletShowsUsd.max)} with at least ${Math.round(f.minimumHistorySaleShare * 100)}% of sale value in tokens with ${f.minimumHistoryDays} or more days of CoinGecko prices.`,
     `Of the others, ${n(meta.dropped.underMinimum)} held under $${n(f.walletShowsUsd.min)}, ${n(meta.dropped.overMaximum)} held over $${n(f.walletShowsUsd.max)}, ${n(meta.dropped.shortHistory)} had too little price history and ${n(meta.failedWallets)} did not load.`,
     `\`${command}\``,
     meta.stoppedForBudget

@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { isQuoteStale, QUOTE_MAX_AGE_MS } from '../../lib/client/protect.mjs';
 import { blinkUrl } from '../../lib/ui/blink.mjs';
 import { fillFlags } from '../../lib/ui/drawdown.mjs';
-import { formatMoney, formatTokenAmount, formatWindowCount } from '../../lib/ui/format.mjs';
+import { countStressEpisodes, formatMoney, formatTokenAmount, formatWindowCount } from '../../lib/ui/format.mjs';
 import DrawdownChart from './DrawdownChart.jsx';
 import Verdict from './Verdict.jsx';
 
@@ -63,7 +63,10 @@ export default function SwapProofCard({ proof, variant = 'card' }) {
   // SOL first, then what the swap bought: "0.25 SOL" before, "0.0745 SOL + 9.95 EURC" after.
   const holdings = [...side.holdings].sort((a, b) => (b.symbol === 'SOL') - (a.symbol === 'SOL'))
     .map(h => `${formatTokenAmount(h.amount, h.symbol)} ${h.symbol}`).join(' + ');
-  const count = formatWindowCount(side.shortStretches, side.windowsChecked);
+  const ep = side.shortStretches > 0 && typeof side.shortMap === 'string' ? countStressEpisodes(side.shortMap, days) : 0;
+  const count = side.shortStretches > 0 && ep > 0
+    ? `${ep} separate ${ep === 1 ? 'drop' : 'drops'}; ${side.shortStretches} of ${side.windowsChecked} overlapping windows`
+    : formatWindowCount(side.shortStretches, side.windowsChecked);
 
   return (
     <section className={bento ? 'proof bento-card' : 'proof card'} id="swap-proof" aria-label="The swap, run once for real">

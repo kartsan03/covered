@@ -9,7 +9,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import { CURRENCIES } from '../../lib/currencies.mjs';
-import { formatCompactToken, formatLowestWindow, formatMoney, formatTokenAmount } from '../../lib/ui/format.mjs';
+import { countStressEpisodes, formatCompactToken, formatLowestWindow, formatMoney, formatTokenAmount } from '../../lib/ui/format.mjs';
 import { fillFlags } from '../../lib/ui/drawdown.mjs';
 import ActionBar from './ActionBar.jsx';
 import DrawdownChart from './DrawdownChart.jsx';
@@ -46,6 +46,11 @@ export default function HomeHero({ samples = [], initialId = null, waves = {}, c
   const figure = short ? side.shortBy : previewing ? after.worstStretch - bill : answer.spare;
   const worst = previewing ? after.worstStretch : answer.funnel.worstStretch;
   const shortCount = previewing ? after.shortStretches : answer.funnel.shortStretches;
+  const activeMap = previewing ? after.shortMap : answer.funnel.shortMap;
+  const episodes = shortCount > 0 && typeof activeMap === 'string' ? countStressEpisodes(activeMap, days) : 0;
+  const lowestLine = shortCount > 0 && episodes > 0 && shortCount > episodes
+    ? `Lowest past year: ${formatMoney(worst, currency)} · ${episodes} separate ${episodes === 1 ? 'drop' : 'drops'} (${shortCount} of ${answer.funnel.windowsChecked} overlapping windows)`
+    : formatLowestWindow(worst, currency, shortCount, answer.funnel.windowsChecked);
   const swap = swapWords(answer);
   const kept = cohort?._meta?.walletsKept;
   const usd = cohort?.USD;
@@ -67,6 +72,13 @@ export default function HomeHero({ samples = [], initialId = null, waves = {}, c
             <span>Or paste any address — nothing to sign.</span>
             <Link prefetch={false} href="/example">See a worked example</Link>
           </motion.div>
+          <p className="hero-quiet">
+            <span>Open source</span>
+            <span aria-hidden="true">·</span>
+            <a href="https://github.com/kartsan03/covered" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            <span aria-hidden="true">·</span>
+            <a href="https://youtu.be/W-MghRLo5rI" target="_blank" rel="noopener noreferrer">49 s demo ↗</a>
+          </p>
         </div>
 
         <div className="wrap">
@@ -85,7 +97,7 @@ export default function HomeHero({ samples = [], initialId = null, waves = {}, c
             </div>
             <div className="sc-head">
               <Verdict className="verdict sc-verdict" short={short} amount={formatMoney(Math.max(0, figure), currency)} />
-              <p className="sc-sub">{formatLowestWindow(worst, currency, shortCount, answer.funnel.windowsChecked)}</p>
+              <p className="sc-sub">{lowestLine}</p>
             </div>
             {wave ? (
               <div className="sc-chart">

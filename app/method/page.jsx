@@ -59,7 +59,7 @@ export default function MethodPage() {
   const bar = (n, of) => `${Math.max(0, Math.min(100, (n / of) * 100)).toFixed(2)}%`;
   const steps = [
     [Wallet, 'Read the wallet', 'Every token in a Solana wallet, priced with CoinGecko in the bill’s currency.'],
-    [ChartNoAxesCombined, 'Replay the past year', 'Every stretch as long as the time to the due date, with all tokens on the same past dates.'],
+    [ChartNoAxesCombined, 'Replay the past year', 'Every stretch as long as the time to the due date, with all tokens on the same past dates. The stretches overlap: each starts one day after the last, so one bad month shows up in many of them. We also count separate drops.'],
     [ReceiptText, 'Compare with the bill', 'The worst stretch against the bill: short, or covered with money to spare.'],
     [ArrowDownUp, 'Size one swap', 'If short, part of the token behind most of the drop goes into USDC or EURC through Jupiter. You sign it.'],
   ];

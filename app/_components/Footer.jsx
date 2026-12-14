@@ -58,7 +58,9 @@ export default function Footer() {
             <a href="https://jup.ag" target="_blank" rel="noopener noreferrer">Quotes and swaps by Jupiter</a>
           </div>
           <div className="ft-col">
-            <p className="ft-h">Studio</p>
+            <p className="ft-h">Project</p>
+            <a href="https://github.com/kartsan03/covered" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a>
+            <a href="https://youtu.be/W-MghRLo5rI" target="_blank" rel="noopener noreferrer">Watch the 49 s demo ↗</a>
             <a href="https://cryptobebra.xyz" target="_blank" rel="noopener noreferrer">cryptobebra.xyz ↗</a>
           </div>
         </nav>

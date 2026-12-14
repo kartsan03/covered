@@ -2,22 +2,13 @@
 // One tap replays the past year with the proposed swap applied: the bill stays where it is, the worst stretch and
 // every stretch of the year move to their after-swap values. No wallet needed; both sides come from the same answer.
 import { useState } from 'react';
-import { formatMoney } from '../../lib/ui/format.mjs';
+import { countStressEpisodes, formatMoney } from '../../lib/ui/format.mjs';
 import CoveragePill from './CoveragePill.jsx';
+
+export { countStressEpisodes };
 
 const validMap = (map, n) => typeof map === 'string' && /^[01]+$/.test(map) && map.length === n && n <= 400;
 const count = map => map.split('1').length - 1;
-
-export function countStressEpisodes(map, days) {
-  let episodes = 0;
-  let lastEnd = -1;
-  for (let i = 0; i < map.length; i++) {
-    if (map[i] !== '1') continue;
-    if (episodes === 0 || i > lastEnd + days) episodes++;
-    lastEnd = i;
-  }
-  return episodes;
-}
 
 export function replayCountLine(map, days) {
   const n = count(map);

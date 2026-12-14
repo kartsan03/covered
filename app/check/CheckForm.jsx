@@ -31,8 +31,8 @@ export default function CheckForm({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [currency, setCurrency] = useState(initial.currency || 'ARS');
-  const [bill, setBill] = useState(formatBillInput(initial.bill || '', initial.currency || 'ARS'));
+  const [currency, setCurrency] = useState(initial.currency || 'USD');
+  const [bill, setBill] = useState(formatBillInput(initial.bill || '', initial.currency || 'USD'));
   const [dueDate, setDueDate] = useState(initial.dueDate || windowDate(minDate, maxDate, 21));
   const [fee, setFee] = useState(initial.fee || '');
   const [wallet, setWallet] = useState(initial.wallet || '');
@@ -89,7 +89,7 @@ export default function CheckForm({
     if (!initial.currency) onCurrencyChange?.(next);
   }, [initial.currency, activePreset]);
 
-  useEffect(() => { setBill(formatBillInput(initial.bill || '', initial.currency || 'ARS')); }, [initial.bill, activePreset]);
+  useEffect(() => { setBill(formatBillInput(initial.bill || '', initial.currency || 'USD')); }, [initial.bill, activePreset]);
   useEffect(() => { setDueDate(initial.dueDate || windowDate(minDate, maxDate, 21)); }, [initial.dueDate, minDate, maxDate, activePreset]);
   useEffect(() => { setFee(initial.fee || ''); }, [initial.fee, activePreset]);
   useEffect(() => {

@@ -26,7 +26,7 @@ import * as swapProofServer from '../lib/server/swap-proof.mjs';
 import * as drawdown from '../lib/ui/drawdown.mjs';
 import * as blink from '../lib/ui/blink.mjs';
 
-const { getSwapProof } = swapProofServer;
+const { getSwapProof, getSwapProofPreset } = swapProofServer;
 
 const require = createRequire(import.meta.url);
 const compiled = new Map();
@@ -173,11 +173,11 @@ test('the check form puts an optional line right beside its submit button', () =
   assert.match(beside, /Check wallet <svg.*<\/button><nav class="beside-test">No wallet\?<\/nav>/);
 });
 
-test('form hydrates with ARS then applies locale currency without replacing an explicit currency', () => {
+test('form hydrates with USD then applies locale currency without replacing an explicit currency', () => {
   const server = mountable('check/CheckForm.jsx', formProps, formImports);
   const client = mountable('check/CheckForm.jsx', formProps, formImports, browser);
   assert.equal(server.html(), client.html());
-  assert.equal(client.find(node => node.props?.id === 'field-currency').props.value, 'ARS');
+  assert.equal(client.find(node => node.props?.id === 'field-currency').props.value, 'USD');
   assert.equal(client.find(node => node.props?.id === 'field-bill').props.inputMode, 'decimal');
   client.mount();
   assert.equal(client.find(node => node.props?.id === 'field-currency').props.value, 'PHP');
@@ -187,11 +187,11 @@ test('form hydrates with ARS then applies locale currency without replacing an e
   assert.equal(explicit.find(node => node.props?.id === 'field-currency').props.value, 'EUR');
 });
 
-test('the compact bill fields expose all 44 currencies and update the submitted currency', () => {
+test('the compact bill fields expose all 45 currencies and update the submitted currency', () => {
   const client = mountable('check/CheckForm.jsx', formProps, formImports, { ...browser, navigator: { language: 'vi-VN' } });
   const field = () => client.find(node => node.props?.id === 'field-currency');
   assert.equal(field().type, 'select');
-  assert.equal(client.all(node => node.type === 'option').length, 44);
+  assert.equal(client.all(node => node.type === 'option').length, 45);
   assert.match(client.html(), /VND · Vietnamese dong/);
   assert.match(client.html(), /KRW · South Korean won/);
   client.mount();
@@ -950,12 +950,12 @@ test('the worked example opens on the first sample answer with the measured stud
 test('home page opens the hero on the first example with every example wave and the real-wallet cohort, the story with the mainnet proof; /?s=php opens on PHP', async () => {
   const HomePage = load('page.jsx', {
     '../lib/server/check.mjs': serverCheck,
-    '../lib/server/swap-proof.mjs': { getSwapProof },
+    '../lib/server/swap-proof.mjs': { getSwapProof, getSwapProofPreset },
     'next/navigation': { redirect: path => { throw new Error(`redirect ${path}`); } },
     './_components/StudioBar.jsx': ({ current }) => React.createElement('header', { 'data-bar': current }),
     './_components/HomeHero.jsx': ({ samples, initialId, waves, cohort, proof }) =>
       React.createElement('section', { 'data-hero': initialId, 'data-samples': samples.length,
-        'data-waves': Object.entries(waves).map(([id, w]) => `${id}:${w.window}:${w.values.length}:${w.after ? 'after' : 'none'}`).join(' '),
+        'data-waves': Object.entries(waves).map(([id, w]) => `${id}:${w.window ?? ''}:${w.values.length}:${w.after ? 'after' : 'none'}`).join(' '),
         'data-kept': cohort?._meta?.walletsKept, 'data-proof': proof ? 'yes' : 'no' }),
     './_components/HomeStory.jsx': ({ cohort, proof }) => React.createElement('div', { 'data-story': `${cohort?._meta?.walletsKept}:${proof?.slot}` }),
     './_components/HomeClose.jsx': () => React.createElement('div', { 'data-close': 'faq' }),
@@ -963,16 +963,17 @@ test('home page opens the hero on the first example with every example wave and 
   });
   const samples = serverCheck.getSamples();
   const kept = serverCheck.getCohort()._meta.walletsKept;
-  const slot = getSwapProof().slot;
-  const waves = samples.map(s => { const w = serverCheck.getStretchWave(s.inputs.sampleId); return `${s.inputs.sampleId}:${w.window}:${w.values.length}:after`; }).join(' ');
+  const proof = getSwapProof();
+  const slot = proof.slot;
+  const waves = [`eur::${proof.wave.values.length}:after`, ...samples.map(s => { const w = serverCheck.getStretchWave(s.inputs.sampleId); return `${s.inputs.sampleId}:${w.window}:${w.values.length}:after`; })].join(' ');
   const homeHtml = renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({}) }));
-  // The studio bar, then the hero (each example's year, the cohort), the story with the swap proof, the close and the footer.
-  assert.equal(homeHtml, `<header data-bar="home"></header><main class="studio-main"><section data-hero="${samples[0].inputs.sampleId}" data-samples="3" data-waves="${waves}" data-kept="${kept}" data-proof="no"></section><div data-story="${kept}:${slot}"></div><div data-close="faq"></div></main><footer></footer>`);
+  // The studio bar, then the hero (EUR first + each example's year, the cohort), the story with the swap proof, the close and the footer.
+  assert.equal(homeHtml, `<header data-bar="home"></header><main class="studio-main"><section data-hero="eur" data-samples="4" data-waves="${waves}" data-kept="${kept}" data-proof="no"></section><div data-story="${kept}:${slot}"></div><div data-close="faq"></div></main><footer></footer>`);
   // The worked example in full lives at /example; the home page no longer embeds it.
   assert.doesNotMatch(homeHtml, /home-below|data-embedded/);
   const sampleHtml = renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({ s: 'php' }) }));
   assert.match(sampleHtml, /data-hero="php"/);
-  assert.match(renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({ s: 'nope' }) })), new RegExp(`data-hero="${samples[0].inputs.sampleId}"`));
+  assert.match(renderToStaticMarkup(await HomePage({ searchParams: Promise.resolve({ s: 'nope' }) })), /data-hero="eur"/);
 });
 
 test('the home wave is every stretch of each example as built: its short count, worst and map match the published answer, before and after the swap', () => {
@@ -1074,7 +1075,7 @@ test('the checker starts on a plain example with one heading, one verdict and on
   assert.match(initial, /Check wallet <svg/);
   assert.match(initial, /class="drawdown-bill"[^>]*>Bill ARS 450,000/);
   assert.match(initial, /<a href="\/check\?s=ars" aria-current="true">ARS<\/a>/);
-  assert.match(initial, /<p class="cr-context">Worked example · ARS 450,000 bill · 21 days · Original 27 Dec bill<\/p>/);
+  assert.match(initial, /<p class="cr-context">Worked example · ARS 450,000 bill · 21 days · Saved 6 Dec · bill due 27 Dec<\/p>/);
   assert.match(initial, /<p class="cr-sub">Lowest past year: ARS 429,932 · short in 1 of 344 windows<\/p>/);
   assert.match(initial, /<b>Cover the gap<\/b><span>Swap 643,119 HUAHUA → 30\.59 USDC<\/span>/);
   assert.match(initial, /class="sr-toggle"[^>]*disabled[^>]*>Loading replay…<\/button>/);
@@ -1083,13 +1084,13 @@ test('the checker starts on a plain example with one heading, one verdict and on
   const tryReplay = await page({ s: 'try' });
   assert.doesNotMatch(tryReplay, BACKEND_COPY);
   assert.doesNotMatch(tryReplay, /TRY wallet/);
-  assert.match(tryReplay, /<p class="cr-context">Worked example · TRY [\d,]+ bill · \d+ days · Original \d+ \w+ bill<\/p>/);
+  assert.match(tryReplay, /<p class="cr-context">Worked example · TRY [\d,]+ bill · \d+ days · Saved \d+ \w+ · bill due \d+ \w+<\/p>/);
   const proofReplay = await page({ s: 'eur' });
   assert.match(proofReplay, /id="replay"/);
   assert.match(proofReplay, /class="sr-toggle"[^>]*disabled[^>]*>Loading replay…<\/button>/);
   assert.doesNotMatch(proofReplay, BACKEND_COPY);
   assert.match(proofReplay, /<a href="\/check\?s=eur" aria-current="true">EUR<\/a>/);
-  assert.match(proofReplay, /The wallet fell short in 66 of 344 past 21-day periods. The lowest balance was EUR 7\.72/);
+  assert.match(proofReplay, /The wallet fell short in 4 separate drops last year \(66 of 344 overlapping 21-day periods\)\. The lowest balance was EUR 7\.72/);
   assert.match(proofReplay, /CoinGecko replay · No wallet needed/);
   assert.match(proofReplay, /We swapped SOL for 9\.95 EURC, a token tied to the euro/);
   // The home hero says what it costs to try, and links the worked example.
@@ -1134,7 +1135,7 @@ test('"Check this wallet" opens /check?wallet= on an awaiting state, never the A
   for (const [visit, code] of [[{}, 'ARS'], [{ s: 'ars' }, 'ARS'], [{ s: 'try' }, 'TRY'], [{ s: 'php' }, 'PHP'], [{ s: 'eur' }, 'EUR'], [{ s: 'ars', wallet: address }, 'ARS']]) {
     const html = await page(visit);
     assert.match(html, /<section class="check-workbench card" aria-label="Worked example">/, JSON.stringify(visit));
-    assert.match(html, new RegExp(`<p class="cr-context">Worked example · ${code} [\\d,.]+ bill · \\d+ days · Original \\d+ \\w+ bill</p>`), JSON.stringify(visit));
+    assert.match(html, new RegExp(`<p class="cr-context">Worked example · ${code} [\\d,.]+ bill · \\d+ days · Saved \\d+ \\w+ · bill due \\d+ \\w+</p>`), JSON.stringify(visit));
     assert.doesNotMatch(html, /Wallet ready/);
   }
   assert.match(await page({ s: 'ars' }), /ARS 20,068/);
@@ -1472,7 +1473,7 @@ test('short answers have one Protect action, sample params prefill the form, and
     assert.ok(html.includes(`>Protect ${format.formatMoney(answer.shortBy, answer.inputs.currency)}</`));
     assert.ok(html.indexOf('aria-label="Protect action"') < html.indexOf('aria-label="Check details"'));
     const headline = html.match(/<h1 class="headline-sentence">.*?<\/h1>/)[0];
-    assert.match(headline, /short of your .* bill if the past year&#x27;s worst/);
+    assert.match(headline, mode === 'sample' ? /short of the .* bill if the past year&#x27;s worst/ : /short of your .* bill if the past year&#x27;s worst/);
     assert.doesNotMatch(headline, /fees|freeze|History|forecast|financial advice|CoinGecko/);
     const firstCard = html.match(/<section class="bill-card hero-metric".*?<\/section>/)[0];
     // The card that shows CoinGecko numbers carries the plain-text attribution; no logo images.
@@ -1489,7 +1490,7 @@ test('short answers have one Protect action, sample params prefill the form, and
       assert.equal(url.searchParams.get('d'), answer.inputs.dueDate);
       assert.equal(url.searchParams.has('w'), false);
       assert.equal((html.match(/>Check my own wallet<\/a>/g) || []).length, 1);
-      assert.match(html, /Example wallet: this checks your own wallet with the same bill first\./);
+      assert.match(html, /Protect on an example checks your own wallet first\./);
       let initial;
       const Page = load('check/page.jsx', {
         'next/link': 'a',
@@ -1805,7 +1806,7 @@ test('swap proof card: the stale-quote button runs the app own 30-second rule an
   assert.doesNotMatch(ui.html(), /live-pill|coverage-pill|proof-custody|100% custody|readAt|stretchValues/);
   assert.match(ui.html(), /<span class="proof-holds">0\.25 SOL<\/span>/);
   assert.ok(ui.html().includes(`<p class="verdict proof-verdict" data-verdict="short" aria-live="polite">${verdictHtml(true, 'EUR 4.28')}</p>`));
-  assert.match(ui.html(), /<p class="proof-sub">EUR 12 bill · lowest 21-day window: EUR 7\.72 \(short in 66 of 344 windows\)<\/p>/);
+  assert.match(ui.html(), /<p class="proof-sub">EUR 12 bill · lowest 21-day window: EUR 7\.72 \(4 separate drops; 66 of 344 overlapping windows\)<\/p>/);
   assert.match(ui.html(), /href="https:\/\/solscan\.io\/tx\/3PPYKW3Z[^"]*"[^>]*>Solscan <span aria-hidden="true">↗<\/span>/);
   // The wallet's own year sits under both columns, the same 344 windows the verdict counts.
   assert.equal(proof.wave.values.length, 344);
@@ -2001,7 +2002,7 @@ test('the seeded ARS replay names its original bill date and shows where HUAHUA 
     answer: ars, preset: { id: 'ars', label: 'ARS' }, wave: serverCheck.getStretchWave('ars'),
   }, shellStubs);
   const html = ui.html();
-  assert.match(html, /<p class="cr-context">Worked example · ARS 450,000 bill · 21 days · Original 27 Dec bill<\/p>/);
+  assert.match(html, /<p class="cr-context">Worked example · ARS 450,000 bill · 21 days · Saved 6 Dec · bill due 27 Dec<\/p>/);
   const details = html.match(/<summary>Replay &amp; price details<\/summary>[^]*?<\/details>/)[0];
   assert.ok(details.includes(format.formatHistoryFill(ars)));
   assert.match(details, /No CoinGecko price for HUAHUA on 10 days/);

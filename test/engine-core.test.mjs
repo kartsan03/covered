@@ -60,7 +60,7 @@ function fake(options = {}) {
       if (answer !== undefined) return answer;
     }
     if (path.includes('/balances')) return ok(balances);
-    if (path === '/simple/price') return ok({ 'usd-coin': Object.fromEntries([['usd', 1], ...CURRENCIES.map(c => [c.vs, c.code === 'EUR' ? 0.9 : 100])]), tether: { usd: 1 } });
+    if (path === '/simple/price') return ok({ 'usd-coin': Object.fromEntries([['usd', 1], ...CURRENCIES.map(c => [c.vs, c.code === 'USD' ? 1 : c.code === 'EUR' ? 0.9 : 100])]), tether: { usd: 1 } });
     if (path.endsWith('/tickers')) return ok({ tickers: path.includes('/tether/') ? tickerFixture.body.tickers : [] });
     if (path.includes('/token_price/')) return ok(priceFixture.body);
     if (path.includes('/market_chart')) {
@@ -78,12 +78,12 @@ function fake(options = {}) {
 }
 
 // Address and UTC date validation.
-test('currency table has 44 unique sorted codes and the measured local exchange filters', () => {
+test('currency table has 45 unique sorted codes and the measured local exchange filters', () => {
   const codes = CURRENCIES.map(c => c.code);
-  assert.equal(codes.length, 44);
-  assert.equal(new Set(codes).size, 44);
+  assert.equal(codes.length, 45);
+  assert.equal(new Set(codes).size, 45);
   assert.deepEqual(codes, [...codes].sort());
-  assert.equal(codes.join(' '), 'AED ARS AUD BDT BHD BMD BRL CAD CHF CLP CNY CZK DKK EUR GBP GEL HKD HUF IDR ILS INR JPY KRW KWD LKR MMK MXN MYR NGN NOK NZD PHP PKR PLN RUB SAR SEK SGD THB TRY TWD UAH VND ZAR');
+  assert.equal(codes.join(' '), 'AED ARS AUD BDT BHD BMD BRL CAD CHF CLP CNY CZK DKK EUR GBP GEL HKD HUF IDR ILS INR JPY KRW KWD LKR MMK MXN MYR NGN NOK NZD PHP PKR PLN RUB SAR SEK SGD THB TRY TWD UAH USD VND ZAR');
   for (const c of CURRENCIES) {
     assert.equal(c.vs, c.code.toLowerCase());
     assert.equal(c.target, c.code === 'EUR' ? 'EURC' : 'USDC');
@@ -168,7 +168,7 @@ for (const [name, fetchImpl] of [
 test('missing key never fetches', async () => {
   let calls = 0;
   const c = createClient({ fetchImpl: async () => { calls++; }, getApiKey: () => '', cache: new Map() });
-  await assert.rejects(c.get('/test'), error503); assert.equal(calls, 0);
+  await assert.rejects(c.get('/test'), e => e instanceof CheckError && e.code === 'no_api_key' && e.status === 503); assert.equal(calls, 0);
 });
 test('key lookup failure is sanitized', async () => {
   const c = createClient({ getApiKey: () => { throw new Error(SECRET); }, cache: new Map() });
@@ -894,14 +894,14 @@ test('GEL savings accepts eight missing days without filling a missing 30-day en
   for (const date of [...lateStart.keys()].slice(0, 8)) lateStart.delete(date);
   assert.deepEqual(changes(lateStart, NOW), { change1y: 0, change3y: 0, worst30d: 0 });
 });
-test('savings builder covers all 44 currencies including GEL with eight historical gaps', async () => {
+test('savings builder covers all 45 currencies including GEL with eight historical gaps', async () => {
   const client = { get: async (path, q) => {
     const values = series(() => 1, 1095);
     if (q.vs_currency === 'gel') for (const date of [...values.keys()].slice(100, 108)) values.delete(date);
     return chart(values);
   } };
   const tables = await buildSavings(client, NOW);
-  assert.equal(Object.keys(tables).length, 45);
+  assert.equal(Object.keys(tables).length, 46);
   for (const c of CURRENCIES) {
     assert.equal(tables[c.code].currency, c.code);
     assert.equal(tables[c.code].rows.length, 3);

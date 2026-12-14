@@ -73,7 +73,9 @@ export default function DrawdownChart({ values, after, filled, afterFilled, bill
       </div>
       <figcaption className="drawdown-axis">
         <span>{firstStart ? (quiet ? formatFullDate : formatDate)(firstStart) : daily ? 'Day 1' : 'First stretch'}</span>
-        {daily && !quiet ? <span>Historical dates</span> : null}
+        {standIns?.some(Boolean)
+          ? <span>Includes estimated stretches (no CoinGecko price that day)</span>
+          : daily && !quiet ? <span>Historical dates</span> : null}
         <span>{lastStart ? (quiet ? formatFullDate : formatDate)(lastStart) : 'End'}</span>
       </figcaption>
     </figure>

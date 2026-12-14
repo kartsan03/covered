@@ -286,7 +286,7 @@ test('locale currency uses supported regions and falls back without guessing a l
     'en-PH-u-ca-gregory': 'PHP', 'tr-Latn-TR': 'TRY',
     'en-GB': 'GBP', 'fr-CA': 'CAD', 'de-CH': 'CHF', 'ko-KR': 'KRW', 'uk-UA': 'UAH',
     'vi-VN': 'VND', 'ar-KW': 'KWD', 'en-AU': 'AUD', 'ja-JP': 'JPY', 'ka-GE': 'GEL',
-    'pl-PL': 'PLN', 'cs-CZ': 'CZK', 'hu-HU': 'HUF', 'zh-Hant-TW': 'TWD',
+    'pl-PL': 'PLN', 'cs-CZ': 'CZK', 'hu-HU': 'HUF', 'zh-Hant-TW': 'TWD', 'en-US': 'USD',
   };
   for (const [locale, currency] of Object.entries(expected)) {
     assert.equal(currencyForLocale(locale), currency, locale);
@@ -294,8 +294,8 @@ test('locale currency uses supported regions and falls back without guessing a l
   for (const region of ['AT', 'BE', 'BG', 'HR', 'CY', 'EE', 'FI', 'FR', 'DE', 'GR', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PT', 'SK', 'SI', 'ES']) {
     assert.equal(currencyForLocale(`en-${region}`), 'EUR', region);
   }
-  for (const locale of ['en-US', 'en-ZZ', 'es', 'fr', '', undefined, 'not_a_locale']) {
-    assert.equal(currencyForLocale(locale), 'ARS', String(locale));
+  for (const locale of ['en-ZZ', 'es', 'fr', '', undefined, 'not_a_locale']) {
+    assert.equal(currencyForLocale(locale), 'USD', String(locale));
   }
 });
 

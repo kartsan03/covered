@@ -314,7 +314,7 @@ test('POST /api/protect validates inputs and returns quote + transaction with no
   for (const req of [
     new Request(`${ORIGIN}/api/protect`, { method: 'POST', body: '{' }),
     new Request(`${ORIGIN}/api/protect`, { method: 'POST', body: JSON.stringify({ account: 'bad', currency: 'ARS', outAmountAtomic: '1000000' }) }),
-    new Request(`${ORIGIN}/api/protect`, { method: 'POST', body: JSON.stringify({ account: ACCOUNT, currency: 'USD', outAmountAtomic: '1000000' }) }),
+    new Request(`${ORIGIN}/api/protect`, { method: 'POST', body: JSON.stringify({ account: ACCOUNT, currency: 'XYZ', outAmountAtomic: '1000000' }) }),
     new Request(`${ORIGIN}/api/protect`, { method: 'POST', body: JSON.stringify({ account: ACCOUNT, currency: 'ARS', outAmountAtomic: '10000000001' }) }),
   ]) {
     const r = await badHandler.POST(req);
@@ -451,9 +451,9 @@ test('/api/actions/protect GET, OPTIONS and actions.json have spec CORS headers,
   const [curParam, amtParam] = action.parameters;
   assert.equal(curParam.type, 'select');
   assert.equal(curParam.name, 'currency');
-  assert.equal(curParam.options.length, 44);
+  assert.equal(curParam.options.length, 45);
   assert.deepEqual(curParam.options.map(option => option.value), CURRENCIES.map(c => c.code));
-  assert.deepEqual(curParam.options.filter(option => option.selected).map(option => option.value), ['ARS']);
+  assert.deepEqual(curParam.options.filter(option => option.selected).map(option => option.value), ['EUR']);
   assert.deepEqual(curParam.options.map(option => option.label), CURRENCIES.map(c => `${c.code} — ${c.name}`));
   assert.equal(amtParam.type, 'number');
   assert.equal(amtParam.name, 'amount');
