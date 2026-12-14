@@ -8,9 +8,24 @@ import CoveragePill from './CoveragePill.jsx';
 const validMap = (map, n) => typeof map === 'string' && /^[01]+$/.test(map) && map.length === n && n <= 400;
 const count = map => map.split('1').length - 1;
 
+export function countStressEpisodes(map, days) {
+  let episodes = 0;
+  let lastEnd = -1;
+  for (let i = 0; i < map.length; i++) {
+    if (map[i] !== '1') continue;
+    if (episodes === 0 || i > lastEnd + days) episodes++;
+    lastEnd = i;
+  }
+  return episodes;
+}
+
 export function replayCountLine(map, days) {
   const n = count(map);
-  return `Short in ${n === 0 ? 'none' : n} of the past year's ${map.length} stretches of ${days} days.`;
+  const base = `Short in ${n === 0 ? 'none' : n} of the past year's ${map.length} stretches of ${days} days.`;
+  if (n === 0) return `${base} Overlapping windows (0 stress episodes).`;
+  const ep = countStressEpisodes(map, days);
+  const epLabel = ep === 1 ? '1 separate stress episode' : `${ep} separate stress episodes`;
+  return `${base} Overlapping windows (${epLabel}).`;
 }
 
 export default function ProtectReplay({ currency, bill, days, before, after, on: controlled, onChange, bare = false,

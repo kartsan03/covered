@@ -64,7 +64,7 @@ node scripts/recheck.mjs --data data/swap-proof --sample before --sample after
 wallet's balances just before and just after it. It runs the check on each set with the same bill and due date, and
 writes the answers in the published format (no wallet address). Built at 18:33:48 UTC, a minute and a half after the
 swap, the answers were:
-- Before: 0.25 SOL, EUR 4.28 short, short in 66 of the past year's 344 stretches of 21 days.
+- Before: 0.25 SOL, EUR 4.28 short, short in 66 of the past year's 344 stretches of 21 days (overlapping 21-day windows spanning 4 separate calendar-disjoint stress episodes: Jan–Feb, Mar, May–Jun, Oct–Dec; at most 6 non-overlapping 21-day windows; historical replay counts, not forward odds).
 - After: 0.074529664 SOL and 9.95 EURC, covered with EUR 12.22, short in none of the 344.
 
 These differ from the app's own checks only by the price moves between those minutes.
