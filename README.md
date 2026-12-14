@@ -4,7 +4,7 @@ Could your crypto still cover a €12 bill after a bad three weeks? [Try the exa
 
 ![Value after each of 344 historical windows, before and after one SOL to EURC swap](docs/header.png)
 
-[Check a wallet](https://covered.cryptobebra.xyz) · [Replay the €12 bill](https://covered.cryptobebra.xyz/check?s=eur#replay) · [Inspect the finalized swap](https://solscan.io/tx/3PPYKW3ZyA2kG6XVTnXnSdCk27ZEXPbV24UvCSwLNCHGZAsM4mVm74vD4hSQHg7sGHiqr2i84RZihfqF6Y1GC7Uk)
+[Watch 49s demo](https://youtu.be/W-MghRLo5rI) · [Check a wallet](https://covered.cryptobebra.xyz) · [Replay the €12 bill](https://covered.cryptobebra.xyz/check?s=eur#replay) · [Inspect the finalized swap](https://solscan.io/tx/3PPYKW3ZyA2kG6XVTnXnSdCk27ZEXPbV24UvCSwLNCHGZAsM4mVm74vD4hSQHg7sGHiqr2i84RZihfqF6Y1GC7Uk)
 
 Covered used CoinGecko prices to replay a wallet holding 0.25 SOL through 344 historical periods of 21 days. The wallet fell short in **66**. After a [finalized swap](docs/SWAP-PROOF.md) into
 9.95 EURC, a token tied to the euro, it fell short in **zero**. The worst result moved from €7.72 to €12.22.
