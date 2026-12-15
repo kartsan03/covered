@@ -1,7 +1,7 @@
 import { CheckError, getSamples, getStretchWave, runCheck } from '../../lib/server/check.mjs';
 import { getSwapProofPreset } from '../../lib/server/swap-proof.mjs';
 import { buildCheckSubmission, dueDateBounds, errorCodeToField, validateCheckParams } from '../../lib/ui/check-input.mjs';
-import { addUtcDays } from '../../lib/ui/format.mjs';
+import { addUtcDays, formatMoney } from '../../lib/ui/format.mjs';
 import { isPublicKey, shortHash } from '../../lib/ui/base58.mjs';
 import CheckResultShell from '../_components/CheckResultShell.jsx';
 import Footer from '../_components/Footer.jsx';
@@ -51,6 +51,14 @@ export default async function CheckPage({ searchParams }) {
   if (euro) presets.push(euro);
   const preset = presets.find(item => item.id === requested) || presets[0];
   const awaiting = !submitted && Boolean(raw.wallet) && !requested;
+  // An example's weekly reminder counts its days from today, so it still saves after the example's saved due date. The
+  // swap made on mainnet points to a second bill in another currency.
+  const second = presets.find(item => item.id === 'try');
+  const presetView = preset ? {
+    id: preset.id, label: preset.label, signature: preset.signature,
+    reminderDue: addUtcDays(bounds.min, preset.answer.inputs.window),
+    next: preset.signature && second ? { id: second.id, label: `Second bill: ${formatMoney(second.answer.inputs.bill, second.answer.inputs.currency)} in ${second.answer.inputs.window} days` } : null,
+  } : null;
   let fieldErrors = {};
   let formError = '';
   let answer = null;
@@ -102,7 +110,7 @@ export default async function CheckPage({ searchParams }) {
             </section>
           ) : awaiting ? <WalletReady wallet={raw.wallet} /> : answer || preset ? (
             <CheckResultShell key={answer ? `wallet:${currentPath}:${answer.asOf}` : preset.id}
-              answer={answer || preset.answer} preset={answer ? null : { id: preset.id, label: preset.label, signature: preset.signature }}
+              answer={answer || preset.answer} preset={answer ? null : presetView}
               wave={answer ? null : getStretchWave(preset.id)} checkedWallet={answer ? raw.wallet.trim() : null} />
           ) : <p className="check-unavailable">The examples are unavailable right now.</p>}
         </div>

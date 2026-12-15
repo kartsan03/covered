@@ -89,6 +89,8 @@ shared['./Footer.jsx'] = load('_components/Footer.jsx');
 shared['../../lib/client/protect.mjs'] = protectClient;
 shared['./ProtectReplay.jsx'] = load('_components/ProtectReplay.jsx');
 shared['./SwapProofCard.jsx'] = load('_components/SwapProofCard.jsx');
+// The Blink preview reads the action metadata after mount; server markup has none yet.
+shared['./BlinkPreview.jsx'] = load('_components/BlinkPreview.jsx');
 // The home page's one field, telemetry digits and real-wallet dot field: the hero and story get the real ones.
 shared['./ActionBar.jsx'] = load('_components/ActionBar.jsx');
 shared['./CohortField.jsx'] = load('_components/CohortField.jsx');
@@ -1075,7 +1077,7 @@ test('the checker starts on a plain example with one heading, one verdict and on
   assert.match(initial, /Check wallet <svg/);
   assert.match(initial, /class="drawdown-bill"[^>]*>Bill ARS 450,000/);
   assert.match(initial, /<a href="\/check\?s=ars" aria-current="true">ARS<\/a>/);
-  assert.match(initial, /<p class="cr-context">Worked example · ARS 450,000 bill · 21 days · Saved 6 Dec · bill due 27 Dec<\/p>/);
+  assert.match(initial, /<p class="cr-context">Historical replay · ARS 450,000 bill · 21 days · Saved 6 Dec · bill due 27 Dec<\/p>/);
   assert.match(initial, /<p class="cr-sub">Lowest past year: ARS 429,932 · short in 1 of 344 windows<\/p>/);
   assert.match(initial, /<b>Cover the gap<\/b><span>Swap 643,119 HUAHUA → 30\.59 USDC<\/span>/);
   assert.match(initial, /class="sr-toggle"[^>]*disabled[^>]*>Loading replay…<\/button>/);
@@ -1084,7 +1086,7 @@ test('the checker starts on a plain example with one heading, one verdict and on
   const tryReplay = await page({ s: 'try' });
   assert.doesNotMatch(tryReplay, BACKEND_COPY);
   assert.doesNotMatch(tryReplay, /TRY wallet/);
-  assert.match(tryReplay, /<p class="cr-context">Worked example · TRY [\d,]+ bill · \d+ days · Saved \d+ \w+ · bill due \d+ \w+<\/p>/);
+  assert.match(tryReplay, /<p class="cr-context">Historical replay · TRY [\d,]+ bill · \d+ days · Saved \d+ \w+ · bill due \d+ \w+<\/p>/);
   const proofReplay = await page({ s: 'eur' });
   assert.match(proofReplay, /id="replay"/);
   assert.match(proofReplay, /class="sr-toggle"[^>]*disabled[^>]*>Loading replay…<\/button>/);
@@ -1120,7 +1122,7 @@ test('"Check this wallet" opens /check?wallet= on an awaiting state, never the A
     assert.match(html, /<p class="cr-context">EPjF…Dt1v<\/p><h2 class="verdict check-number">Wallet ready<\/h2><p class="cr-sub">Choose your bill currency and amount, then run Check wallet\.<\/p>/);
     assert.match(html, /<b>No result yet<\/b><span>Nothing is checked until you run it\.<\/span>/);
     // No example verdict, chart, swap or tools stand beside the connected address.
-    assert.doesNotMatch(html, /ARS 20,068|data-verdict=|Worked example|Cover the gap|Preview after swap|drawdown|Share card/);
+    assert.doesNotMatch(html, /ARS 20,068|data-verdict=|Worked example|Historical replay|Cover the gap|Preview after swap|drawdown|Share card/);
     // The address is in the form, and no example is marked as the one on screen.
     assert.match(html, new RegExp(`id="field-wallet"[^>]*value="${address}"`));
     assert.doesNotMatch(html, /aria-current="true"/);
@@ -1135,7 +1137,7 @@ test('"Check this wallet" opens /check?wallet= on an awaiting state, never the A
   for (const [visit, code] of [[{}, 'ARS'], [{ s: 'ars' }, 'ARS'], [{ s: 'try' }, 'TRY'], [{ s: 'php' }, 'PHP'], [{ s: 'eur' }, 'EUR'], [{ s: 'ars', wallet: address }, 'ARS']]) {
     const html = await page(visit);
     assert.match(html, /<section class="check-workbench card" aria-label="Worked example">/, JSON.stringify(visit));
-    assert.match(html, new RegExp(`<p class="cr-context">Worked example · ${code} [\\d,.]+ bill · \\d+ days · Saved \\d+ \\w+ · bill due \\d+ \\w+</p>`), JSON.stringify(visit));
+    assert.match(html, new RegExp(`<p class="cr-context">Historical replay · ${code} [\\d,.]+ bill · \\d+ days · Saved \\d+ \\w+ · bill due \\d+ \\w+</p>`), JSON.stringify(visit));
     assert.doesNotMatch(html, /Wallet ready/);
   }
   assert.match(await page({ s: 'ars' }), /ARS 20,068/);
@@ -1143,7 +1145,7 @@ test('"Check this wallet" opens /check?wallet= on an awaiting state, never the A
   const own = await page({ c: 'ARS', b: '450000', d: format.addUtcDays(checkInput.dueDateBounds().min, 21), w: address });
   assert.equal(checks, 1);
   assert.match(own, /aria-label="Check result"/);
-  assert.doesNotMatch(own, /Worked example|Wallet ready/);
+  assert.doesNotMatch(own, /Worked example|Historical replay|Wallet ready/);
 });
 
 test('a wallet switching from account A to B moves the header, hero and checker to B, and Disconnect clears only what the wallet filled in', async () => {
@@ -1245,7 +1247,7 @@ test('home hero opens on exactly the first example answer: the question, the one
   assert.match(html, /<form class="action-bar" action="\/check" method="get"><label class="sr-only" for="hero-wallet">Solana wallet address<\/label><input id="hero-wallet" class="action-input"[^>]* placeholder="Paste a Solana wallet address…" name="wallet"/);
   // One surface: the currency switch and the bill, one verdict and its one line, the year, the swap.
   assert.deepEqual(view.all(n => isButton(n) && n.props?.['aria-pressed'] !== undefined && n.props.className !== 'sr-toggle').map(n => n.props.children), serverCheck.getSamples().map(s => s.inputs.currency));
-  assert.ok(html.includes(`<p class="sc-bill">${format.formatMoney(answer.inputs.bill, c)} bill · due in ${answer.inputs.window} days</p>`));
+  assert.ok(html.includes(`<p class="sc-bill">${format.formatMoney(answer.inputs.bill, c)} bill · due in ${answer.inputs.window} days · example wallet, historical replay</p>`));
   assert.ok(html.includes(`<p class="verdict sc-verdict" data-verdict="short" aria-live="polite">${verdictHtml(true, format.formatMoney(answer.shortBy, c))}</p>`));
   assert.ok(html.includes(`<p class="sc-sub">${format.formatLowestWindow(answer.funnel.worstStretch, c, answer.funnel.shortStretches, answer.funnel.windowsChecked)}</p>`));
   assert.ok(text().includes(swapText(answer)));
@@ -2002,7 +2004,7 @@ test('the seeded ARS replay names its original bill date and shows where HUAHUA 
     answer: ars, preset: { id: 'ars', label: 'ARS' }, wave: serverCheck.getStretchWave('ars'),
   }, shellStubs);
   const html = ui.html();
-  assert.match(html, /<p class="cr-context">Worked example · ARS 450,000 bill · 21 days · Saved 6 Dec · bill due 27 Dec<\/p>/);
+  assert.match(html, /<p class="cr-context">Historical replay · ARS 450,000 bill · 21 days · Saved 6 Dec · bill due 27 Dec<\/p>/);
   const details = html.match(/<summary>Replay &amp; price details<\/summary>[^]*?<\/details>/)[0];
   assert.ok(details.includes(format.formatHistoryFill(ars)));
   assert.match(details, /No CoinGecko price for HUAHUA on 10 days/);
@@ -2192,4 +2194,60 @@ test('the bill label takes the first corner the curve leaves clear, and stays ab
   }));
   assert.match(html, new RegExp(`class="drawdown-bill" data-v="${place[0]}" data-h="${place[1]}"`));
   assert.ok(H > 0);
+});
+
+test('on /check the TRY example names its separate drops and says it is an example wallet; every example offers a reminder counted from today; the euro swap links the second bill', async () => {
+  const Check = load('check/page.jsx', {
+    '../_components/Footer.jsx': () => null,
+    '../_components/CheckResultShell.jsx': checkResultComponent(),
+    './CheckForm.jsx': load('check/CheckForm.jsx', formImports),
+  });
+  const page = async searchParams => renderToStaticMarkup(await Check({ searchParams: Promise.resolve(searchParams) }));
+  const reminderRoute = await import('../app/api/reminder.ics/route.js');
+  const today = new Date().toISOString().slice(0, 10);
+  const tryHtml = await page({ s: 'try' });
+  assert.match(tryHtml, /<p class="cr-sub">Lowest past year: TRY 9,155 · 3 separate drops \(39 of 351 overlapping windows\)<\/p>/);
+  assert.match(tryHtml, /<p class="cr-sub">Example wallet · CoinGecko replay · Swap previewed from a saved quote, not made<\/p>/);
+  // Swap & Blink details stand open on an example, the only open disclosure.
+  assert.deepEqual([...tryHtml.matchAll(/<details class="check-details"( open="")?>\s*<summary>([^<]+)<\/summary>/g)].map(m => [m[2], Boolean(m[1])]),
+    [['Holdings (3 tokens)', false], ['Swap &amp; Blink details', true], ['Replay &amp; price details', false]]);
+  for (const [id, currency, bill, days] of [['try', 'TRY', '12000', 14], ['eur', 'EUR', '12', 21], ['ars', 'ARS', '450000', 21]]) {
+    const html = id === 'try' ? tryHtml : await page({ s: id });
+    const path = html.match(/href="(\/api\/reminder\.ics\?[^"]+)"/)[1].replaceAll('&amp;', '&');
+    const q = new URL(path, 'https://covered.example').searchParams;
+    assert.deepEqual([q.get('s'), q.get('c'), q.get('b'), q.get('w')], [id, currency, bill, null]);
+    assert.ok(q.get('d') > today && Date.parse(q.get('d')) - Date.parse(today) <= (days + 2) * 86_400_000, q.get('d'));
+    const res = reminderRoute.GET(new Request(`https://covered.example${path}`));
+    assert.equal(res.status, 200);
+    assert.match((await res.text()).replace(/\r\n /g, ''), new RegExp(`URL:https://covered\\.example/check\\?s=${id}&`));
+  }
+  const eur = await page({ s: 'eur' });
+  assert.match(eur, /<a class="check-text-link" href="\/check\?s=try#replay">Second bill: TRY 12,000 in 14 days <svg[^>]*lucide-arrow-right/);
+  assert.match(eur, /CoinGecko replay · No wallet needed/);
+  assert.doesNotMatch(eur, /Example wallet · CoinGecko replay/);
+  assert.doesNotMatch(tryHtml, /Second bill/);
+});
+
+test('the Blink preview draws the live action metadata for this bill: its card, title, fields and button, with nothing to sign', async () => {
+  const { createProtectActionHandlers } = await import('../lib/server/protect-swap.mjs');
+  const meta = await (await createProtectActionHandlers().GET(new Request('https://covered.example/api/actions/protect'))).json();
+  const calls = [];
+  const ui = mountable('_components/BlinkPreview.jsx', { currency: 'TRY', amount: '12000' }, {},
+    { fetch: async url => { calls.push(url); return new Response(JSON.stringify(meta)); } });
+  assert.equal(ui.html(), '');
+  ui.mount();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const html = ui.html();
+  assert.deepEqual(calls, ['/api/actions/protect']);
+  assert.match(html, /<img class="blink-icon" src="https:\/\/covered\.example\/card"/);
+  assert.match(html, /<p class="blink-title">Protect a bill in your currency<\/p>/);
+  assert.match(html, /<small>Currency<\/small>TRY — Turkish lira<\/span><span class="blink-field"><small>Amount in your currency<\/small>12000<\/span>/);
+  assert.match(html, /<span class="blink-button" aria-hidden="true">Protect bill<\/span>/);
+  assert.match(html, /Blink preview, read from <code>\/api\/actions\/protect<\/code>\. Your wallet signs in a Blink client\./);
+  assert.doesNotMatch(html, /<button|<form|<input|<a /);
+  // A failed read leaves no preview behind.
+  const failed = mountable('_components/BlinkPreview.jsx', { currency: 'EUR', amount: '12' }, {}, { fetch: async () => new Response('', { status: 503 }) });
+  failed.html(); failed.mount();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(failed.html(), '');
 });

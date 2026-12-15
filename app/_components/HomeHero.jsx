@@ -9,7 +9,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import { CURRENCIES } from '../../lib/currencies.mjs';
-import { countStressEpisodes, formatCompactToken, formatLowestWindow, formatMoney, formatTokenAmount } from '../../lib/ui/format.mjs';
+import { formatCompactToken, formatLowestWithDrops, formatMoney, formatTokenAmount } from '../../lib/ui/format.mjs';
 import { fillFlags } from '../../lib/ui/drawdown.mjs';
 import ActionBar from './ActionBar.jsx';
 import DrawdownChart from './DrawdownChart.jsx';
@@ -47,10 +47,9 @@ export default function HomeHero({ samples = [], initialId = null, waves = {}, c
   const worst = previewing ? after.worstStretch : answer.funnel.worstStretch;
   const shortCount = previewing ? after.shortStretches : answer.funnel.shortStretches;
   const activeMap = previewing ? after.shortMap : answer.funnel.shortMap;
-  const episodes = shortCount > 0 && typeof activeMap === 'string' ? countStressEpisodes(activeMap, days) : 0;
-  const lowestLine = shortCount > 0 && episodes > 0 && shortCount > episodes
-    ? `Lowest past year: ${formatMoney(worst, currency)} · ${episodes} separate ${episodes === 1 ? 'drop' : 'drops'} (${shortCount} of ${answer.funnel.windowsChecked} overlapping windows)`
-    : formatLowestWindow(worst, currency, shortCount, answer.funnel.windowsChecked);
+  const lowestLine = formatLowestWithDrops(worst, currency, shortCount, answer.funnel.windowsChecked, activeMap, days);
+  // The euro example is the swap made on mainnet; the others are example wallets replayed through saved prices.
+  const realSwap = answer.inputs.sampleId === 'eur';
   const swap = swapWords(answer);
   const kept = cohort?._meta?.walletsKept;
   const usd = cohort?.USD;
@@ -62,7 +61,8 @@ export default function HomeHero({ samples = [], initialId = null, waves = {}, c
         <div className="wrap hero-copy">
           <motion.h1 className="hero-title" id="hero-title" {...rise(0)}><span>Will your crypto pay the bill?</span> <span>Know before it drops.</span></motion.h1>
           <motion.p className="hero-sub" {...rise(1)}>
-            A €12 bill. A wallet €4.28 short in its worst 21 days. One swap left €0.22 to spare.
+            Rent, a phone bill, a flight in three weeks. One real €12 bill: a wallet €4.28 short in its worst 21 days,
+            then €0.22 to spare after one swap.
           </motion.p>
           <Link className="proof-jump" prefetch={false} href="/check?s=eur#replay">Replay the €12 bill without connecting →</Link>
           <motion.div className="hero-action" {...rise(2)}><ActionBar id="hero-wallet" promptOnEmpty /></motion.div>
@@ -93,7 +93,7 @@ export default function HomeHero({ samples = [], initialId = null, waves = {}, c
                   ))}
                 </div>
               ) : null}
-              <p className="sc-bill">{formatMoney(bill, currency)} bill · due in {days} days</p>
+              <p className="sc-bill">{formatMoney(bill, currency)} bill · due in {days} days · {realSwap ? 'swapped on mainnet' : 'example wallet, historical replay'}</p>
             </div>
             <div className="sc-head">
               <Verdict className="verdict sc-verdict" short={short} amount={formatMoney(Math.max(0, figure), currency)} />

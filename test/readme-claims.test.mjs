@@ -163,3 +163,20 @@ test('README follows Covered voice and wording rules', () => {
   assert.doesNotMatch(readme, /\b(safe|count on|guaranteed)\b/i);
   assert.doesNotMatch(readme, /\b(I|me|my|mine|we|us|our|ours)\b/);
 });
+
+test('README quotes the second bill, in lira, exactly as data/samples.json has it and calls it a historical replay', () => {
+  const tr = JSON.parse(readFileSync(new URL('../data/samples.json', import.meta.url), 'utf8')).find(s => s.inputs.sampleId === 'try');
+  const f = tr.funnel, p = tr.protect;
+  const drops = shortDrops(f.shortMap, f.firstStart, tr.inputs.window);
+  const held = tr.holdings.map(h => `${n(h.amount)} ${h.symbol}`);
+  const claims = [
+    `[TRY ${n(tr.inputs.bill)} due in ${tr.inputs.daysUntilDue} days](https://covered.cryptobebra.xyz/check?s=try#replay) is a historical replay of an example wallet`,
+    `(${held.slice(0, -1).join(', ')} and ${held.at(-1)}, priced on ${day(tr.asOf.slice(0, 10))} ${tr.asOf.slice(0, 4)})`,
+    `Its worst ${tr.inputs.window} days (${day(f.worstWindow.start)} to ${day(f.worstWindow.end)} ${f.worstWindow.end.slice(0, 4)}) would leave TRY ${n(f.worstStretch)}, **TRY ${n(tr.shortBy)} short**`,
+    `${f.shortStretches} of ${f.windowsChecked} overlapping windows fell short, in ${drops.length} separate drops`,
+    `Swapping about ${p.inputEstimate.toFixed(2)} ${p.fromSymbol} for ${Number(p.outAmount).toFixed(2)} ${p.target} would leave TRY ${n(p.after.worstStretch)}, **TRY ${n(p.after.spare)} to spare**`,
+  ];
+  for (const claim of claims) assert.ok(readme.includes(claim), `README is missing: ${claim}`);
+  assert.equal(tr.verdict, 'short'); assert.equal(p.after.verdict, 'covered');
+  assert.ok(f.observed.worstIsObserved && f.filledStretches === 0, 'every TRY price is real');
+});

@@ -4,13 +4,14 @@
 // wallet). Holdings, the swap's details and the replay's sources wait in three closed disclosures; the share card and
 // the calendar reminder close it.
 import { useEffect, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { buildCardPath } from '../../lib/ui/card-query.mjs';
 import { buildCheckPath } from '../../lib/ui/check-input.mjs';
 import { shortHash } from '../../lib/ui/base58.mjs';
 import { blinkUrl } from '../../lib/ui/blink.mjs';
-import { afterSwapAnswer, countStressEpisodes, formatDate, formatHistoryFill, formatHoldingQuantity, formatLowestWindow, formatMoney, formatObserved, formatPartialCheck, formatProtectLimitReason, formatRateLine, formatTokenAmount, formatUnchecked } from '../../lib/ui/format.mjs';
+import { afterSwapAnswer, countStressEpisodes, formatDate, formatHistoryFill, formatHoldingQuantity, formatLowestWindow, formatLowestWithDrops, formatMoney, formatObserved, formatPartialCheck, formatProtectLimitReason, formatRateLine, formatTokenAmount, formatUnchecked } from '../../lib/ui/format.mjs';
 import { SwapResultContext } from './SwapResultContext.jsx';
+import BlinkPreview from './BlinkPreview.jsx';
 import CopyLinkButton from './CopyLinkButton.jsx';
 import LastCheckBanner from './LastCheckBanner.jsx';
 import ProtectFlow from './ProtectFlow.jsx';
@@ -71,6 +72,9 @@ export default function CheckResultShell({ answer: original, preset, wave, check
   const reminderPath = `/api/reminder.ics?${new URLSearchParams({ c: currency, b: String(bill), d: dueDate, ...(wallet ? { w: wallet } : {}),
     ...(exchangeFeePct > 0 ? { x: String(exchangeFeePct) } : {}) })}`;
   const cardPath = buildCardPath(answer, { beforeShort: postSwap?.beforeShort, wave });
+  // An example's reminder opens that example again; its days count from today (the page passes the date).
+  const presetReminder = preset?.reminderDue
+    ? `/api/reminder.ics?${new URLSearchParams({ s: preset.id, c: currency, b: String(bill), d: preset.reminderDue })}` : null;
   // The card is the checked answer, never the previewed swap: say so while the preview is on screen.
   const shareLabel = showAfter ? 'Share original check' : 'Share card';
   const shareHelp = showAfter ? 'Share original check: the card shows this check before the previewed swap' : undefined;
@@ -81,7 +85,7 @@ export default function CheckResultShell({ answer: original, preset, wave, check
   const canProtect = Boolean(wallet && answer.verdict === 'short' && protect?.possible);
   // A seeded example says it is one and names the bill date it was frozen on; a checked wallet names its due date and
   // the address.
-  const context = [...(preset ? ['Worked example'] : []), `${formatMoney(bill, currency)} bill`, `${days} days`,
+  const context = [...(preset ? ['Historical replay'] : []), `${formatMoney(bill, currency)} bill`, `${days} days`,
     ...(wallet ? [`due ${formatDate(dueDate)}`, shortHash(wallet, 4, 4)] : preset ? [`Saved ${formatDate(answer.asOf)} · bill due ${formatDate(dueDate)}`] : [])].join(' · ');
   const activeMap = showAfter ? side.shortMap : answer.funnel?.shortMap;
   const episodes = shortCount > 0 && typeof activeMap === 'string' ? countStressEpisodes(activeMap, days) : 0;
@@ -103,6 +107,11 @@ export default function CheckResultShell({ answer: original, preset, wave, check
                 ? `The wallet fell short in ${episodes > 0 ? `${episodes} separate ${episodes === 1 ? 'drop' : 'drops'} last year (` : ''}${shortCount} of ${count} overlapping ${days}-day periods${episodes > 0 ? ')' : ''}. The lowest balance was ${formatMoney(worst, currency)}.`
                 : `The wallet covered the bill in all ${count} past ${days}-day periods. The lowest balance was ${formatMoney(worst, currency)}.`}</p>
               <p className="cr-sub">CoinGecko replay · No wallet needed</p>
+            </>
+          ) : preset ? (
+            <>
+              <p className="cr-sub">{formatLowestWithDrops(worst, currency, shortCount, count, activeMap, days)}</p>
+              <p className="cr-sub">Example wallet · CoinGecko replay · Swap previewed from a saved quote, not made</p>
             </>
           ) : <p className="cr-sub">{formatLowestWindow(worst, currency, shortCount, count)}</p>}
         </header>
@@ -139,12 +148,13 @@ export default function CheckResultShell({ answer: original, preset, wave, check
             <HoldingsTable holdings={holdings} currency={currency} />
           </div>
         </details>
-        <details className="check-details">
+        <details className="check-details" open={preset ? true : undefined}>
           <summary>Swap &amp; Blink details</summary>
           <div className="check-details-body">
             {proposed ? <p>After the swap, the lowest {days}-day window is {formatMoney(proposed.worstStretch, currency)}.</p> : null}
             {formatProtectLimitReason(answer) ? <p>{formatProtectLimitReason(answer)}</p> : null}
             <p>Jupiter quotes an exact-output swap; Covered returns it unsigned and your wallet signs it. Nothing is deposited.</p>
+            <BlinkPreview currency={currency} amount={String(bill)} />
             {blink ? <a className="check-text-link" href={blink} target="_blank" rel="noopener noreferrer">Open Blink on dial.to <ArrowUpRight aria-hidden="true" /></a>
               : <p>On the public site, the same swap also opens as a Blink.</p>}
           </div>
@@ -163,7 +173,9 @@ export default function CheckResultShell({ answer: original, preset, wave, check
 
         <div className="check-result-tools">
           <a className="check-text-link" href={cardPath} target="_blank" rel="noopener noreferrer" aria-label={shareHelp} title={shareHelp}>{shareLabel} <ArrowUpRight aria-hidden="true" /></a>
-          {wallet ? <><ReminderLink path={reminderPath} dueDate={dueDate} /><CopyLinkButton path={checkPath} /></> : null}
+          {wallet ? <><ReminderLink path={reminderPath} dueDate={dueDate} /><CopyLinkButton path={checkPath} /></>
+            : presetReminder ? <ReminderLink path={presetReminder} dueDate={preset.reminderDue} /> : null}
+          {preset?.next ? <a className="check-text-link" href={`/check?s=${preset.next.id}#replay`}>{preset.next.label} <ArrowRight aria-hidden="true" /></a> : null}
         </div>
       </section>
     </SwapResultContext.Provider>

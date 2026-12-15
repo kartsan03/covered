@@ -916,3 +916,13 @@ test('the line under a verdict: the lowest past window, then how many windows fe
   assert.equal(formatWindowCount(66, 344), 'short in 66 of 344 windows');
   assert.equal(formatWindowCount(3, 0), null);
 });
+
+test('formatLowestWithDrops names separate drops only when overlapping windows outnumber them', async () => {
+  const { formatLowestWithDrops, formatLowestWindow } = await import('../lib/ui/format.mjs');
+  const map = '0'.repeat(10) + '1'.repeat(5) + '0'.repeat(30) + '11' + '0'.repeat(30) + '1';
+  assert.equal(formatLowestWithDrops(9154.52, 'TRY', 8, 78, map, 14), 'Lowest past year: TRY 9,155 · 3 separate drops (8 of 78 overlapping windows)');
+  // One window, one drop: the plain line.
+  assert.equal(formatLowestWithDrops(429931.6, 'ARS', 1, 344, '0001000', 21), formatLowestWindow(429931.6, 'ARS', 1, 344));
+  assert.equal(formatLowestWithDrops(12.22, 'EUR', 0, 344, '0000', 21), formatLowestWindow(12.22, 'EUR', 0, 344));
+  assert.equal(formatLowestWithDrops(12.22, 'EUR', undefined, 344, undefined, 21), formatLowestWindow(12.22, 'EUR', undefined, 344));
+});

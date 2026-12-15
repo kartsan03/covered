@@ -1,6 +1,6 @@
 # Covered
 
-Could your crypto still cover a €12 bill after a bad three weeks? [Try the example](https://covered.cryptobebra.xyz/check?s=eur#replay) without connecting a wallet.
+A phone bill, groceries, a flight in three weeks: would the crypto you hold for it still pay after a bad stretch? Covered replays your wallet through the past year's CoinGecko prices, in your currency, and names one swap that closes the gap. [Try a real €12 bill](https://covered.cryptobebra.xyz/check?s=eur#replay) without connecting a wallet.
 
 ![Value after each of 344 overlapping 21-day historical windows, before and after one SOL to EURC swap](docs/header.png)
 
@@ -21,6 +21,10 @@ The saved comparison uses one price history for both balances, giving €4.28 sh
 
 **What if a quote expires?** The [stale quote test](docs/SWAP-PROOF.md#a-quote-that-was-too-old-refused)
 held a second quote for 35.5 seconds. The 30-second limit stopped it before signing.
+
+**A second bill, in lira.** [TRY 12,000 due in 14 days](https://covered.cryptobebra.xyz/check?s=try#replay) is a historical replay of an example wallet (4 SOL, 25 USDC and 2,000,000 BONK, priced on 6 Dec 2026), not a second mainnet swap. Its worst 14 days (23 Jan to 6 Feb 2026) would leave TRY 9,155, **TRY 2,845 short**; 39 of 351 overlapping windows fell short, in 3 separate drops. Swapping about 2.53 SOL for 155.44 USDC would leave TRY 12,240, **TRY 240 to spare**. That swap is previewed from saved prices, not made.
+
+**A weekly reminder and a Blink preview.** Every replay, the examples included, adds a weekly reminder to your calendar until the bill is due ([`/api/reminder.ics`](app/api/reminder.ics/route.js)). Under **Swap & Blink details**, each check shows the Protect swap as a Blink client draws it, read from the live [`/api/actions/protect`](app/api/actions/protect/route.js) metadata and set to that bill.
 
 ## Verify in a few minutes
 
