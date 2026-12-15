@@ -15,6 +15,70 @@ const tx = ({ solAfter = 74_529_664, eurcAfter = '9.95' } = {}) => ({
     postTokenBalances: [{ owner: WALLET, mint: EURC, uiTokenAmount: { uiAmountString: eurcAfter } }], innerInstructions: [] },
 });
 
+const PUBLIC_RPC = 'https://api.mainnet-beta.solana.com';
+const PRIMARY_RPC = 'https://rpc.example/private?api-key=SECRET';
+
+function setRpcUrl(t, url) {
+  const previous = process.env.SOLANA_RPC_URL;
+  if (url === undefined) delete process.env.SOLANA_RPC_URL;
+  else process.env.SOLANA_RPC_URL = url;
+  t.after(() => {
+    if (previous === undefined) delete process.env.SOLANA_RPC_URL;
+    else process.env.SOLANA_RPC_URL = previous;
+  });
+}
+
+test('swap proof uses only a healthy configured RPC with a 6 s timeout', async t => {
+  setRpcUrl(t, `  ${PRIMARY_RPC}  `);
+  const timeout = t.mock.method(AbortSignal, 'timeout', () => new AbortController().signal);
+  const fetchImpl = t.mock.fn(async () => Response.json({ result: tx() }));
+  assert.equal((await verifySwapProof({ fetchImpl })).slot, 478283730);
+  assert.deepEqual(fetchImpl.mock.calls.map(call => call.arguments[0]), [PRIMARY_RPC]);
+  assert.deepEqual(timeout.mock.calls.map(call => call.arguments[0]), [6000]);
+});
+
+test('swap proof falls back on transport, HTTP, JSON, RPC and null transaction failures', async t => {
+  setRpcUrl(t, PRIMARY_RPC);
+  const timeout = t.mock.method(AbortSignal, 'timeout', () => new AbortController().signal);
+  for (const fail of [
+    () => { throw new DOMException('timeout', 'TimeoutError'); },
+    () => new Response(null, { status: 429 }),
+    () => new Response('invalid JSON'),
+    () => Response.json({ error: { message: PRIMARY_RPC } }),
+    () => Response.json({ result: null }),
+  ]) {
+    const fetchImpl = t.mock.fn(async url => url === PRIMARY_RPC ? fail() : Response.json({ result: tx() }));
+    assert.equal((await verifySwapProof({ fetchImpl })).slot, 478283730);
+    assert.deepEqual(fetchImpl.mock.calls.map(call => call.arguments[0]), [PRIMARY_RPC, PUBLIC_RPC]);
+    assert.equal(fetchImpl.mock.calls[0].arguments[1].body, fetchImpl.mock.calls[1].arguments[1].body);
+  }
+  assert.deepEqual(timeout.mock.calls.map(call => call.arguments[0]), [6000, 20_000, 6000, 20_000, 6000, 20_000, 6000, 20_000, 6000, 20_000]);
+});
+
+test('swap proof keeps its public timeout for unset, non-HTTPS and duplicate RPC URLs', async t => {
+  setRpcUrl(t, undefined);
+  const timeout = t.mock.method(AbortSignal, 'timeout', () => new AbortController().signal);
+  for (const url of [undefined, 'http://rpc.example', 'https://invalid host', `${PUBLIC_RPC}/`]) {
+    if (url !== undefined) process.env.SOLANA_RPC_URL = url;
+    const fetchImpl = t.mock.fn(async () => Response.json({ result: tx() }));
+    await verifySwapProof({ fetchImpl });
+    assert.deepEqual(fetchImpl.mock.calls.map(call => call.arguments[0]), [PUBLIC_RPC]);
+  }
+  assert.deepEqual(timeout.mock.calls.map(call => call.arguments[0]), [20_000, 20_000, 20_000, 20_000]);
+});
+
+test('swap proof returns the existing 502 without RPC endpoint details', async t => {
+  setRpcUrl(t, PRIMARY_RPC);
+  const fetchImpl = t.mock.fn(async url => {
+    if (url === PRIMARY_RPC) throw new Error(PRIMARY_RPC);
+    return Response.json({ error: { message: `SECRET at ${url}` } });
+  });
+  const response = await createSwapProofHandler({ verify: () => verifySwapProof({ fetchImpl }) }).GET();
+  assert.equal(response.status, 502);
+  assert.doesNotMatch(await response.text(), /SECRET|rpc\.example|mainnet-beta/);
+  assert.deepEqual(fetchImpl.mock.calls.map(call => call.arguments[0]), [PRIMARY_RPC, PUBLIC_RPC]);
+});
+
 test('published proof: the chain-built answers are short in 66 of 344 stretches before the swap and none after', () => {
   assert.match(proof.signature, /^3PPYKW3Z/);
   assert.equal(proof.currency, 'EUR'); assert.equal(proof.bill, 12); assert.equal(proof.dueDate, '2026-12-27'); assert.equal(proof.window, 21);
