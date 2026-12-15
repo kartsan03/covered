@@ -51,6 +51,8 @@ export default function HomeHero({ samples = [], initialId = null, waves = {}, c
   // The euro example is the swap made on mainnet; the others are example wallets replayed through saved prices.
   const realSwap = answer.inputs.sampleId === 'eur';
   const swap = swapWords(answer);
+  // The euro example shows what the mainnet swap actually received, not the estimate it was offered.
+  const got = realSwap ? after?.holdings?.find(t => t.symbol === 'EURC') : null;
   const kept = cohort?._meta?.walletsKept;
   const usd = cohort?.USD;
   const pick = next => { setId(next); setWithSwap(false); };
@@ -107,10 +109,10 @@ export default function HomeHero({ samples = [], initialId = null, waves = {}, c
               </div>
             ) : null}
             <div className="sc-foot">
-              <p className="sc-swap">{swap ? <>Swap <b>{swap.from}</b> → <b>{swap.to}</b></> : 'Nothing to swap for this bill.'}</p>
+              <p className="sc-swap">{got ? <>Swapped SOL for <b>{formatTokenAmount(got.amount, 'EURC')} EURC</b> on mainnet</> : swap ? <>Swap <b>{swap.from}</b> → <b>{swap.to}</b></> : 'Nothing to swap for this bill.'}</p>
               {after ? (
                 <button type="button" className="sr-toggle" aria-pressed={previewing} onClick={() => setWithSwap(v => !v)}>
-                  {previewing ? 'View before swap' : <>Preview after swap <span aria-hidden="true">→</span></>}
+                  {previewing ? 'View before swap' : <>{got ? 'View after swap' : 'Preview after swap'} <span aria-hidden="true">→</span></>}
                 </button>
               ) : null}
             </div>

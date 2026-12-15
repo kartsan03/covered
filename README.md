@@ -20,11 +20,11 @@ The [transaction record](docs/SWAP-PROOF.md) shows a €4.26 shortfall and €0.
 The saved comparison uses one price history for both balances, giving €4.28 short before the swap and €0.22 to spare afterward.
 
 **What if a quote expires?** The [stale quote test](docs/SWAP-PROOF.md#a-quote-that-was-too-old-refused)
-held a second quote for 35.5 seconds. The 30-second limit stopped it before signing.
+held a second quote for 35.5 seconds. The script signed it only to simulate it, then the 30-second limit refused to send it.
 
 **A second bill, in lira.** [TRY 12,000 due in 14 days](https://covered.cryptobebra.xyz/check?s=try#replay) is a historical replay of an example wallet (4 SOL, 25 USDC and 2,000,000 BONK, priced on 6 Dec 2026), not a second mainnet swap. Its worst 14 days (23 Jan to 6 Feb 2026) would leave TRY 9,155, **TRY 2,845 short**; 39 of 351 overlapping windows fell short, in 3 separate drops. Swapping about 2.53 SOL for 155.44 USDC would leave TRY 12,240, **TRY 240 to spare**. That swap is previewed from saved prices, not made.
 
-**A weekly reminder and a Blink preview.** Every replay, the examples included, adds a weekly reminder to your calendar until the bill is due ([`/api/reminder.ics`](app/api/reminder.ics/route.js)). Under **Swap & Blink details**, each check shows the Protect swap as a Blink client draws it, read from the live [`/api/actions/protect`](app/api/actions/protect/route.js) metadata and set to that bill.
+**A weekly reminder and a Blink preview.** Every replay, the examples included, offers a weekly `.ics` reminder you can import into your calendar until the bill is due ([`/api/reminder.ics`](app/api/reminder.ics/route.js)). Under **Swap & Blink details**, each check shows the Protect swap as a Blink client draws it, read from the live [`/api/actions/protect`](app/api/actions/protect/route.js) metadata and set to that bill.
 
 ## Verify in a few minutes
 
@@ -35,7 +35,7 @@ The first two checks run in under a second with Node 20.9+ and no install or API
 | 3,722 of 4,778 real wallets short | `node -e "const c=require('./data/cohort.json');console.log(c._meta.walletsKept,c.USD)"` | The home page's counts (no install, no key) |
 | January study recounted | `node scripts/recheck.mjs --cohort` | 2, 40, 54 of 79 from a second implementation (no install, no key) |
 | Tested offline | `npm ci && npm test` | Every test passes; no key, no wallet |
-| Protect ran on mainnet | [Solscan](https://solscan.io/tx/3PPYKW3ZyA2kG6XVTnXnSdCk27ZEXPbV24UvCSwLNCHGZAsM4mVm74vD4hSQHg7sGHiqr2i84RZihfqF6Y1GC7Uk) | 0.25 SOL in, 0.0745 SOL + 9.95 EURC out, slot 478,283,730 |
+| Protect ran on mainnet | [Solscan](https://solscan.io/tx/3PPYKW3ZyA2kG6XVTnXnSdCk27ZEXPbV24UvCSwLNCHGZAsM4mVm74vD4hSQHg7sGHiqr2i84RZihfqF6Y1GC7Uk) | Swapped 0.173973057 SOL for 9.95 EURC: the wallet went from 0.25 SOL to 0.074529664 SOL + 9.95 EURC, finalized in slot 478,283,730 |
 | One swap closes the gap | `npm run build && npm start`, open `/` | EUR €4.28 short (or ARS 20,068 short on the ARS tab); Preview after swap: covered |
 
 Node 20.9 or later. To check any wallet locally, set `COINGECKO_API_KEY` in `.env.local` to a CoinGecko **Pro / Analyst** key (server only; a free Demo key does not work). `scripts/recheck.mjs` accepts `COINGECKO_PRO_API_KEY` or `COINGECKO_DEMO_API_KEY`. Each claim, its commit and its check: [docs/EVIDENCE_LEDGER.md](docs/EVIDENCE_LEDGER.md).
@@ -44,7 +44,7 @@ Node 20.9 or later. To check any wallet locally, set `COINGECKO_API_KEY` in `.en
 
 ![4,778 real Solana wallets replayed across six fiat currencies](docs/cohort-stress.png)
 
-Holding 1.5 times the bill, 3,722 of 4,778 wallets trading on 899 busy Solana pools would have come up short if the past year's worst 21 days came back. The bill's currency hardly changes the count:
+Holding 1.5 times a USD bill, 3,722 of 4,778 wallets trading on 899 busy Solana pools would have come up short if the past year's worst 21 days came back. The bill's currency hardly changes the count:
 
 | Bill in | 2× the bill | 1.5× | 1.25× | Median worst fall |
 |---|---|---|---|---|
@@ -117,7 +117,7 @@ Cached: histories per coin per day, prices 5 minutes, balances 60 seconds; at mo
 - **Read-only check:** connect a wallet-standard wallet (Phantom, Solflare) or paste an address. The server reads token accounts (`getTokenAccountsByOwner`, both token programs). A frozen account, a paused or non-transferable Token-2022 token counts as zero, and a transfer fee comes off the sale value.
 - **One swap, non-custodial:** Protect asks Jupiter for an exact-output (`ExactOut`) quote into USDC or EURC, checks mints, amount, 0.5% slippage and no platform fee, and returns the unsigned transaction. The wallet signs and sends it (`solana:signAndSendTransaction`); the app tracks the signature (`getSignatureStatuses`) and re-checks the balances. No deposit, no custody, no fee to Covered.
 - **Blink:** `/api/actions/protect` is a Solana Action (with `actions.json`) that builds the same exact-output swap, unsigned, for any Blink client such as dial.to; the reader's own wallet signs it.
-- **On mainnet:** on 6 Dec 2026 Protect ran from a new wallet through the app's own routes: EUR 4.26 short of a EUR 12 bill at 18:31:47 UTC (the finalized-balance replay at 18:33:48 UTC shows EUR 4.28 after prices moved), it swapped about 0.174 SOL for 9.95 EURC and came out covered. The home page's swap card (`/#swap-proof`) shows 0.25 SOL before, 0.0745 SOL + 9.95 EURC after, slot 478,283,730, a live re-read from Solana and a 35.5-second-old quote refused before signing. Details: [docs/SWAP-PROOF.md](docs/SWAP-PROOF.md); `node scripts/swap-proof.mjs <signature>` reads it back.
+- **On mainnet:** on 6 Dec 2026 Protect ran from a new wallet through the app's own routes: EUR 4.26 short of a EUR 12 bill at 18:31:47 UTC (the finalized-balance replay at 18:33:48 UTC shows EUR 4.28 after prices moved), it swapped about 0.174 SOL for 9.95 EURC and came out covered. The home page's swap card (`/#swap-proof`) shows 0.25 SOL before, 0.0745 SOL + 9.95 EURC after, slot 478,283,730, a live re-read from Solana and a quote signed for simulation and refused before sending at 35.5 seconds old. Details: [docs/SWAP-PROOF.md](docs/SWAP-PROOF.md); `node scripts/swap-proof.mjs <signature>` reads it back.
 
 ## Setup
 

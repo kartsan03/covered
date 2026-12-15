@@ -140,7 +140,7 @@ export default function MethodPage() {
           <li>Turning crypto into money to pay the bill costs extra. Fees charged by banks, exchanges or people buying your crypto are not included.</li>
           <li>USDC, EURC, and PAXG are issued by companies that can freeze tokens in a wallet.</li>
           <li>Tokens with under 30 days of price history, or no reliable market price, count as zero in the worst-stretch check.</li>
-          <li>The example wallets are made-up holdings priced with live data, not anyone&apos;s real wallet.</li>
+          <li>The EUR 12 replay uses the balances of the wallet from the finalized mainnet swap. The other currency examples are made-up holdings priced with market data, not anyone&apos;s real wallet.</li>
           <li>The swap sells the counted, unlocked token that caused the largest loss in the worst stretch, excluding the target coin. Selling a token other than SOL needs at least 0.02 SOL for fees and a new token account.</li>
         </ul>
       </section>
