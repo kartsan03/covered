@@ -44,7 +44,7 @@ Node 20.9 or later. To check any wallet locally, set `COINGECKO_API_KEY` in `.en
 
 ![4,778 real Solana wallets replayed across six fiat currencies](docs/cohort-stress.png)
 
-Holding 1.5 times a USD bill, 3,722 of 4,778 wallets trading on 899 busy Solana pools would have come up short if the past year's worst 21 days came back. The bill's currency hardly changes the count:
+Holding 1.5 times the bill, 3,722 of 4,778 wallets trading on 899 busy Solana pools would have come up short if the past year's worst 21 days came back. The bill's currency hardly changes the count:
 
 | Bill in | 2× the bill | 1.5× | 1.25× | Median worst fall |
 |---|---|---|---|---|
